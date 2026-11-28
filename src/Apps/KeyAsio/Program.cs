@@ -107,6 +107,21 @@ internal sealed class Program
             ConsoleManager.Show();
         }
 
+        using var sentry = new EmbeddedSentryConfiguration(options =>
+        {
+            options.HttpProxy = HttpClient.DefaultProxy;
+            options.ShutdownTimeout = TimeSpan.FromSeconds(5);
+#if !RELEASE
+            var diagnosticLoggerFactory = LoggerFactory.Create(builder =>
+            {
+                builder.AddNLog("nlog.config");
+                builder.SetMinimumLevel(LogLevel.Debug);
+            });
+            options.DiagnosticLogger =
+                new MicrosoftDiagnosticLogger(diagnosticLoggerFactory.CreateLogger("SentryDiagnostic"));
+#endif
+        });
+
         Host = Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()
             .ConfigureLogging(logging =>
             {
@@ -114,19 +129,7 @@ internal sealed class Program
                 logging.AddNLog("nlog.config");
                 logging.AddSentry(options =>
                 {
-                    EmbeddedSentryConfiguration.Configure(options);
                     options.MinimumEventLevel = LogLevel.Error;
-                    options.HttpProxy = HttpClient.DefaultProxy;
-                    options.ShutdownTimeout = TimeSpan.FromSeconds(5);
-#if !RELEASE
-                    var diagnosticLoggerFactory = LoggerFactory.Create(builder =>
-                    {
-                        builder.AddNLog("nlog.config");
-                        builder.SetMinimumLevel(LogLevel.Debug);
-                    });
-                    options.DiagnosticLogger =
-                        new MicrosoftDiagnosticLogger(diagnosticLoggerFactory.CreateLogger("SentryDiagnostic"));
-#endif
                 });
             })
             .ConfigureServices(services => services
