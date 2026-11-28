@@ -28,6 +28,8 @@ public class GameplaySessionManager
     private string? _lastCachedFolder;
     private GCLatencyMode _oldLatencyMode;
     private bool _isLowLatencyModeActive;
+    private long _sessionVersion;
+    private int? _lastResetPlayTime;
 
     public GameplaySessionManager(ILogger<GameplaySessionManager> logger,
         GameplayAudioService gameplayAudioService,
@@ -56,6 +58,7 @@ public class GameplaySessionManager
 
     public string? AudioFilename { get; internal set; }
     public string? BeatmapFolder { get; private set; }
+    public int? LastResetPlayTime => _lastResetPlayTime;
     public IReadOnlyList<PlaybackEvent> PlaybackList => _beatmapHitsoundLoader.PlaybackList;
     public List<SampleEvent> KeyList => _beatmapHitsoundLoader.KeyList;
 
@@ -81,24 +84,32 @@ public class GameplaySessionManager
     {
         if (_audioProviderDictionary.Count == 0) return;
 
-        if (_osuFile == null)
-        {
-            _cachedHitsoundSequencer = _audioProviderDictionary[GameMode.Circle];
-        }
-        else
-        {
-            _cachedHitsoundSequencer = _audioProviderDictionary.TryGetValue(_osuFile.General.Mode, out var sequencer)
-                ? sequencer
-                : _audioProviderDictionary[GameMode.Circle];
-        }
+        _cachedHitsoundSequencer = ResolveSequencerForBeatmap(_osuFile);
     }
 
-    public async Task StartAsync(string? beatmapFilenameFull, string? beatmapFilename)
+    internal IHitsoundSequencer ResolveSequencerForBeatmap(OsuFile? osuFile)
     {
+        if (osuFile == null)
+        {
+            return _audioProviderDictionary[GameMode.Circle];
+        }
+
+        return osuFile.General != null && _audioProviderDictionary.TryGetValue(osuFile.General.Mode, out var sequencer)
+            ? sequencer
+            : _audioProviderDictionary[GameMode.Circle];
+    }
+
+    public async Task StartAsync(string? beatmapFilenameFull, string? beatmapFilename,
+        CancellationToken cancellationToken = default)
+    {
+        var sessionVersion = Interlocked.Increment(ref _sessionVersion);
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             _logger.LogInformation("Start playing.");
+            _syncSessionContext.IsStarted = false;
             OsuFile = null;
+            _lastResetPlayTime = null;
 
             var resourceCatalog = _syncSessionContext.BeatmapResourceCatalog;
             var folder = ResolveBeatmapFolder(beatmapFilenameFull, beatmapFilename, resourceCatalog);
@@ -112,10 +123,29 @@ public class GameplaySessionManager
                 throw new ArgumentNullException(nameof(beatmapFilename), "Beatmap filename cannot be null.");
             }
 
-            var osuFile = await _beatmapHitsoundLoader.InitializeNodeListsAsync(folder, beatmapFilename,
-                CurrentHitsoundSequencer, _syncSessionContext.PlayMods, resourceCatalog);
+            var osuFile = await _beatmapHitsoundLoader.InitializeNodeListsAsync(
+                folder,
+                beatmapFilename,
+                ResolveSequencerForBeatmap,
+                _syncSessionContext.PlayMods,
+                resourceCatalog,
+                cancellationToken).ConfigureAwait(false);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!IsCurrentSession(sessionVersion))
+            {
+                _logger.LogDebug("Ignoring stale gameplay session start (version {Version}).", sessionVersion);
+                return;
+            }
+
+            if (osuFile == null)
+            {
+                _syncSessionContext.IsStarted = false;
+                return;
+            }
+
             OsuFile = osuFile;
-            AudioFilename = osuFile?.General?.AudioFilename;
+            AudioFilename = osuFile.General?.AudioFilename;
             BeatmapFolder = folder;
 
             var cacheContextKey = resourceCatalog != null
@@ -123,27 +153,24 @@ public class GameplaySessionManager
                 : folder;
 
             PerformCache(folder, AudioFilename, resourceCatalog, cacheContextKey);
-            //ResetNodes(_syncSessionContext.PlayTime);
 
+            // Set IsStarted BEFORE ResetNodes so background hitsound precaching passes the IsStarted guard.
             _syncSessionContext.IsStarted = true;
+            ResetNodes(_syncSessionContext.PlayTime);
 
-            _oldLatencyMode = GCSettings.LatencyMode;
-            if (!RuntimeInfo.IsSatori)
-            {
-                GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
-                _logger.LogInformation("GC LatencyMode set to SustainedLowLatency");
-            }
-            else
-            {
-                GCSettings.LatencyMode = GCLatencyMode.LowLatency;
-                _logger.LogInformation("GC LatencyMode set to LowLatency (Satori)");
-            }
-
-            _isLowLatencyModeActive = true;
+            EnterLowLatencyMode();
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogDebug("Gameplay session start canceled (version {Version}).", sessionVersion);
         }
         catch (Exception ex)
         {
-            _syncSessionContext.IsStarted = false;
+            if (IsCurrentSession(sessionVersion))
+            {
+                _syncSessionContext.IsStarted = false;
+            }
+
             _logger.LogError(ex, "Error while starting a beatmap. Filename: {BeatmapFilename}. FilenameReal: {OsuFile}",
                 beatmapFilename, OsuFile);
         }
@@ -185,15 +212,12 @@ public class GameplaySessionManager
 
     public void Stop()
     {
-        if (_isLowLatencyModeActive)
-        {
-            GCSettings.LatencyMode = _oldLatencyMode;
-            _isLowLatencyModeActive = false;
-            _logger.LogInformation("GC LatencyMode restored to {Mode}", _oldLatencyMode);
-        }
+        Interlocked.Increment(ref _sessionVersion);
+        ExitLowLatencyMode();
 
         _logger.LogInformation("Stop playing.");
         _syncSessionContext.IsStarted = false;
+        _lastResetPlayTime = null;
         var mixer = _audioEngine.EffectMixer;
         _sfxPlaybackService.ClearAllLoops(mixer);
         mixer?.RemoveAllMixerInputs();
@@ -204,8 +228,49 @@ public class GameplaySessionManager
         _syncSessionContext.Combo = 0;
     }
 
+    internal void RecordResetPlayTime(int playTime)
+    {
+        _lastResetPlayTime = playTime;
+    }
+
     private void ResetNodes(int playTime)
     {
         _beatmapHitsoundLoader.ResetNodes(CurrentHitsoundSequencer, playTime);
+        _lastResetPlayTime = playTime;
+    }
+
+    private bool IsCurrentSession(long sessionVersion) => Volatile.Read(ref _sessionVersion) == sessionVersion;
+
+    private void EnterLowLatencyMode()
+    {
+        if (!_isLowLatencyModeActive)
+        {
+            _oldLatencyMode = GCSettings.LatencyMode;
+        }
+
+        if (!RuntimeInfo.IsSatori)
+        {
+            GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
+            _logger.LogInformation("GC LatencyMode set to SustainedLowLatency");
+        }
+        else
+        {
+            GCSettings.LatencyMode = GCLatencyMode.LowLatency;
+            _logger.LogInformation("GC LatencyMode set to LowLatency (Satori)");
+        }
+
+        _isLowLatencyModeActive = true;
+    }
+
+    private void ExitLowLatencyMode()
+    {
+        if (!_isLowLatencyModeActive)
+        {
+            return;
+        }
+
+        GCSettings.LatencyMode = _oldLatencyMode;
+        _isLowLatencyModeActive = false;
+        _logger.LogInformation("GC LatencyMode restored to {Mode}", _oldLatencyMode);
     }
 }

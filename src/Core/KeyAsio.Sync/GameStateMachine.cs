@@ -6,63 +6,81 @@ namespace KeyAsio.Sync;
 public class GameStateMachine
 {
     private readonly Dictionary<OsuMemoryStatus, IGameState> _states;
+    private readonly OsuMemoryStatus _fallbackStatus;
+    private IGameState? _current;
+    private int _currentStatus = (int)OsuMemoryStatus.NotRunning;
 
-    public IGameState? Current { get; private set; }
-    public OsuMemoryStatus CurrentStatus { get; private set; }
+    public IGameState? Current => Volatile.Read(ref _current);
+    public OsuMemoryStatus CurrentStatus => (OsuMemoryStatus)Volatile.Read(ref _currentStatus);
 
     public GameStateMachine(Dictionary<OsuMemoryStatus, IGameState> states)
+        : this(states, OsuMemoryStatus.SongSelection)
     {
-        _states = states;
-        CurrentStatus = OsuMemoryStatus.NotRunning;
     }
 
-    public async Task TransitionToAsync(SyncSessionContext ctx, OsuMemoryStatus next)
+    public GameStateMachine(Dictionary<OsuMemoryStatus, IGameState> states, OsuMemoryStatus fallbackStatus)
+    {
+        _states = states;
+        _fallbackStatus = fallbackStatus;
+    }
+
+    public async Task TransitionToAsync(SyncSessionContext ctx, OsuMemoryStatus next,
+        CancellationToken cancellationToken = default)
     {
         var from = CurrentStatus;
-        if (!_states.TryGetValue(next, out var target))
+        if (!TryResolveTarget(next, out var resolvedStatus, out var target))
         {
-            // fallback to Browsing/SongSelect if unknown status
-            if (_states.TryGetValue(OsuMemoryStatus.SongSelection, out var songSelect))
-            {
-                Current?.Exit(ctx, next);
-                Current = songSelect;
-                CurrentStatus = OsuMemoryStatus.SongSelection;
-                await songSelect.EnterAsync(ctx, from);
-            }
-
             return;
         }
 
-        Current?.Exit(ctx, next);
-        Current = target;
-        CurrentStatus = next;
-        await target.EnterAsync(ctx, from);
+        ExitCurrent(ctx, next);
+        await EnterTargetAsync(ctx, from, resolvedStatus, target, cancellationToken).ConfigureAwait(false);
     }
 
     public void ExitCurrent(SyncSessionContext ctx, OsuMemoryStatus next)
     {
-        Current?.Exit(ctx, next);
-        Current = null;
-        CurrentStatus = next;
+        var previous = Interlocked.Exchange(ref _current, null);
+        previous?.Exit(ctx, next);
+        Volatile.Write(ref _currentStatus, (int)next);
     }
 
-    public async Task EnterFromAsync(SyncSessionContext ctx, OsuMemoryStatus from, OsuMemoryStatus next)
+    public async Task EnterFromAsync(SyncSessionContext ctx, OsuMemoryStatus from, OsuMemoryStatus next,
+        CancellationToken cancellationToken = default)
     {
-        if (_states.TryGetValue(next, out var target))
+        if (!TryResolveTarget(next, out var resolvedStatus, out var target))
         {
-            Current = target;
-            CurrentStatus = next;
-            await target.EnterAsync(ctx, from);
+            return;
         }
-        else
+
+        await EnterTargetAsync(ctx, from, resolvedStatus, target, cancellationToken).ConfigureAwait(false);
+    }
+
+    private bool TryResolveTarget(OsuMemoryStatus requestedStatus, out OsuMemoryStatus resolvedStatus,
+        out IGameState target)
+    {
+        if (_states.TryGetValue(requestedStatus, out target!))
         {
-            // Fallback logic similar to TransitionToAsync if needed, or just ignore
-            if (_states.TryGetValue(OsuMemoryStatus.SongSelection, out var songSelect))
-            {
-                Current = songSelect;
-                CurrentStatus = OsuMemoryStatus.SongSelection;
-                await songSelect.EnterAsync(ctx, from);
-            }
+            resolvedStatus = requestedStatus;
+            return true;
         }
+
+        // Unmapped statuses (e.g. MultiRoom, BeatmapProcessing, Unknown) fall back to browsing/song selection.
+        if (_states.TryGetValue(_fallbackStatus, out target!))
+        {
+            resolvedStatus = _fallbackStatus;
+            return true;
+        }
+
+        resolvedStatus = requestedStatus;
+        target = null!;
+        return false;
+    }
+
+    private async Task EnterTargetAsync(SyncSessionContext ctx, OsuMemoryStatus from, OsuMemoryStatus resolvedStatus,
+        IGameState target, CancellationToken cancellationToken)
+    {
+        Volatile.Write(ref _current, target);
+        Volatile.Write(ref _currentStatus, (int)resolvedStatus);
+        await target.EnterAsync(ctx, from, cancellationToken).ConfigureAwait(false);
     }
 }

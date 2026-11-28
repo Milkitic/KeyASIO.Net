@@ -10,6 +10,10 @@ namespace KeyAsio.Sync.Services;
 
 public class BeatmapHitsoundLoader
 {
+    private const int PrecacheWindowMs = 13000;
+    private const int PrecacheStepMs = 10000;
+    private const int PrecacheLookbehindMs = 1000;
+
     private readonly ILogger<BeatmapHitsoundLoader> _logger;
     private readonly AppSettings _appSettings;
     private readonly GameplayAudioService _gameplayAudioService;
@@ -29,11 +33,17 @@ public class BeatmapHitsoundLoader
     public IReadOnlyList<PlaybackEvent> PlaybackList => _playbackList;
     public List<SampleEvent> KeyList => _keyList;
 
+    public Task<OsuFile?> InitializeNodeListsAsync(string folder, string diffFilename,
+        IHitsoundSequencer hitsoundSequencer, Mods playMods, IBeatmapResourceCatalog? resourceCatalog = null,
+        CancellationToken cancellationToken = default)
+        => InitializeNodeListsAsync(folder, diffFilename, _ => hitsoundSequencer, playMods, resourceCatalog,
+            cancellationToken);
+
     public async Task<OsuFile?> InitializeNodeListsAsync(string folder, string diffFilename,
-        IHitsoundSequencer hitsoundSequencer, Mods playMods, IBeatmapResourceCatalog? resourceCatalog = null)
+        Func<OsuFile, IHitsoundSequencer> sequencerResolver, Mods playMods,
+        IBeatmapResourceCatalog? resourceCatalog = null, CancellationToken cancellationToken = default)
     {
-        _keyList.Clear();
-        _playbackList.Clear();
+        cancellationToken.ThrowIfCancellationRequested();
 
         var beatmapSetContext = resourceCatalog != null
             ? new BeatmapSetContext(resourceCatalog)
@@ -41,8 +51,10 @@ public class BeatmapHitsoundLoader
         using (DebugUtils.CreateTimer("InitFolder", _logger))
         {
             await beatmapSetContext.InitializeAsync(diffFilename,
-                ignoreWaveFiles: _appSettings.Sync.Filters.DisableBeatmapHitsounds);
+                ignoreWaveFiles: _appSettings.Sync.Filters.DisableBeatmapHitsounds).ConfigureAwait(false);
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (beatmapSetContext.OsuFiles.Count <= 0)
         {
@@ -54,8 +66,10 @@ public class BeatmapHitsoundLoader
         var osuFile = beatmapSetContext.OsuFiles[0];
 
         using var _ = DebugUtils.CreateTimer("InitAudio", _logger);
-        var hitsoundList = await beatmapSetContext.GetHitsoundNodesAsync(osuFile);
-        await Task.Delay(100);
+        var hitsoundList = await beatmapSetContext.GetHitsoundNodesAsync(osuFile).ConfigureAwait(false);
+
+        // Preserve osu!stable black-box settle delay before finalizing beatmap load, while allowing cancellation.
+        await Task.Delay(100, cancellationToken).ConfigureAwait(false);
 
         var isNightcore = playMods != Mods.Unknown && (playMods & Mods.Nightcore) != 0;
         if (isNightcore || _appSettings.Sync.Playback.NightcoreBeats)
@@ -70,7 +84,17 @@ public class BeatmapHitsoundLoader
             hitsoundList = hitsoundList.OrderBy(k => k.Offset).ToList();
         }
 
-        hitsoundSequencer.FillAudioList(hitsoundList, _keyList, _playbackList);
+        var hitsoundSequencer = sequencerResolver(osuFile);
+        var nextKeyList = new List<SampleEvent>();
+        var nextPlaybackList = new List<PlaybackEvent>();
+        hitsoundSequencer.FillAudioList(hitsoundList, nextKeyList, nextPlaybackList);
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        _keyList.Clear();
+        _keyList.AddRange(nextKeyList);
+        _playbackList.Clear();
+        _playbackList.AddRange(nextPlaybackList);
         return osuFile;
     }
 
@@ -83,19 +107,33 @@ public class BeatmapHitsoundLoader
     public void ResetNodes(IHitsoundSequencer hitsoundSequencer, int playTime)
     {
         hitsoundSequencer.SeekTo(playTime); // slow
-        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(0, 13000, _keyList);
-        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(0, 13000, _playbackList);
-        _nextCachingTime = 10000;
+        var (cacheStart, cacheEnd, nextCachingTime) = CalculateInitialPrecacheWindow(playTime);
+        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(cacheStart, cacheEnd, _keyList);
+        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(cacheStart, cacheEnd, _playbackList);
+        _nextCachingTime = nextCachingTime;
     }
 
     public void AdvanceCachingWindow(int newMs)
     {
         if (newMs > _nextCachingTime)
         {
-            AddAudioCacheInBackground(_nextCachingTime, _nextCachingTime + 13000, _keyList);
-            AddAudioCacheInBackground(_nextCachingTime, _nextCachingTime + 13000, _playbackList);
-            _nextCachingTime += 10000;
+            var windowStart = _nextCachingTime;
+            var windowEnd = Math.Max(_nextCachingTime, newMs) + PrecacheWindowMs;
+            AddAudioCacheInBackground(windowStart, windowEnd, _keyList);
+            AddAudioCacheInBackground(windowStart, windowEnd, _playbackList);
+            _nextCachingTime = Math.Max(_nextCachingTime + PrecacheStepMs, newMs + PrecacheStepMs);
         }
+    }
+
+    internal static (int CacheStart, int CacheEnd, int NextCachingTime) CalculateInitialPrecacheWindow(int playTime)
+    {
+        if (playTime <= 0)
+        {
+            return (Math.Min(0, playTime), PrecacheWindowMs, PrecacheStepMs);
+        }
+
+        var cacheStart = Math.Max(0, playTime - PrecacheLookbehindMs);
+        return (cacheStart, playTime + PrecacheWindowMs, playTime + PrecacheStepMs);
     }
 
     private void AddAudioCacheInBackground(int startTime, int endTime, IEnumerable<PlaybackEvent> playableNodes)

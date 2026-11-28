@@ -31,6 +31,10 @@ public class SyncSessionContext
 
     private long _frozenStartTick; // 冻结检测
     private bool _isFrozen;
+    private const int MemoryJitterToleranceMs = 5; // 内存读取极小抖动过滤阈值
+    private const int RawClockRewindThresholdMs = 20; // 原始内存时钟真实倒退（早期 Retry/Seek）阈值
+    private const int MaxInterpolationMs = 100; // 单次预测最大外推范围
+    private const int MonotonicBackwardJumpThresholdMs = 100; // 大幅度倒退直接同步阈值
     private const int FrozenTimeoutMs = 200; // 冻结超时阈值
 
     public SyncSessionContext(AppSettings appSettings)
@@ -128,10 +132,9 @@ public class SyncSessionContext
         long currentTick = Stopwatch.GetTimestamp();
         double elapsedRealMs = (currentTick - _anchorTick) * s_tickToMs;
 
-        // 限制最大预测范围（例如防止暂停后恢复时的瞬间飞跃），这里取 500ms 作为安全上限
+        // 限制最大预测范围（例如防止暂停后恢复时的瞬间飞跃）
         // 如果是正常游玩，BaseMemoryTime 会频繁更新，不会超过这个值
-        const int realMs = 100;
-        if (elapsedRealMs > realMs) elapsedRealMs = realMs;
+        if (elapsedRealMs > MaxInterpolationMs) elapsedRealMs = MaxInterpolationMs;
 
         double interpolatedMs = elapsedRealMs * effectiveRate;
         return _anchorTime + (int)interpolatedMs;
@@ -150,7 +153,7 @@ public class SyncSessionContext
                 int backwardAmount = _lastReturnedPlayTime - targetTime;
 
                 // Case A: 大幅度倒退 (> 100ms) -> 视为 Seek 或 Retry
-                if (backwardAmount > 100)
+                if (backwardAmount > MonotonicBackwardJumpThresholdMs)
                 {
                     _lastReturnedPlayTime = targetTime;
                     _isFrozen = false;
@@ -202,7 +205,7 @@ public class SyncSessionContext
             var oldValue = _anchorTime;
 
             // 1. 极小抖动过滤 (内存读取误差)
-            if (value < oldValue && oldValue - value < 5) return;
+            if (value < oldValue && oldValue - value < MemoryJitterToleranceMs) return;
 
             // 2. 只有值真正改变才处理
             if (value != oldValue)
@@ -212,9 +215,11 @@ public class SyncSessionContext
                 // 动态阈值：DT 模式下允许更大的预测误差
                 double dynamicThreshold = 50 * Math.Max(1.0, _playbackRate);
 
-                // 检测是否发生了“大跳跃”（Seek / Retry）
-                // 如果内存读到的新值和我们预测的值差距过大，说明预测失效，需要硬同步
-                if (Math.Abs(value - predicted) > dynamicThreshold)
+                // 检测是否发生了“大跳跃”或底层时钟倒退（Seek / Retry）：
+                // - 预测误差超过动态阈值：说明外推预测失效，需要硬同步
+                // - 原始内存时钟真实倒退（>= 20ms 或从正数回跳到 <= 0）：说明发生了真实的 Retry/Seek，
+                //   而非插值外推超前导致的微小回退，必须立即重置单调性保护，避免开局早期 Retry 被冻结逻辑吞掉。
+                if (IsRawClockRewind(oldValue, value) || Math.Abs(value - predicted) > dynamicThreshold)
                 {
                     // 允许跳跃，重置单调性保护
                     _lastReturnedPlayTime = int.MinValue;
@@ -227,6 +232,17 @@ public class SyncSessionContext
 
             LastUpdateTimestamp = currentTick;
         }
+    }
+
+    internal static bool IsRawClockRewind(int oldMemoryTime, int newMemoryTime)
+    {
+        if (newMemoryTime >= oldMemoryTime)
+        {
+            return false;
+        }
+
+        return oldMemoryTime - newMemoryTime >= RawClockRewindThresholdMs ||
+               (oldMemoryTime > 0 && newMemoryTime <= 0);
     }
 
     public int Combo

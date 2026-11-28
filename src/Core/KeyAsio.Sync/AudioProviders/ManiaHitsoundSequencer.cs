@@ -16,6 +16,7 @@ public class ManiaHitsoundSequencer : IHitsoundSequencer
     private readonly IPlaybackEngine _playbackEngine;
     private readonly GameplayAudioService _gameplayAudioService;
     private readonly GameplaySessionManager _gameplaySessionManager;
+    private readonly Lock _queueLock = new();
 
     private List<Queue<SampleEvent>> _hitQueue = new();
     private SampleEvent?[] _hitQueueCache = Array.Empty<SampleEvent>();
@@ -58,20 +59,21 @@ public class ManiaHitsoundSequencer : IHitsoundSequencer
             return;
         }
 
-        var first = processHitQueueAsAuto ? _firstPlayNode : _firstAutoNode;
-        if (first == null)
+        lock (_queueLock)
         {
-            return;
-            _logger.LogWarning("First is null, no item returned.");
-        }
+            var first = processHitQueueAsAuto ? _firstPlayNode : _firstAutoNode;
+            if (first == null)
+            {
+                return;
+            }
 
-        if (playTime < first.Offset)
-        {
-            return;
-            _logger.LogWarning("Haven't reached first, no item returned.");
-        }
+            if (playTime < first.Offset)
+            {
+                return;
+            }
 
-        FillNextPlaybackAudio(buffer, first, playTime, processHitQueueAsAuto);
+            FillNextPlaybackAudio(buffer, first, playTime, processHitQueueAsAuto);
+        }
     }
 
     public void ProcessInteraction(List<PlaybackInfo> buffer, int keyIndex, int keyTotal)
@@ -92,61 +94,64 @@ public class ManiaHitsoundSequencer : IHitsoundSequencer
             return;
         }
 
-        if (_hitQueue.Count - 1 < keyIndex || _hitQueueCache.Length - 1 < keyIndex)
+        lock (_queueLock)
         {
-            _logger.LogWarning(
-                "Key index was out of range ({KeyIndex}). Please check your key configuration to match mania columns.",
-                keyIndex);
-            return;
-        }
-
-        var queue = _hitQueue[keyIndex];
-        while (true)
-        {
-            if (queue.TryPeek(out var node))
+            if (keyIndex < 0 || _hitQueue.Count - 1 < keyIndex || _hitQueueCache.Length - 1 < keyIndex)
             {
-                if (playTime < node.Offset - 80 /*odMax*/)
+                _logger.LogWarning(
+                    "Key index was out of range ({KeyIndex}). Please check your key configuration to match mania columns.",
+                    keyIndex);
+                return;
+            }
+
+            var queue = _hitQueue[keyIndex];
+            while (true)
+            {
+                if (queue.TryPeek(out var node))
+                {
+                    if (playTime < node.Offset - 80 /*odMax*/)
+                    {
+                        _hitQueueCache[keyIndex] = null;
+                        break;
+                    }
+
+                    if (playTime <= node.Offset + 50 /*odMax*/)
+                    {
+                        _hitQueueCache[keyIndex] = queue.Dequeue();
+                        _logger.LogInformation("Dequeued and will use Col." + keyIndex);
+                        break;
+                    }
+
+                    queue.Dequeue();
+                    _logger.LogInformation("Dropped Col." + keyIndex);
+                    _hitQueueCache[keyIndex] = null;
+                }
+                else
                 {
                     _hitQueueCache[keyIndex] = null;
                     break;
                 }
+            }
 
-                if (playTime <= node.Offset + 50 /*odMax*/)
-                {
-                    _hitQueueCache[keyIndex] = queue.Dequeue();
-                    _logger.LogInformation("Dequeued and will use Col." + keyIndex);
-                    break;
-                }
-
-                queue.Dequeue();
-                _logger.LogInformation("Dropped Col." + keyIndex);
-                _hitQueueCache[keyIndex] = null;
+            var playableNode = _hitQueueCache[keyIndex];
+            if (playableNode == null)
+            {
+                _hitQueue[keyIndex].TryPeek(out playableNode);
+                _logger.LogDebug("Use first");
             }
             else
             {
-                _hitQueueCache[keyIndex] = null;
-                break;
+                _logger.LogDebug("Use cache");
             }
-        }
 
-        var playableNode = _hitQueueCache[keyIndex];
-        if (playableNode == null)
-        {
-            _hitQueue[keyIndex].TryPeek(out playableNode);
-            _logger.LogDebug("Use first");
-        }
-        else
-        {
-            _logger.LogDebug("Use cache");
-        }
-
-        if (playableNode == null || !_gameplayAudioService.TryGetAudioByNode(playableNode, out var cachedAudio))
-        {
-            _logger.LogWarning("No audio returned.");
-        }
-        else
-        {
-            buffer.Add(new PlaybackInfo(cachedAudio, playableNode));
+            if (playableNode == null || !_gameplayAudioService.TryGetAudioByNode(playableNode, out var cachedAudio))
+            {
+                _logger.LogWarning("No audio returned.");
+            }
+            else
+            {
+                buffer.Add(new PlaybackInfo(cachedAudio, playableNode));
+            }
         }
     }
 
@@ -173,18 +178,27 @@ public class ManiaHitsoundSequencer : IHitsoundSequencer
 
     public void SeekTo(int playTime)
     {
-        _hitQueue = GetHitQueue(_gameplaySessionManager.KeyList, playTime);
-        _hitQueueCache = new SampleEvent[_hitQueue.Count];
+        var hitQueue = GetHitQueue(_gameplaySessionManager.KeyList, playTime);
+        var hitQueueCache = new SampleEvent[hitQueue.Count];
+        var autoPlayQueue = new Queue<PlaybackEvent>(_gameplaySessionManager.KeyList.Where(k => k.Offset >= playTime));
+        var playQueue = new Queue<PlaybackEvent>(_gameplaySessionManager.PlaybackList.Where(k => k.Offset >= playTime));
+        autoPlayQueue.TryDequeue(out var firstAutoNode);
+        playQueue.TryDequeue(out var firstPlayNode);
 
-        _autoPlayQueue = new Queue<PlaybackEvent>(_gameplaySessionManager.KeyList);
-        _playQueue = new Queue<PlaybackEvent>(_gameplaySessionManager.PlaybackList.Where(k => k.Offset >= playTime));
-        _autoPlayQueue.TryDequeue(out _firstAutoNode);
-        _playQueue.TryDequeue(out _firstPlayNode);
+        lock (_queueLock)
+        {
+            _hitQueue = hitQueue;
+            _hitQueueCache = hitQueueCache;
+            _autoPlayQueue = autoPlayQueue;
+            _playQueue = playQueue;
+            _firstAutoNode = firstAutoNode;
+            _firstPlayNode = firstPlayNode;
+        }
     }
 
     private List<Queue<SampleEvent>> GetHitQueue(IReadOnlyList<SampleEvent> keyList, int playTime)
     {
-        if (_gameplaySessionManager.OsuFile == null)
+        if (_gameplaySessionManager.OsuFile?.Difficulty == null)
             return new List<Queue<SampleEvent>>();
 
         var keyCount = (int)_gameplaySessionManager.OsuFile.Difficulty.CircleSize;
@@ -194,10 +208,13 @@ public class ManiaHitsoundSequencer : IHitsoundSequencer
             list.Add(new Queue<SampleEvent>());
         }
 
+        if (keyCount <= 0)
+            return list;
+
         foreach (var playableNode in keyList.Where(k => k.Offset >= playTime))
         {
             var ratio = (playableNode.Balance + 1d) / 2;
-            var column = (int)Math.Round(ratio * keyCount - 0.5);
+            var column = Math.Clamp((int)Math.Round(ratio * keyCount - 0.5), 0, keyCount - 1);
             list[column].Enqueue(playableNode);
         }
 

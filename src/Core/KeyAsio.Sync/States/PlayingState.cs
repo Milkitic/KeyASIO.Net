@@ -30,6 +30,7 @@ public class PlayingState : IGameState
     private bool _disableComboBreakSfx;
     private bool? _lastIsReplay;
     private bool _wasAudioPaused;
+    private int? _lastObservedPlayTime;
 
     public PlayingState(
         ILogger<PlayingState> logger,
@@ -59,21 +60,27 @@ public class PlayingState : IGameState
         };
     }
 
-    public async Task EnterAsync(SyncSessionContext ctx, OsuMemoryStatus from)
+    public Task EnterAsync(SyncSessionContext ctx, OsuMemoryStatus from)
+        => EnterAsync(ctx, from, CancellationToken.None);
+
+    public async Task EnterAsync(SyncSessionContext ctx, OsuMemoryStatus from, CancellationToken cancellationToken)
     {
-        _lastHitsoundSyncTimestamp = 0;
-        _wasAudioPaused = false;
+        ResetPlaybackTracking();
         if (ctx.Beatmap == default)
         {
             // Beatmap is required to start; keep silent if absent
             return;
         }
 
-        await _gameplaySessionManager.StartAsync(ctx.Beatmap.FilenameFull?.Trim(), ctx.Beatmap.Filename?.Trim());
+        await _gameplaySessionManager.StartAsync(
+            ctx.Beatmap.FilenameFull?.Trim(),
+            ctx.Beatmap.Filename?.Trim(),
+            cancellationToken).ConfigureAwait(false);
     }
 
     public void Exit(SyncSessionContext ctx, OsuMemoryStatus to)
     {
+        ResetPlaybackTracking();
     }
 
     public void OnTick(SyncSessionContext ctx, int prevMs, int currMs, bool isAudioPaused)
@@ -87,10 +94,15 @@ public class PlayingState : IGameState
             _lastIsReplay = ctx.IsReplay;
         }
 
-        // Retry: song time moved backward during playing
-        if (prevMs > currMs)
+        // Compare against the last time actually processed while started (or the time used when
+        // StartAsync initialized queues), falling back to prevMs for direct/standalone ticks.
+        var referencePrevMs = _lastObservedPlayTime ?? _gameplaySessionManager.LastResetPlayTime ?? prevMs;
+        _lastObservedPlayTime = currMs;
+
+        // Retry / seek: song time moved backward during playing
+        if (ShouldTriggerRetry(referencePrevMs, currMs))
         {
-            OnRetry(ctx);
+            OnRetry(currMs);
             return;
         }
 
@@ -115,7 +127,8 @@ public class PlayingState : IGameState
         var timestamp = ctx.LastUpdateTimestamp;
 
         // Logic for Hitsounds
-        if (timestamp - _lastHitsoundSyncTimestamp >= s_hitsoundSyncIntervalTicks)
+        if (_lastHitsoundSyncTimestamp == 0 ||
+            timestamp - _lastHitsoundSyncTimestamp >= s_hitsoundSyncIntervalTicks)
         {
             try
             {
@@ -142,6 +155,8 @@ public class PlayingState : IGameState
         }
     }
 
+    internal static bool ShouldTriggerRetry(int previousMs, int currentMs) => previousMs > currentMs;
+
     internal static bool ShouldPlayComboBreak(GameClientType clientType, int score, int oldCombo, int newCombo)
     {
         if (clientType == GameClientType.Lazer)
@@ -160,13 +175,25 @@ public class PlayingState : IGameState
     {
     }
 
-    private void OnRetry(SyncSessionContext ctx)
+    private void ResetPlaybackTracking()
+    {
+        _lastHitsoundSyncTimestamp = 0;
+        _wasAudioPaused = false;
+        _lastObservedPlayTime = null;
+    }
+
+    private void OnRetry(int retryPlayTime)
     {
         _wasAudioPaused = false;
+        _lastHitsoundSyncTimestamp = 0;
+        _lastObservedPlayTime = retryPlayTime;
+
         var mixer = _playbackEngine.EffectMixer;
         _sfxPlaybackService.ClearAllLoops(mixer);
         mixer?.RemoveAllMixerInputs();
-        _beatmapHitsoundLoader.ResetNodes(_gameplaySessionManager.CurrentHitsoundSequencer, ctx.PlayTime);
+
+        _beatmapHitsoundLoader.ResetNodes(_gameplaySessionManager.CurrentHitsoundSequencer, retryPlayTime);
+        _gameplaySessionManager.RecordResetPlayTime(retryPlayTime);
     }
 
     private void SyncHitsounds(SyncSessionContext ctx, int newMs)
@@ -203,7 +230,7 @@ public class PlayingState : IGameState
         for (int i = 0; i < count; i++)
         {
             var playbackObject = _playbackBuffer[i];
-            if (_gameplaySessionManager.OsuFile.General.Mode == GameMode.Mania &&
+            if (_gameplaySessionManager.OsuFile?.General?.Mode == GameMode.Mania &&
                 playbackObject.PlaybackEvent is SampleEvent { Layer: SampleLayer.Sampling })
             {
                 _sfxPlaybackService.DispatchPlayback(playbackObject,

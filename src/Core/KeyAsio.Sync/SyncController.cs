@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using KeyAsio.Common;
 using KeyAsio.Configuration;
 using KeyAsio.Core.Audio;
 using KeyAsio.Core.Memory.Utils;
@@ -17,6 +18,12 @@ public class SyncController : IDisposable
     private readonly SyncSessionContext _syncSessionContext;
     private readonly GameStateMachine _stateMachine;
     private readonly ISyncExtensionHost _extensionHost;
+    private readonly AsyncSequentialWorker _stateTransitionWorker;
+    private readonly Lock _transitionLock = new();
+
+    private CancellationTokenSource? _syncLoopCts;
+    private CancellationTokenSource? _activeTransitionCts;
+    private bool _disposed;
 
     public SyncController(ILogger<PlayingState> playingStateLogger,
         ILogger<StandardHitsoundSequencer> standardSequencerLogger,
@@ -35,6 +42,7 @@ public class SyncController : IDisposable
     {
         _syncSessionContext = syncSessionContext;
         _extensionHost = extensionHost;
+        _stateTransitionWorker = new AsyncSequentialWorker(playingStateLogger, "GameStateTransitionWorker");
 
         _syncSessionContext.OnBeatmapChanged = OnBeatmapChanged;
         _syncSessionContext.OnComboChanged = OnComboChanged;
@@ -56,6 +64,8 @@ public class SyncController : IDisposable
         gameplaySessionManager.InitializeProviders(standardAudioProvider, taikoAudioProvider, catchAudioProvider,
             maniaAudioProvider);
 
+        var browsingState = new BrowsingState(gameplaySessionManager);
+
         // Initialize realtime state machine with scene mappings
         _stateMachine = new GameStateMachine(new Dictionary<OsuMemoryStatus, IGameState>
         {
@@ -63,15 +73,13 @@ public class SyncController : IDisposable
                 beatmapHitsoundLoader, sfxPlaybackService, runtimeState, gameplaySessionManager,
                 gameplayAudioService),
             [OsuMemoryStatus.ResultsScreen] = new ResultsState(),
-            [OsuMemoryStatus.NotRunning] = new NotRunningState(),
-            [OsuMemoryStatus.SongSelection] = new BrowsingState(gameplaySessionManager),
-            [OsuMemoryStatus.EditSongSelection] = new BrowsingState(gameplaySessionManager),
-            [OsuMemoryStatus.MainView] = new BrowsingState(gameplaySessionManager),
-            [OsuMemoryStatus.MultiSongSelection] = new BrowsingState(gameplaySessionManager),
+            [OsuMemoryStatus.NotRunning] = new NotRunningState(gameplaySessionManager),
+            [OsuMemoryStatus.SongSelection] = browsingState,
+            [OsuMemoryStatus.EditSongSelection] = browsingState,
+            [OsuMemoryStatus.MainView] = browsingState,
+            [OsuMemoryStatus.MultiSongSelection] = browsingState,
         });
     }
-
-    private CancellationTokenSource? _syncLoopCts;
 
     public void Start()
     {
@@ -85,6 +93,7 @@ public class SyncController : IDisposable
 
     public void Stop()
     {
+        CancelActiveTransition();
         _syncLoopCts?.Cancel();
         _syncLoopCts?.Dispose();
         _syncLoopCts = null;
@@ -136,7 +145,40 @@ public class SyncController : IDisposable
         return Task.CompletedTask;
     }
 
-    private async Task OnStatusChanged(OsuMemoryStatus oldStatus, OsuMemoryStatus newStatus)
+    private Task OnStatusChanged(OsuMemoryStatus oldStatus, OsuMemoryStatus newStatus)
+    {
+        CancellationTokenSource transitionCts;
+        lock (_transitionLock)
+        {
+            if (_disposed)
+            {
+                return Task.CompletedTask;
+            }
+
+            _activeTransitionCts?.Cancel();
+            _activeTransitionCts?.Dispose();
+            transitionCts = new CancellationTokenSource();
+            _activeTransitionCts = transitionCts;
+        }
+
+        try
+        {
+            return _stateTransitionWorker.EnqueueAsync(async workerToken =>
+            {
+                using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(workerToken, transitionCts.Token);
+                await ExecuteStatusTransitionAsync(oldStatus, newStatus, linkedCts.Token).ConfigureAwait(false);
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+            return Task.CompletedTask;
+        }
+    }
+
+    private async Task ExecuteStatusTransitionAsync(
+        OsuMemoryStatus oldStatus,
+        OsuMemoryStatus newStatus,
+        CancellationToken cancellationToken)
     {
         if (!_extensionHost.HandleStateExit(oldStatus))
         {
@@ -145,7 +187,8 @@ public class SyncController : IDisposable
 
         if (!_extensionHost.HandleStateEnter(newStatus))
         {
-            await _stateMachine.EnterFromAsync(_syncSessionContext, oldStatus, newStatus);
+            await _stateMachine.EnterFromAsync(_syncSessionContext, oldStatus, newStatus, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         _extensionHost.NotifyStatusChanged(oldStatus, newStatus);
@@ -167,8 +210,24 @@ public class SyncController : IDisposable
         return Task.CompletedTask;
     }
 
+    private void CancelActiveTransition()
+    {
+        lock (_transitionLock)
+        {
+            _activeTransitionCts?.Cancel();
+            _activeTransitionCts?.Dispose();
+            _activeTransitionCts = null;
+        }
+    }
+
     public void Dispose()
     {
+        lock (_transitionLock)
+        {
+            _disposed = true;
+        }
+
         Stop();
+        _stateTransitionWorker.Dispose();
     }
 }
