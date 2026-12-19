@@ -21,6 +21,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="KeyAsio.UnitTests" />
+    <ProjectReference Include="..\..\..\dependencies\ManagedSoundTouch\ManagedSoundTouch\ManagedSoundTouch.csproj" />
     <ProjectReference Include="..\..\..\dependencies\Milki.Extensions\src\Milki.Extensions.Threading\Milki.Extensions.Threading.csproj" />
     <ProjectReference Include="..\..\..\dependencies\NAudio\NAudio.Asio\NAudio.Asio.csproj" />
   </ItemGroup>
