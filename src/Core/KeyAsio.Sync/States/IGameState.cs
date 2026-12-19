@@ -1,4 +1,4 @@
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 
 namespace KeyAsio.Sync.States;
 

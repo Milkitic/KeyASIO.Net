@@ -16,7 +16,6 @@
     <ProjectReference Include="..\..\..\dependencies\osu.Game.Rulesets.OverlayAPI\OverlayAPI.LazerProtocol\OverlayAPI.LazerProtocol.csproj" />
     <ProjectReference Include="..\..\Common\KeyAsio.Common\KeyAsio.Common.csproj" />
     <ProjectReference Include="..\..\Common\KeyAsio.Configuration\KeyAsio.Configuration.csproj" />
-    <ProjectReference Include="..\..\Common\KeyAsio.Plugins.Contracts\KeyAsio.Plugins.Contracts.csproj" />
     <ProjectReference Include="..\KeyAsio.Core.Audio\KeyAsio.Core.Audio.csproj" />
     <ProjectReference Include="..\KeyAsio.Core.Memory\KeyAsio.Core.Memory.csproj" />
     <ProjectReference Include="..\KeyAsio.Core.OsuAudio\KeyAsio.Core.OsuAudio.csproj" />

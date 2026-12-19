@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 using Avalonia.Data.Converters;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 
 namespace KeyAsio.Converters;
 

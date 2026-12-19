@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using KeyAsio.Core.Memory.Utils;
 using KeyAsio.Sync.AudioProviders;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 using KeyAsio.Sync.Services;
 
 namespace KeyAsio.Sync;

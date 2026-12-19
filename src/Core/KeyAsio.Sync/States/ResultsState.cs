@@ -1,5 +1,5 @@
 using KeyAsio.Configuration;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 using KeyAsio.Sync.Music;
 
 namespace KeyAsio.Sync.States;

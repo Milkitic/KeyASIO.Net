@@ -1,4 +1,4 @@
-namespace KeyAsio.Plugins.Contracts.Sync;
+namespace KeyAsio.Sync.Models;
 
 public enum OsuMemoryStatus
 {

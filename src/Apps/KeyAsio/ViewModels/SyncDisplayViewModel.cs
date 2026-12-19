@@ -1,8 +1,8 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
-using KeyAsio.Plugins.Contracts.Sync;
 using KeyAsio.Sync.Sources;
 using KeyAsio.Sync;
+using KeyAsio.Sync.Models;
 
 namespace KeyAsio.ViewModels;
 

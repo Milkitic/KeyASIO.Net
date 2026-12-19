@@ -1,4 +1,4 @@
-namespace KeyAsio.Plugins.Contracts;
+namespace KeyAsio.Sync.Models;
 
 public readonly record struct SyncStatistics(
     int Perfect,

@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
-using KeyAsio.Plugins.Contracts;
-using KeyAsio.Plugins.Contracts.Sync;
 using KeyAsio.Sync.Events;
+using KeyAsio.Sync.Models;
 
 namespace KeyAsio.Sync.Sources;
 

@@ -4,7 +4,7 @@ using KeyAsio.Core.Audio.Caching;
 using KeyAsio.Core.Audio.SampleProviders;
 using KeyAsio.Sync;
 using KeyAsio.Sync.Abstractions;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 using KeyAsio.Sync.Services;
 using KeyAsio.Sync.Sources;
 using Microsoft.Extensions.DependencyInjection;

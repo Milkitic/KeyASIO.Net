@@ -13,7 +13,7 @@ using KeyAsio.Application.Models;
 using KeyAsio.Sync.Sources;
 using KeyAsio.Sync;
 using KeyAsio.Sync.Services;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Milki.Extensions.Configuration;

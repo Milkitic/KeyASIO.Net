@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using KeyAsio.ViewModels;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 
 namespace KeyAsio.Views.Pages;
 

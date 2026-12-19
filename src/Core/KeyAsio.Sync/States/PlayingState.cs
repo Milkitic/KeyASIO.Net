@@ -5,7 +5,6 @@ using KeyAsio.Configuration.Models;
 using KeyAsio.Core.Audio;
 using KeyAsio.Core.OsuAudio.Hitsounds.Playback;
 using KeyAsio.Sync.Abstractions;
-using KeyAsio.Plugins.Contracts.Sync;
 using KeyAsio.Sync.Models;
 using KeyAsio.Sync.Music;
 using KeyAsio.Sync.Services;

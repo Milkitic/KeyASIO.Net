@@ -7,8 +7,7 @@ using KeyAsio.Configuration.Models;
 using KeyAsio.Core.OsuAudio.Hitsounds;
 using KeyAsio.Sync.Events;
 using KeyAsio.Sync.Sources;
-using KeyAsio.Plugins.Contracts;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 
 namespace KeyAsio.Sync;
 

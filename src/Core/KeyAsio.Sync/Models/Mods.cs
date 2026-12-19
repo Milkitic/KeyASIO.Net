@@ -1,4 +1,4 @@
-namespace KeyAsio.Plugins.Contracts.Sync;
+namespace KeyAsio.Sync.Models;
 
 [Flags]
 public enum Mods : uint

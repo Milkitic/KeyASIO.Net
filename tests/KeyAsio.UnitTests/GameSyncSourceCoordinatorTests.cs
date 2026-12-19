@@ -2,8 +2,7 @@ using KeyAsio.Configuration;
 using KeyAsio.Configuration.Models;
 using KeyAsio.Sync.Sources;
 using KeyAsio.Sync;
-using KeyAsio.Plugins.Contracts;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace KeyAsio.UnitTests;

@@ -4,8 +4,7 @@ using Coosu.Shared.IO;
 using KeyAsio.Core.Memory;
 using KeyAsio.Core.Memory.Configuration;
 using KeyAsio.Core.Memory.Utils;
-using KeyAsio.Plugins.Contracts;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 using Microsoft.Extensions.Logging;
 
 namespace KeyAsio.Sync.Sources;

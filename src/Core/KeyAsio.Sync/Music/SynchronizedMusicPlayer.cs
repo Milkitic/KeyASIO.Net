@@ -1,7 +1,7 @@
 using KeyAsio.Core.Audio;
 using KeyAsio.Core.Audio.Caching;
 using KeyAsio.Core.Audio.SampleProviders;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 using Microsoft.Extensions.Logging;
 
 namespace KeyAsio.Sync.Music;

@@ -1,6 +1,6 @@
 using KeyAsio.Configuration;
 using KeyAsio.Core.Audio;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 using KeyAsio.Sync.Music;
 using KeyAsio.Sync.Services;
 using KeyAsio.Sync.Sources;

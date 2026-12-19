@@ -1,4 +1,4 @@
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 using KeyAsio.Sync.Music;
 using KeyAsio.Core.Audio.SampleProviders;
 using Microsoft.Extensions.Logging.Abstractions;
