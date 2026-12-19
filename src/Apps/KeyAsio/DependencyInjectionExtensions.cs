@@ -1,11 +1,7 @@
 using KeyAsio.Services;
 using KeyAsio.Services.Localization;
 using KeyAsio.Application.Localization;
-using KeyAsio.Application.Models;
 using KeyAsio.Application.Abstractions;
-using KeyAsio.Application.Services;
-using KeyAsio.Configuration;
-using KeyAsio.Sync.Abstractions;
 using KeyAsio.ViewModels;
 using KeyAsio.ViewModels.Dialogs;
 using KeyAsio.Views;
@@ -19,15 +15,7 @@ public static class DependencyInjectionExtensions
 {
     public static IServiceCollection AddGuiModule(this IServiceCollection services)
     {
-        services.AddSingleton<ApplicationState>();
-        services.AddSingleton<IAppSettingsPersistence, AppSettingsPersistence>();
-        services.AddSingleton<IPlaybackRuntimeState>(static provider =>
-            provider.GetRequiredService<ApplicationState>());
-
         services.AddSingleton<IApplicationDispatcher, AvaloniaApplicationDispatcher>();
-        services.AddSingleton<SkinManager>();
-        services.AddSingleton<ISkinResourceProvider>(static provider =>
-            provider.GetRequiredService<SkinManager>());
 
         services.AddSingleton<ISukiDialogManager, SukiDialogManager>();
         services.AddSingleton<ISukiToastManager, SafeSukiToastManager>();

@@ -1,4 +1,5 @@
 using Avalonia;
+using KeyAsio.Application;
 using KeyAsio.Application.Services;
 using KeyAsio.Common;
 using KeyAsio.Configuration;
@@ -135,6 +136,7 @@ internal sealed class Program
                 .AddSingleton<ISentryEventProcessor, KeyAsioSentryEventProcessor>()
                 .AddAudioModule()
                 .AddSyncModule()
+                .AddApplicationModule()
                 .AddGuiModule()
                 .AddSingleton(appSettings))
             .Build();
