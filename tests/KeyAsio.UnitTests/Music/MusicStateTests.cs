@@ -119,6 +119,40 @@ public sealed class MusicStateTests : IDisposable
         Assert.Equal(900, Assert.Single(session.KeyList).Offset);
     }
 
+    [Theory]
+    [InlineData(false, -500)]
+    [InlineData(true, -590)]
+    public async Task MusicLeadIn_RemainsSilentUntilSourceStart(bool retry, int gameTime)
+    {
+        var files = MusicTestData.CreateBeatmap(_folder, "leadin");
+        _context.Beatmap = new BeatmapIdentifier(files.Beatmap);
+        _settings.Sync.EnableMixSync = true;
+        await TransitionAsync(OsuMemoryStatus.Playing);
+        await WaitForCacheAsync(_services.GetRequiredService<AudioCacheManager>(), files.Audio);
+
+        if (retry)
+        {
+            await TickAsync(100, 110);
+            Assert.Single(_mixer.Inputs);
+            await TickAsync(110, gameTime - 10);
+        }
+
+        await TickAsync(gameTime - 10, gameTime);
+        var buffer = new float[960]; // 10 ms of stereo output at 48 kHz
+        foreach (var input in _mixer.Inputs)
+        {
+            Array.Clear(buffer);
+            input.Read(buffer, 0, buffer.Length);
+            Assert.Equal(0, buffer.Count(sample => Math.Abs(sample) > 1e-5f));
+        }
+
+        await TickAsync(gameTime, 250);
+        Array.Clear(buffer);
+        var track = Assert.Single(_mixer.Inputs);
+        Assert.True(track.Read(buffer, 0, buffer.Length) > 0);
+        Assert.Contains(buffer, sample => Math.Abs(sample) > 1e-5f);
+    }
+
     private static async Task WaitForCacheAsync(AudioCacheManager cache, string path)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

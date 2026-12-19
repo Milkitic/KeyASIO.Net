@@ -58,15 +58,23 @@ public sealed class SynchronizedMusicPlayer : IDisposable
 
     public void SyncAudio(CachedAudio audio, int playTime)
     {
+        var profile = GetPlaybackProfile(PlayMods);
+        var desiredPosition = GetDesiredSourcePosition(playTime, profile);
+        if (desiredPosition < TimeSpan.Zero)
+        {
+            ClearAudio();
+            return;
+        }
+
         if (!ReferenceEquals(_currentAudio, audio))
         {
             ClearAudio();
-            SetNewMixerInput(new CachedAudioProvider(audio) { ExcludeFromPool = true }, playTime);
+            SetNewMixerInput(new CachedAudioProvider(audio) { ExcludeFromPool = true }, profile, desiredPosition);
             _currentAudio = audio;
             return;
         }
 
-        UpdateCurrentMixerInput(playTime);
+        UpdateCurrentMixerInput(profile, desiredPosition);
     }
 
     public void ResetPlaybackRate()
@@ -94,10 +102,8 @@ public sealed class SynchronizedMusicPlayer : IDisposable
         _activeTempoCorrection = 1f;
     }
 
-    private void SetNewMixerInput(CachedAudioProvider sampleProvider, int playTime)
+    private void SetNewMixerInput(CachedAudioProvider sampleProvider, PlaybackProfile profile, TimeSpan desiredPosition)
     {
-        var profile = GetPlaybackProfile(PlayMods);
-        var desiredPosition = GetDesiredSourcePosition(playTime, profile);
         sampleProvider.PlayTime = desiredPosition;
 
         var variableSampleProvider = new VariableSpeedSampleProvider(
@@ -116,11 +122,9 @@ public sealed class SynchronizedMusicPlayer : IDisposable
         _audioEngine.AddInput(variableSampleProvider);
     }
 
-    private void UpdateCurrentMixerInput(int playTime)
+    private void UpdateCurrentMixerInput(PlaybackProfile profile, TimeSpan desiredPosition)
     {
         var variableSampleProvider = _variableSampleProvider!;
-        var profile = GetPlaybackProfile(PlayMods);
-        var desiredPosition = GetDesiredSourcePosition(playTime, profile);
         var adjustment = _synchronizationPolicy.Calculate(
             variableSampleProvider.PlaybackPosition,
             desiredPosition);

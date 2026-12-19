@@ -31,6 +31,7 @@ internal static class PlaybackRateCompensation
         // osu-player reports source position + compensation. KeyASIO receives the
         // target timeline position, so solve that equation for the source position.
         var sourcePosition = timelinePositionMilliseconds - positionCompensation;
-        return TimeSpan.FromMilliseconds(Math.Max(0, sourcePosition));
+        // A negative position is still in the lead-in, before the first audio frame.
+        return TimeSpan.FromMilliseconds(sourcePosition);
     }
 }
