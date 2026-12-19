@@ -129,13 +129,8 @@ public partial class MainWindow : SukiWindow
             .WithTitle(SR.MainWindow_UpdateAvailable_Title)
             .WithContent(string.Format(SR.MainWindow_UpdateAvailable_Content, updateService.NewVersion))
             .WithActionButton(SR.Common_Later, _ => { }, true, SukiButtonStyles.Basic)
-            .WithActionButton(SR.Common_Update, _ => StartUpdate(updateService), true)
+            .WithActionButton(SR.Common_Update, _ => updateService.TriggerUpdateCommand.Execute(null), true)
             .Queue();
-    }
-
-    private void StartUpdate(UpdateService updateService)
-    {
-        _ = updateService.DownloadAndInstallAsync();
     }
 
     private void AudioSettings_OnDeviceChanged(DeviceDescription? device)
@@ -322,7 +317,6 @@ public partial class MainWindow : SukiWindow
         }
 
         var updateService = _viewModel.UpdateService;
-        updateService.UpdateAction = () => StartUpdate(updateService);
         updateService.CheckUpdateCallback = (res) =>
         {
             if (res == true)
@@ -342,7 +336,7 @@ public partial class MainWindow : SukiWindow
             var result = await updateService.CheckUpdateAsync();
             if (result == true)
             {
-                if (_viewModel.AppSettings.Update.SkipVersion != updateService.NewRelease?.Version)
+                if (_viewModel.AppSettings.Update.SkipVersion != updateService.NewRelease?.TagName)
                 {
                     Dispatcher.UIThread.Invoke(() => ShowUpdateToast(updateService));
                 }

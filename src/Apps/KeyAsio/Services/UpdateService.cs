@@ -1,11 +1,12 @@
-using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using KeyAsio.Plugins.Contracts;
 using KeyAsio.Configuration;
 using KeyAsio.Sync.Sources;
+using KeyAsio.ViewModels.Dialogs;
+using KeyAsio.Views.Dialogs;
+using SukiUI.Dialogs;
 using Microsoft.Extensions.Logging;
 using Octokit;
 using Semver;
@@ -26,10 +27,14 @@ public partial class UpdateService : ObservableObject
     private readonly GitHubClient _github;
     private readonly HttpClient _httpClient = new();
 
-    public IUpdateImplementation UpdateImplementation { get; set; } = new BasicUpdateImplementation();
+    private readonly ISukiDialogManager _dialogs;
+    private readonly IAppSettingsPersistence _persistence;
 
-    public UpdateService(ILogger<UpdateService> logger, MemoryScan memoryScan, AppSettings appSettings)
+    public UpdateService(ILogger<UpdateService> logger, MemoryScan memoryScan, AppSettings appSettings,
+        ISukiDialogManager dialogs, IAppSettingsPersistence persistence)
     {
+        _dialogs = dialogs;
+        _persistence = persistence;
         _logger = logger;
         _memoryScan = memoryScan;
         _appSettings = appSettings;
@@ -41,7 +46,7 @@ public partial class UpdateService : ObservableObject
     public partial bool IsRunningChecking { get; private set; }
 
     [ObservableProperty]
-    public partial UpdateRelease? NewRelease { get; private set; }
+    public partial Release? NewRelease { get; private set; }
 
     [ObservableProperty]
     public partial SemVersion? SemVersion { get; private set; }
@@ -56,9 +61,6 @@ public partial class UpdateService : ObservableObject
     public partial string? NewVersion { get; private set; }
 
     [ObservableProperty]
-    public partial double DownloadProgress { get; private set; }
-
-    [ObservableProperty]
     public partial string? StatusMessage { get; private set; }
 
     [ObservableProperty]
@@ -66,7 +68,6 @@ public partial class UpdateService : ObservableObject
 
     private string? _newRulesContent;
 
-    public Action? UpdateAction { get; set; }
     public Action<bool?>? CheckUpdateCallback { get; set; }
 
     [RelayCommand]
@@ -79,14 +80,18 @@ public partial class UpdateService : ObservableObject
     [RelayCommand]
     public void TriggerUpdate()
     {
-        UpdateAction?.Invoke();
-    }
+        if (NewRelease is not { } release) return;
 
-    private CancellationTokenSource? _updateCts;
+        var progress = new DownloadProgressViewModel(release, _dialogs, _logger, () =>
+        {
+            _appSettings.Update.SkipVersion = release.TagName;
+            _persistence.Save();
+        });
 
-    public void CancelUpdate()
-    {
-        _updateCts?.Cancel();
+        _dialogs.CreateDialog()
+            .WithContent(new UpdateDialogView { DataContext = progress })
+            .OnDismissed(_ => progress.StartUpdateCommand.Cancel())
+            .TryShow();
     }
 
     public async Task<bool?> CheckUpdateAsync()
@@ -140,8 +145,7 @@ public partial class UpdateService : ObservableObject
                 return false;
             }
 
-            // Map Octokit Release to UpdateUtils.GithubRelease to maintain compatibility
-            NewRelease = ToUpdateRelease(latest);
+            NewRelease = latest;
             NewVersion = FixCommit(remoteVersion);
             NewSemVersion = remoteSemVersion;
             StatusMessage = null; // Clear status message when update is available
@@ -163,13 +167,6 @@ public partial class UpdateService : ObservableObject
         {
             IsRunningChecking = false;
         }
-    }
-
-    public async Task DownloadAndInstallAsync()
-    {
-        if (NewRelease == null) return;
-
-        await UpdateImplementation.StartUpdateAsync(NewRelease);
     }
 
     public async Task<bool> CheckRulesUpdateAsync()
@@ -229,12 +226,6 @@ public partial class UpdateService : ObservableObject
         }
     }
 
-    public void OpenLastReleasePage()
-    {
-        if (NewRelease?.ReleasePageUrl == null) return;
-        Process.Start(new ProcessStartInfo(NewRelease.ReleasePageUrl) { UseShellExecute = true });
-    }
-
     private void InitializeVersion()
     {
         var assembly = Assembly.GetEntryAssembly();
@@ -269,14 +260,4 @@ public partial class UpdateService : ObservableObject
         return version.Substring(0, lastIndexOf);
 #endif
     }
-
-    private static UpdateRelease ToUpdateRelease(Release release) => new(
-        release.TagName,
-        release.HtmlUrl,
-        release.Body,
-        release.Prerelease,
-        release.PublishedAt,
-        release.Assets
-            .Select(static asset => new UpdateAsset(asset.Name, asset.BrowserDownloadUrl, asset.Size))
-            .ToArray());
 }

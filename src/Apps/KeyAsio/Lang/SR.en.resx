@@ -718,4 +718,34 @@ You can change option later.</value>
   <data name="Wizard_SubTitle" xml:space="preserve">
     <value>Configure KeyASIO in just a few steps.</value>
   </data>
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>Downloading...</value>
+  </data>
+  <data name="Update_Extracting" xml:space="preserve">
+    <value>Extracting...</value>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>Update Failed: {0}</value>
+  </data>
+  <data name="Update_Initializing" xml:space="preserve">
+    <value>Initializing...</value>
+  </data>
+  <data name="Update_ManualUpdate" xml:space="preserve">
+    <value>Manual Update</value>
+  </data>
+  <data name="Update_NoSuitableDownload" xml:space="preserve">
+    <value>No suitable download found.</value>
+  </data>
+  <data name="Update_Restarting" xml:space="preserve">
+    <value>Restarting...</value>
+  </data>
+  <data name="Update_SkipVersion" xml:space="preserve">
+    <value>Skip this version</value>
+  </data>
+  <data name="Update_UpdateDetails" xml:space="preserve">
+    <value>Update Details</value>
+  </data>
+  <data name="Update_UpdatingTitle" xml:space="preserve">
+    <value>Updating...</value>
+  </data>
 </root>

@@ -124,31 +124,10 @@ public partial class MainWindowViewModel : IDisposable
         };
         LanguageManager.PropertyChanged += _languageManagerPropertyChangedHandler;
 
-        PluginManager.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(PluginManagerViewModel.ActivePlugin))
-            {
-                UpdateUpdateImplementation();
-            }
-        };
-        UpdateUpdateImplementation();
-
         var uiPlugin = pluginManager.GetAllPlugins().OfType<IUserInterfacePlugin>().FirstOrDefault();
         if (uiPlugin?.CreateView() is Control view)
         {
             PluginUI = view;
-        }
-    }
-
-    private void UpdateUpdateImplementation()
-    {
-        if (PluginManager.ActivePlugin is IUpdateSupportPlugin updatePlugin)
-        {
-            UpdateService.UpdateImplementation = updatePlugin.UpdateImplementation;
-        }
-        else
-        {
-            UpdateService.UpdateImplementation = new BasicUpdateImplementation();
         }
     }
 

@@ -70,7 +70,7 @@
         Padding="0"
         Classes="Basic"
         Command="{Binding UpdateService.TriggerUpdateCommand}"
-        IsVisible="{Binding UpdateService.NewRelease, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+        IsVisible="{Binding UpdateService.NewRelease, Converter={x:Static ObjectConverters.IsNotNull}}"
         ToolTip.Tip="{I18N {x:Static lang:SRKeys.MainWindow_ClickToUpdate}}">
         <StackPanel Orientation="Horizontal" Spacing="5">
           <materialIcons:MaterialIcon Kind="Update" />

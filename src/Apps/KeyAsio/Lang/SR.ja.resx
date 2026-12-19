@@ -707,4 +707,34 @@
   <data name="Wizard_SubTitle" xml:space="preserve">
     <value>いくつかの手順で KeyASIO を設定できます。</value>
   </data>
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>ダウンロード中…</value>
+  </data>
+  <data name="Update_Extracting" xml:space="preserve">
+    <value>展開中…</value>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>更新に失敗しました。{0}</value>
+  </data>
+  <data name="Update_Initializing" xml:space="preserve">
+    <value>準備中…</value>
+  </data>
+  <data name="Update_ManualUpdate" xml:space="preserve">
+    <value>手動で更新</value>
+  </data>
+  <data name="Update_NoSuitableDownload" xml:space="preserve">
+    <value>対応するダウンロードがありません。</value>
+  </data>
+  <data name="Update_Restarting" xml:space="preserve">
+    <value>再起動中…</value>
+  </data>
+  <data name="Update_SkipVersion" xml:space="preserve">
+    <value>このバージョンをスキップ</value>
+  </data>
+  <data name="Update_UpdateDetails" xml:space="preserve">
+    <value>更新の詳細</value>
+  </data>
+  <data name="Update_UpdatingTitle" xml:space="preserve">
+    <value>更新中…</value>
+  </data>
 </root>

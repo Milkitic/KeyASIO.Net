@@ -725,4 +725,34 @@
   <data name="Wizard_SubTitle" xml:space="preserve">
     <value>只需几个步骤，即可完成 KeyASIO 配置。</value>
   </data>
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>下载中...</value>
+  </data>
+  <data name="Update_Extracting" xml:space="preserve">
+    <value>解压中...</value>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>更新失败: {0}</value>
+  </data>
+  <data name="Update_Initializing" xml:space="preserve">
+    <value>初始化中...</value>
+  </data>
+  <data name="Update_ManualUpdate" xml:space="preserve">
+    <value>手动更新</value>
+  </data>
+  <data name="Update_NoSuitableDownload" xml:space="preserve">
+    <value>未找到合适的下载。</value>
+  </data>
+  <data name="Update_Restarting" xml:space="preserve">
+    <value>正在重启...</value>
+  </data>
+  <data name="Update_SkipVersion" xml:space="preserve">
+    <value>跳过此版本</value>
+  </data>
+  <data name="Update_UpdateDetails" xml:space="preserve">
+    <value>更新详情</value>
+  </data>
+  <data name="Update_UpdatingTitle" xml:space="preserve">
+    <value>更新中...</value>
+  </data>
 </root>

@@ -1872,5 +1872,15 @@ namespace KeyAsio.Lang {
                 return ResourceManager.GetString("Wizard_Welcome_Title", resourceCulture);
             }
         }
+        internal static string Update_Downloading => ResourceManager.GetString("Update_Downloading", resourceCulture);
+        internal static string Update_Extracting => ResourceManager.GetString("Update_Extracting", resourceCulture);
+        internal static string Update_Failed => ResourceManager.GetString("Update_Failed", resourceCulture);
+        internal static string Update_Initializing => ResourceManager.GetString("Update_Initializing", resourceCulture);
+        internal static string Update_ManualUpdate => ResourceManager.GetString("Update_ManualUpdate", resourceCulture);
+        internal static string Update_NoSuitableDownload => ResourceManager.GetString("Update_NoSuitableDownload", resourceCulture);
+        internal static string Update_Restarting => ResourceManager.GetString("Update_Restarting", resourceCulture);
+        internal static string Update_SkipVersion => ResourceManager.GetString("Update_SkipVersion", resourceCulture);
+        internal static string Update_UpdateDetails => ResourceManager.GetString("Update_UpdateDetails", resourceCulture);
+        internal static string Update_UpdatingTitle => ResourceManager.GetString("Update_UpdatingTitle", resourceCulture);
     }
 }
