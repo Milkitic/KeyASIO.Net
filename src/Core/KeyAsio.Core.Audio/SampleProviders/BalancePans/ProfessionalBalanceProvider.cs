@@ -44,7 +44,7 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
     }
 
     private float _balanceValue;
-    private BalanceMode _mode = BalanceMode.ProMixFocus;
+    private BalanceMode _mode = BalanceMode.CenterFocus;
 
     private float _leftDirectGain;
     private float _rightDirectGain;
@@ -59,7 +59,7 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
         UpdateGains();
     }
 
-    public ProfessionalBalanceProvider(ISampleProvider? sourceProvider, BalanceMode mode = BalanceMode.ProMixFocus)
+    public ProfessionalBalanceProvider(ISampleProvider? sourceProvider, BalanceMode mode = BalanceMode.CenterFocus)
     {
         _mode = mode;
         Source = sourceProvider;
@@ -121,8 +121,8 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
             case BalanceMode.ConstantPower:
                 UpdateEqualPowerPanGains();
                 break;
-            case BalanceMode.ProMixFocus:
-                UpdateProMixFocusGains();
+            case BalanceMode.CenterFocus:
+                UpdateCenterFocusGains();
                 break;
             case BalanceMode.LinearStereoPan:
                 UpdateLinearStereoPanGains();
@@ -166,7 +166,7 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void UpdateProMixFocusGains() => UpdateOffGains();
+    private void UpdateCenterFocusGains() => UpdateOffGains();
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void UpdateLinearStereoPanGains()
@@ -219,15 +219,15 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
             return samplesRead;
         }
 
-        if (_mode == BalanceMode.ProMixFocus)
+        if (_mode == BalanceMode.CenterFocus)
         {
             if (s_canUseVectorization)
             {
-                ProcessProMixFocusVectorized(buffer.AsSpan(offset, samplesRead));
+                ProcessCenterFocusVectorized(buffer.AsSpan(offset, samplesRead));
             }
             else
             {
-                ProcessProMixFocusSafe(buffer, offset, samplesRead);
+                ProcessCenterFocusSafe(buffer, offset, samplesRead);
             }
         }
         else if (s_canUseVectorization)
@@ -262,7 +262,7 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
         }
     }
 
-    private void ProcessProMixFocusVectorized(Span<float> data)
+    private void ProcessCenterFocusVectorized(Span<float> data)
     {
         ref float dataRef = ref MemoryMarshal.GetReference(data);
         int length = data.Length;
@@ -339,7 +339,7 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
         }
     }
 
-    private void ProcessProMixFocusSafe(float[] buffer, int offset, int count)
+    private void ProcessCenterFocusSafe(float[] buffer, int offset, int count)
     {
         int endIndex = offset + count;
         float sideGain = 1f - Math.Abs(_balanceValue);
@@ -380,7 +380,7 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
     {
         Source = null;
         Balance = 0f;
-        Mode = BalanceMode.ProMixFocus;
+        Mode = BalanceMode.CenterFocus;
     }
 
     public bool ExcludeFromPool { get; init; }

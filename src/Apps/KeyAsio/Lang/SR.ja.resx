@@ -256,8 +256,8 @@
   <data name="BalanceMode_ConstantPower" xml:space="preserve">
     <value>等電力パン</value>
   </data>
-  <data name="BalanceMode_ProMixFocus" xml:space="preserve">
-    <value>ProMix Focus</value>
+  <data name="BalanceMode_CenterFocus" xml:space="preserve">
+    <value>KeyASIO Focus</value>
   </data>
   <data name="BalanceMode_Off" xml:space="preserve">
     <value>オフ</value>
@@ -522,7 +522,7 @@
     <value>バランスモード</value>
   </data>
   <data name="Sync_BalanceModeDescription" xml:space="preserve">
-    <value>ステレオ・パンニング方式を選択します。等電力とリニア・ステレオ・パンは標準方式です。ProMix Focus はセンターを保つ KeyASIO 独自の音場エフェクトです。</value>
+    <value>ステレオ・パンニング方式を選択します。等電力とリニア・ステレオ・パンは標準方式です。KeyASIO Focus はセンターを保つ KeyASIO 独自の音場エフェクトです。</value>
   </data>
   <data name="Sync_DisableComboBreak" xml:space="preserve">
     <value>コンボブレイク音を無効化</value>

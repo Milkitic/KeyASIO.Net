@@ -162,7 +162,7 @@ public partial class AppSettingsSyncPlayback : INotifyPropertyChanged
     public LimiterType LimiterType { get; set; } = LimiterType.Peak;
 
     [Description("Stereo balance processing mode.")]
-    public BalanceMode BalanceMode { get; set; } = BalanceMode.ProMixFocus;
+    public BalanceMode BalanceMode { get; set; } = BalanceMode.CenterFocus;
 
     [Description("Balance factor.")]
     public float BalanceFactor { get; set; } = 0.2f;

@@ -77,7 +77,7 @@ public class PresetManager
         if (_appSettings.Sync.Scanning.GeneralScanInterval == 50 &&
             _appSettings.Sync.Scanning.TimingScanInterval == 2 &&
             _appSettings.Sync.Playback.LimiterType == LimiterType.Peak &&
-            _appSettings.Sync.Playback.BalanceMode == BalanceMode.ProMixFocus)
+            _appSettings.Sync.Playback.BalanceMode == BalanceMode.CenterFocus)
         {
             return PresetMode.Fast;
         }
@@ -103,7 +103,7 @@ public class PresetManager
     private void ApplyLightweight()
     {
         _appSettings.Sync.Playback.LimiterType = LimiterType.Peak;
-        _appSettings.Sync.Playback.BalanceMode = BalanceMode.ProMixFocus;
+        _appSettings.Sync.Playback.BalanceMode = BalanceMode.CenterFocus;
 
         _appSettings.Sync.Scanning.GeneralScanInterval = 50;
         _appSettings.Sync.Scanning.TimingScanInterval = 2;

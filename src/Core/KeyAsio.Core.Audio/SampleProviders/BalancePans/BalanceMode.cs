@@ -18,8 +18,8 @@ public enum BalanceMode
     /// KeyASIO Focus (品牌声场导向):
     /// 保持 Mid 信号，在收窄原始 Side 的同时将声像平滑导向目标侧。
     /// </summary>
-    [Description("BalanceMode_ProMixFocus")]
-    ProMixFocus,
+    [Description("BalanceMode_CenterFocus")]
+    CenterFocus,
 
     /// <summary>
     /// 等功率立体声声像（标准 Pan）：

@@ -255,8 +255,8 @@
   <data name="BalanceMode_ConstantPower" xml:space="preserve">
     <value>Equal-Power Pan</value>
   </data>
-  <data name="BalanceMode_ProMixFocus" xml:space="preserve">
-    <value>ProMix Focus</value>
+  <data name="BalanceMode_CenterFocus" xml:space="preserve">
+    <value>KeyASIO Focus</value>
   </data>
   <data name="BalanceMode_Off" xml:space="preserve">
     <value>Off</value>
@@ -527,7 +527,7 @@ You can change option later.</value>
     <value>Balance Mode</value>
   </data>
   <data name="Sync_BalanceModeDescription" xml:space="preserve">
-    <value>Choose a stereo panning law. Equal-Power and Linear Stereo Pan are standard algorithms; ProMix Focus is KeyASIO's center-preserving sound-field effect.</value>
+    <value>Choose a stereo panning law. Equal-Power and Linear Stereo Pan are standard algorithms; KeyASIO Focus is KeyASIO's center-preserving sound-field effect.</value>
   </data>
   <data name="Sync_DisableComboBreak" xml:space="preserve">
     <value>Disable Combo Break</value>

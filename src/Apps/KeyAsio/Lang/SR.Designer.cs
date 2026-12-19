@@ -484,11 +484,11 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 ProMix Focus 的本地化字符串。
+        ///   查找类似 KeyASIO Focus 的本地化字符串。
         /// </summary>
-        internal static string BalanceMode_ProMixFocus {
+        internal static string BalanceMode_CenterFocus {
             get {
-                return ResourceManager.GetString("BalanceMode_ProMixFocus", resourceCulture);
+                return ResourceManager.GetString("BalanceMode_CenterFocus", resourceCulture);
             }
         }
         
@@ -1295,7 +1295,7 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 Choose a stereo panning law. Equal-Power and Linear Stereo Pan are standard algorithms; ProMix Focus is KeyASIO&apos;s center-preserving sound-field effect. 的本地化字符串。
+        ///   查找类似 Choose a stereo panning law. Equal-Power and Linear Stereo Pan are standard algorithms; KeyASIO Focus is KeyASIO&apos;s center-preserving sound-field effect. 的本地化字符串。
         /// </summary>
         internal static string Sync_BalanceModeDescription {
             get {
