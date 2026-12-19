@@ -386,9 +386,6 @@
   <data name="Page_SyncMode" xml:space="preserve">
     <value>同期モード</value>
   </data>
-  <data name="Plugin_Corrupted" xml:space="preserve">
-    <value>Plugin Missing</value>
-  </data>
   <data name="Preset_AppliedContent" xml:space="preserve">
     <value>次のプリセットに切り替えました: {0}</value>
   </data>
@@ -636,7 +633,7 @@
     <value>専用のサウンドカードまたはミキサーがあります。osu! と KeyASIO を別々の出力にルーティングできます。</value>
   </data>
   <data name="Wizard_Mode_Software" xml:space="preserve">
-    <value>ソフトウェアミックス（ProMix）</value>
+    <value>ソフトウェアミックス</value>
   </data>
   <data name="Wizard_Mode_Software_Desc" xml:space="preserve">
     <value>一般的なヘッドホン/スピーカーを使用しています。ミキシングは KeyASIO に任せます。</value>

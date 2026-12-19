@@ -881,15 +881,6 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 Plugin Missing 的本地化字符串。
-        /// </summary>
-        internal static string Plugin_Corrupted {
-            get {
-                return ResourceManager.GetString("Plugin_Corrupted", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   查找类似 Successfully switched to: {0} 的本地化字符串。
         /// </summary>
         internal static string Preset_AppliedContent {
@@ -1664,7 +1655,7 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 Software Mix (ProMix) 的本地化字符串。
+        ///   查找类似 Software Mix 的本地化字符串。
         /// </summary>
         internal static string Wizard_Mode_Software {
             get {

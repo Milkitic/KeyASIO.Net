@@ -65,7 +65,6 @@
 
   <suki:SukiWindow.RightWindowTitleBarControls>
     <StackPanel Orientation="Horizontal" Spacing="10">
-      <ContentControl Content="{Binding PluginUI}" />
       <Button
         Padding="0"
         Classes="Basic"

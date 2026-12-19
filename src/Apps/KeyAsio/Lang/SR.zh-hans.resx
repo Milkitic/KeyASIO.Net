@@ -392,9 +392,6 @@
   <data name="Page_SyncMode" xml:space="preserve">
     <value>同步模式</value>
   </data>
-  <data name="Plugin_Corrupted" xml:space="preserve">
-    <value>插件丢失</value>
-  </data>
   <data name="Preset_AppliedContent" xml:space="preserve">
     <value>已成功切换到：{0}</value>
   </data>
@@ -642,7 +639,7 @@
     <value>我有独立声卡或调音台，可以让 osu! 和 KeyASIO 分别输出。</value>
   </data>
   <data name="Wizard_Mode_Software" xml:space="preserve">
-    <value>软件混音 (ProMix)</value>
+    <value>软件混音</value>
   </data>
   <data name="Wizard_Mode_Software_Desc" xml:space="preserve">
     <value>我使用普通耳机/音响。让 KeyASIO 处理混音。</value>

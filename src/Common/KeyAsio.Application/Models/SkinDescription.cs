@@ -7,7 +7,7 @@ public record SkinDescription(string FolderName, string Folder, string? Name, st
         get
         {
             if (FolderName == "{classic}") return "classic";
-            if (FolderName == "{internal}") return "ProMix™ Snare";
+            if (FolderName == "{internal}") return "KeyASIO Snare";
 
             if (Name == null) return FolderName;
             if (FolderName == Name) return FolderName;

@@ -391,9 +391,6 @@ You can change option later.</value>
   <data name="Page_SyncMode" xml:space="preserve">
     <value>Sync Mode</value>
   </data>
-  <data name="Plugin_Corrupted" xml:space="preserve">
-    <value>Plugin Missing</value>
-  </data>
   <data name="Preset_AppliedContent" xml:space="preserve">
     <value>Successfully switched to: {0}</value>
   </data>
@@ -641,7 +638,7 @@ You can change option later.</value>
     <value>I have a dedicated sound card or mixer. I can route osu! and KeyASIO to different outputs.</value>
   </data>
   <data name="Wizard_Mode_Software" xml:space="preserve">
-    <value>Software Mix (ProMix)</value>
+    <value>Software Mix</value>
   </data>
   <data name="Wizard_Mode_Software_Desc" xml:space="preserve">
     <value>I use standard headphones/speakers. Let KeyASIO handle the mixing.</value>

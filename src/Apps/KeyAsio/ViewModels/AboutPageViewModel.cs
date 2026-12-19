@@ -34,9 +34,9 @@ public partial class AboutPageViewModel : ViewModelBase
             "https://github.com/Milkitic/Osu-Player"));
         Projects.Add(new ProjectItem("osu! Phalanx", "Under heavy development. Not available yet.",
             "https://github.com/Milkitic/osu-phalanx"));
-        Projects.Add(new ProjectItem("KeyAsio.Plugins.LegacyMusic",
-            "The original music sync logic from v3. Available as a free, community-maintained plugin.",
-            "https://github.com/Milkitic/KeyAsio.Plugins.LegacyMusic"));
+        Projects.Add(new ProjectItem("ManagedSoundTouch",
+            "Time stretching and pitch shifting for music playback.",
+            "https://github.com/Milkitic/ManagedSoundTouch"));
 
         // Initialize supporters in background
         Task.Run(InitializeSupportersAsync);

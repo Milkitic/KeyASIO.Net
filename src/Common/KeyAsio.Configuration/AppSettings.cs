@@ -124,7 +124,7 @@ public partial class AppSettingsSync : INotifyPropertyChanged
     [Description("Enable memory scanning and correct hitsound playback.")]
     public bool EnableSync { get; set; } = true;
 
-    [Description("[Experimental] Enable music‑related functions.")]
+    [Description("Mix beatmap music and song previews with hitsounds.")]
     public bool EnableMixSync { get; set; }
 
     [Description("Enable RTSS on-screen display monitoring for SyncSessionContext data.")]

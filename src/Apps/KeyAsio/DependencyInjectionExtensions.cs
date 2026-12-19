@@ -47,7 +47,6 @@ public static class DependencyInjectionExtensions
         services.AddSingleton<AudioSettingsViewModel>();
         services.AddTransient<PresetSelectionDialogViewModel>();
         services.AddTransient<KeyBindingViewModel>();
-        services.AddTransient<PluginManagerViewModel>();
 
         services.AddSingleton<KeyboardBindingInitializer>();
 

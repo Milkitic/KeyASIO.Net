@@ -19,17 +19,6 @@
     <converters:IntMillisecond2TimeSpanConverter x:Key="IntMillisecond2TimeSpanConverter" />
     <converters:HookKeyToDisplayConverter x:Key="HookKeyToDisplayConverter" />
     <converters:OsuStatusToActiveBoolConverter x:Key="OsuStatusToActiveBoolConverter" />
-
-    <LinearGradientBrush x:Key="PremiumGoldBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-      <GradientStop Offset="0.0" Color="#FFEDC2" />
-      <GradientStop Offset="0.5" Color="#FFD700" />
-      <GradientStop Offset="1.0" Color="#D4AF37" />
-    </LinearGradientBrush>
-
-    <LinearGradientBrush x:Key="PremiumGoldBorderBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-      <GradientStop Offset="0.0" Color="#FFF5E1" />
-      <GradientStop Offset="1.0" Color="#C5A028" />
-    </LinearGradientBrush>
   </UserControl.Resources>
 
   <Design.DataContext>
@@ -44,17 +33,29 @@
       Classes="Surface"
       IsVisible="{Binding AppSettings.Sync.EnableSync}">
       <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <controls:DashboardSwitch
-            x:Name="MixSwitch"
-            HasMixModeTag="{Binding PluginManager.HasMixModeTag}"
-            IsChecked="{Binding AppSettings.Sync.EnableMixSync}"
-            IsCorrupt="{Binding PluginManager.ActivePlugin, Converter={x:Static ObjectConverters.IsNull}}"
-            IsEnabled="{Binding PluginManager.IsMixSwitchEnabled}"
-            IsPro="{Binding PluginManager.IsMixModeTagPro}"
-            MixModeDisplayName="{Binding PluginManager.MixModeDisplayName}"
-            MixModeTag="{Binding PluginManager.MixModeTag}" />
-        </StackPanel>
+        <ToggleSwitch
+          DockPanel.Dock="Right"
+          IsChecked="{Binding AppSettings.Sync.EnableMixSync, Mode=TwoWay}"
+          IsEnabled="{Binding AppSettings.Sync.EnableSync}">
+          <ToggleSwitch.OffContent>
+            <StackPanel
+              Orientation="Horizontal"
+              Spacing="5"
+              ToolTip.Tip="{I18N {x:Static lang:SRKeys.Dashboard_Sync_SFX_Tooltip}}">
+              <materialIcons:MaterialIcon VerticalAlignment="Center" Kind="MusicNoteOff" />
+              <TextBlock VerticalAlignment="Center" Text="{I18N {x:Static lang:SRKeys.Dashboard_Sync_SFX}}" />
+            </StackPanel>
+          </ToggleSwitch.OffContent>
+          <ToggleSwitch.OnContent>
+            <StackPanel
+              Orientation="Horizontal"
+              Spacing="5"
+              ToolTip.Tip="{I18N {x:Static lang:SRKeys.Dashboard_Sync_All_Tooltip}}">
+              <materialIcons:MaterialIcon VerticalAlignment="Center" Kind="Music" />
+              <TextBlock VerticalAlignment="Center" Text="MIX" />
+            </StackPanel>
+          </ToggleSwitch.OnContent>
+        </ToggleSwitch>
         <StackPanel
           VerticalAlignment="Center"
           Orientation="Horizontal"
