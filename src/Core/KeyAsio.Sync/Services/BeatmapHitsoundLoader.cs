@@ -14,8 +14,8 @@ public class BeatmapHitsoundLoader
     private readonly AppSettings _appSettings;
     private readonly GameplayAudioService _gameplayAudioService;
 
-    private readonly List<SampleEvent> _keyList = new();
-    private readonly List<PlaybackEvent> _playbackList = new();
+    private sealed record NodeLists(List<SampleEvent> Keys, List<PlaybackEvent> Playback);
+    private NodeLists _nodes = new([], []);
     private int _nextCachingTime;
 
     public BeatmapHitsoundLoader(ILogger<BeatmapHitsoundLoader> logger, AppSettings appSettings,
@@ -26,14 +26,16 @@ public class BeatmapHitsoundLoader
         _gameplayAudioService = gameplayAudioService;
     }
 
-    public IReadOnlyList<PlaybackEvent> PlaybackList => _playbackList;
-    public List<SampleEvent> KeyList => _keyList;
+    public IReadOnlyList<PlaybackEvent> PlaybackList => Volatile.Read(ref _nodes).Playback;
+    public List<SampleEvent> KeyList => Volatile.Read(ref _nodes).Keys;
 
     public async Task<OsuFile?> InitializeNodeListsAsync(string folder, string diffFilename,
         IHitsoundSequencer hitsoundSequencer, Mods playMods, IBeatmapResourceCatalog? resourceCatalog = null)
     {
-        _keyList.Clear();
-        _playbackList.Clear();
+        // A new load can start before the previous one finishes. Its empty lists
+        // also identify which load may publish completed events.
+        var pending = new NodeLists([], []);
+        Interlocked.Exchange(ref _nodes, pending);
 
         var beatmapSetContext = resourceCatalog != null
             ? new BeatmapSetContext(resourceCatalog)
@@ -70,21 +72,26 @@ public class BeatmapHitsoundLoader
             hitsoundList = hitsoundList.OrderBy(k => k.Offset).ToList();
         }
 
-        hitsoundSequencer.FillAudioList(hitsoundList, _keyList, _playbackList);
-        return osuFile;
+        var loaded = new NodeLists([], []);
+        hitsoundSequencer.FillAudioList(hitsoundList, loaded.Keys, loaded.Playback);
+        return ReferenceEquals(Interlocked.CompareExchange(ref _nodes, loaded, pending), pending)
+            ? osuFile
+            : null;
     }
 
     public void CacheAllHitsounds()
     {
-        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(0, int.MaxValue, _keyList);
-        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(0, int.MaxValue, _playbackList);
+        var nodes = Volatile.Read(ref _nodes);
+        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(0, int.MaxValue, nodes.Keys);
+        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(0, int.MaxValue, nodes.Playback);
     }
 
     public void ResetNodes(IHitsoundSequencer hitsoundSequencer, int playTime)
     {
         hitsoundSequencer.SeekTo(playTime); // slow
-        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(0, 13000, _keyList);
-        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(0, 13000, _playbackList);
+        var nodes = Volatile.Read(ref _nodes);
+        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(0, 13000, nodes.Keys);
+        _gameplayAudioService.PrecacheHitsoundsRangeInBackground(0, 13000, nodes.Playback);
         _nextCachingTime = 10000;
     }
 
@@ -92,8 +99,9 @@ public class BeatmapHitsoundLoader
     {
         if (newMs > _nextCachingTime)
         {
-            AddAudioCacheInBackground(_nextCachingTime, _nextCachingTime + 13000, _keyList);
-            AddAudioCacheInBackground(_nextCachingTime, _nextCachingTime + 13000, _playbackList);
+            var nodes = Volatile.Read(ref _nodes);
+            AddAudioCacheInBackground(_nextCachingTime, _nextCachingTime + 13000, nodes.Keys);
+            AddAudioCacheInBackground(_nextCachingTime, _nextCachingTime + 13000, nodes.Playback);
             _nextCachingTime += 10000;
         }
     }

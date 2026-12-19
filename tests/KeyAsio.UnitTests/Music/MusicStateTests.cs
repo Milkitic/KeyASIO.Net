@@ -97,6 +97,28 @@ public sealed class MusicStateTests : IDisposable
         Assert.False(_context.IsStarted);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProcessingThenPlaying_LoadsSingleNoteOnce(bool overlap)
+    {
+        var files = MusicTestData.CreateBeatmap(_folder, "one");
+        _context.Beatmap = new BeatmapIdentifier(files.Beatmap);
+        await TransitionAsync(OsuMemoryStatus.SongSelection);
+
+        var processing = TransitionAsync(OsuMemoryStatus.BeatmapProcessing);
+        if (overlap)
+            await Task.Delay(30, TestContext.Current.CancellationToken);
+        else
+            await processing;
+
+        await Task.WhenAll(processing, TransitionAsync(OsuMemoryStatus.Playing));
+
+        Assert.True(_context.IsStarted);
+        var session = _services.GetRequiredService<GameplaySessionManager>();
+        Assert.Equal(900, Assert.Single(session.KeyList).Offset);
+    }
+
     private static async Task WaitForCacheAsync(AudioCacheManager cache, string path)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
