@@ -5,7 +5,6 @@ using KeyAsio.Application.Models;
 using KeyAsio.Application.Abstractions;
 using KeyAsio.Application.Services;
 using KeyAsio.Configuration;
-using KeyAsio.Plugins.Contracts;
 using KeyAsio.Sync.Abstractions;
 using KeyAsio.ViewModels;
 using KeyAsio.ViewModels.Dialogs;
@@ -32,7 +31,6 @@ public static class DependencyInjectionExtensions
 
         services.AddSingleton<ISukiDialogManager, SukiDialogManager>();
         services.AddSingleton<ISukiToastManager, SafeSukiToastManager>();
-        services.AddSingleton<IPluginInteractionService, PluginInteractionService>();
 
         services.AddSingleton<LanguageManager>();
         services.AddSingleton<SettingsManager>();

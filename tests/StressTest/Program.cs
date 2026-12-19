@@ -5,15 +5,14 @@ using KeyAsio.Core.Audio;
 using KeyAsio.Core.Audio.Caching;
 using KeyAsio.Core.Audio.SampleProviders;
 using KeyAsio.Core.OsuAudio.Hitsounds.Playback;
-using KeyAsio.Plugins.Contracts;
 using KeyAsio.Configuration;
 using KeyAsio.Application.Models;
-using KeyAsio.Application.Plugins;
 using KeyAsio.Application.Services;
 using KeyAsio.Sync;
 using KeyAsio.Sync.Services;
 using KeyAsio.Sync.Models;
 using KeyAsio.Sync.States;
+using KeyAsio.Sync.Music;
 using KeyAsio.Sync.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -43,8 +42,6 @@ public class Program
         services.AddSingleton<GameplayAudioService>();
         services.AddSingleton<BeatmapHitsoundLoader>();
         services.AddSingleton<SfxPlaybackService>();
-        services.AddSingleton<IPluginManager, PluginManager>();
-        services.AddSingleton<ISyncExtensionHost, SyncPluginCoordinator>();
         services.AddSingleton<GameplaySessionManager>();
         services.AddSingleton<SyncSessionContext>();
         services.AddSingleton<SyncController>();
@@ -70,7 +67,8 @@ public class Program
             provider.GetRequiredService<SfxPlaybackService>(),
             provider.GetRequiredService<ApplicationState>(),
             gameplaySessionManager,
-            gameplayAudioService
+            gameplayAudioService,
+            new SynchronizedMusicPlayer(provider.GetRequiredService<ILogger<SynchronizedMusicPlayer>>(), audioEngine)
         );
         // 3. Prepare Dummy Data
         Console.WriteLine("Preparing Dummy Data...");

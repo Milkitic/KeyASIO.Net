@@ -3,8 +3,6 @@ using KeyAsio.Application.Models;
 using KeyAsio.Sync.Sources;
 using KeyAsio.Sync;
 using KeyAsio.Sync.Services;
-using KeyAsio.Plugins.Contracts;
-using KeyAsio.Application.Plugins;
 using KeyAsio.Sync.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using NLog.Extensions.Logging;
@@ -24,8 +22,6 @@ namespace MemoryReadingTest
             services.AddSingleton<MemoryScan>();
             services.AddSingleton<BeatmapHitsoundLoader>();
             services.AddSingleton<SfxPlaybackService>();
-            services.AddSingleton<IPluginManager, PluginManager>();
-            services.AddSingleton<ISyncExtensionHost, SyncPluginCoordinator>();
             services.AddSingleton<SyncController>();
             services.AddSingleton<SyncSessionContext>();
             return services.BuildServiceProvider();

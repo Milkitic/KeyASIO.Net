@@ -4,11 +4,11 @@ using KeyAsio.Configuration;
 using KeyAsio.Configuration.Models;
 using KeyAsio.Core.Audio;
 using KeyAsio.Core.OsuAudio.Hitsounds.Playback;
-using KeyAsio.Plugins.Contracts.Sync;
 using KeyAsio.Sync.Abstractions;
+using KeyAsio.Plugins.Contracts.Sync;
 using KeyAsio.Sync.Models;
+using KeyAsio.Sync.Music;
 using KeyAsio.Sync.Services;
-using KeyAsio.Sync.Sources;
 using Microsoft.Extensions.Logging;
 
 namespace KeyAsio.Sync.States;
@@ -17,6 +17,12 @@ public class PlayingState : IGameState
 {
     private static readonly long s_hitsoundSyncIntervalTicks = Stopwatch.Frequency / 1000; // 1000hz
 
+    private const int MusicPauseThreshold = 5;
+    private const double OsuSourceOffsetMilliseconds = 24.5;
+    private const int LegacyBeatmapOffsetMilliseconds = 24;
+
+    private readonly AppSettingsSync _settings;
+    private readonly SynchronizedMusicPlayer _music;
     private readonly ILogger<PlayingState> _logger;
     private readonly IPlaybackEngine _playbackEngine;
     private readonly BeatmapHitsoundLoader _beatmapHitsoundLoader;
@@ -26,8 +32,8 @@ public class PlayingState : IGameState
     private readonly GameplayAudioService _gameplayAudioService;
     private readonly List<PlaybackInfo> _playbackBuffer = new(64);
 
+    private int _stationaryTicks;
     private long _lastHitsoundSyncTimestamp;
-    private bool _disableComboBreakSfx;
     private bool? _lastIsReplay;
     private bool _wasAudioPaused;
 
@@ -39,8 +45,11 @@ public class PlayingState : IGameState
         SfxPlaybackService sfxPlaybackService,
         IPlaybackRuntimeState runtimeState,
         GameplaySessionManager gameplaySessionManager,
-        GameplayAudioService gameplayAudioService)
+        GameplayAudioService gameplayAudioService,
+        SynchronizedMusicPlayer music)
     {
+        _settings = appSettings.Sync;
+        _music = music;
         _logger = logger;
         _playbackEngine = playbackEngine;
         _beatmapHitsoundLoader = beatmapHitsoundLoader;
@@ -48,20 +57,12 @@ public class PlayingState : IGameState
         _runtimeState = runtimeState;
         _gameplaySessionManager = gameplaySessionManager;
         _gameplayAudioService = gameplayAudioService;
-
-        _disableComboBreakSfx = appSettings.Sync.Filters.DisableComboBreakSfx;
-        appSettings.Sync.Filters.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(AppSettings.Sync.Filters.DisableComboBreakSfx))
-            {
-                _disableComboBreakSfx = appSettings.Sync.Filters.DisableComboBreakSfx;
-            }
-        };
     }
 
     public async Task EnterAsync(SyncSessionContext ctx, OsuMemoryStatus from)
     {
         _lastHitsoundSyncTimestamp = 0;
+        _stationaryTicks = 0;
         _wasAudioPaused = false;
         if (ctx.Beatmap == default)
         {
@@ -74,6 +75,7 @@ public class PlayingState : IGameState
 
     public void Exit(SyncSessionContext ctx, OsuMemoryStatus to)
     {
+        if (to != OsuMemoryStatus.ResultsScreen) _music.ClearAudio();
     }
 
     public void OnTick(SyncSessionContext ctx, int prevMs, int currMs, bool isAudioPaused)
@@ -92,6 +94,21 @@ public class PlayingState : IGameState
         {
             OnRetry(ctx);
             return;
+        }
+
+        // A frozen clock can also mean a short interpolation correction. Wait for
+        // consecutive stationary ticks before dropping the music input.
+        if (prevMs != currMs) _stationaryTicks = 0;
+        else if (_stationaryTicks < MusicPauseThreshold) _stationaryTicks++;
+
+        if (!_settings.EnableMixSync || !_settings.EnableSync || _playbackEngine.CurrentDevice == null ||
+            _stationaryTicks >= MusicPauseThreshold)
+        {
+            _music.ClearAudio();
+        }
+        else if (ctx.LastUpdateTimestamp - _lastHitsoundSyncTimestamp >= s_hitsoundSyncIntervalTicks)
+        {
+            SyncMusic(ctx, currMs);
         }
 
         // Pause/resume loop audio on edge transitions
@@ -132,7 +149,7 @@ public class PlayingState : IGameState
 
     public void OnComboChanged(SyncSessionContext ctx, int oldCombo, int newCombo)
     {
-        if (_disableComboBreakSfx) return;
+        if (_settings.Filters.DisableComboBreakSfx) return;
         if (!ctx.IsStarted) return;
         if (!ShouldPlayComboBreak(ctx.ClientType, ctx.Score, oldCombo, newCombo)) return;
 
@@ -152,16 +169,32 @@ public class PlayingState : IGameState
         return score != 0 && newCombo < oldCombo && oldCombo >= 20;
     }
 
-    public void OnBeatmapChanged(SyncSessionContext ctx, BeatmapIdentifier beatmap)
+    private void SyncMusic(SyncSessionContext ctx, int playTime)
     {
-    }
+        if (_gameplaySessionManager.OsuFile is not { } beatmap ||
+            _gameplayAudioService.GetCachedMusic() is not { Length: > 0 } audio)
+        {
+            _music.ClearAudio();
+            return;
+        }
 
-    public void OnModsChanged(SyncSessionContext ctx, Mods oldMods, Mods newMods)
-    {
+        try
+        {
+            _music.Offset = OsuSourceOffsetMilliseconds + (beatmap.Version < 5 ? LegacyBeatmapOffsetMilliseconds : 0);
+            _music.BeatmapOffset = ctx.OsuStatus == OsuMemoryStatus.Playing ? ctx.BeatmapOffset : 0;
+            _music.PlayMods = ctx.PlayMods;
+            _music.SyncAudio(audio, playTime);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Error syncing music.");
+        }
     }
 
     private void OnRetry(SyncSessionContext ctx)
     {
+        _stationaryTicks = 0;
+        _music.ClearAudio();
         _wasAudioPaused = false;
         var mixer = _playbackEngine.EffectMixer;
         _sfxPlaybackService.ClearAllLoops(mixer);
@@ -203,7 +236,7 @@ public class PlayingState : IGameState
         for (int i = 0; i < count; i++)
         {
             var playbackObject = _playbackBuffer[i];
-            if (_gameplaySessionManager.OsuFile.General.Mode == GameMode.Mania &&
+            if (_gameplaySessionManager.OsuFile?.General?.Mode == GameMode.Mania &&
                 playbackObject.PlaybackEvent is SampleEvent { Layer: SampleLayer.Sampling })
             {
                 _sfxPlaybackService.DispatchPlayback(playbackObject,

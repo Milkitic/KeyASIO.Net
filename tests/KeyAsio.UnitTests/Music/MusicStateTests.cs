@@ -1,0 +1,129 @@
+using KeyAsio.Configuration;
+using KeyAsio.Core.Audio;
+using KeyAsio.Core.Audio.Caching;
+using KeyAsio.Core.Audio.SampleProviders;
+using KeyAsio.Sync;
+using KeyAsio.Sync.Abstractions;
+using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Services;
+using KeyAsio.Sync.Sources;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using NAudio.Wave;
+
+namespace KeyAsio.UnitTests.Music;
+
+public sealed class MusicStateTests : IDisposable
+{
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("KeyAsioSession_");
+    private readonly AppSettings _settings = new();
+    private readonly RecordingMusicSink _mixer = new();
+    private readonly ServiceProvider _services;
+    private readonly SyncSessionContext _context;
+    private readonly GameStateMachine _states;
+
+    public MusicStateTests()
+    {
+        var engine = new Mock<IPlaybackEngine>();
+        engine.SetupGet(x => x.CurrentDevice).Returns(Mock.Of<IWavePlayer>());
+        engine.SetupGet(x => x.EngineWaveFormat).Returns(_mixer.WaveFormat);
+        engine.SetupGet(x => x.SourceWaveFormat).Returns(_mixer.WaveFormat);
+        engine.SetupGet(x => x.EffectMixer).Returns(Mock.Of<IMixingSampleProvider>());
+        _services = new ServiceCollection()
+            .AddLogging()
+            .AddAudioModule()
+            .AddSyncModule()
+            .AddSingleton(_settings)
+            .AddSingleton(engine.Object)
+            .AddSingleton<IMusicPlaybackSink>(_mixer)
+            .AddSingleton(Mock.Of<IPlaybackRuntimeState>(x => x.SelectedSkinFolder == _folder.FullName))
+            .AddSingleton(Mock.Of<ISkinResourceProvider>())
+            .BuildServiceProvider();
+        _ = _services.GetRequiredService<SyncController>();
+        _context = _services.GetRequiredService<SyncSessionContext>();
+        _states = _services.GetRequiredService<GameStateMachine>();
+    }
+
+    [Fact]
+    public async Task Playback_UsesSameBeatmapCacheAcrossTogglePauseRetryAndResults()
+    {
+        var files = MusicTestData.CreateBeatmap(_folder, "music");
+        _context.Beatmap = new BeatmapIdentifier(files.Beatmap);
+        _context.PlayMods = Mods.DoubleTime;
+        _context.BeatmapOffset = 12;
+        await TransitionAsync(OsuMemoryStatus.SongSelection);
+        await TransitionAsync(OsuMemoryStatus.Playing);
+        Assert.True(_context.IsStarted);
+
+        var cache = _services.GetRequiredService<AudioCacheManager>();
+        Assert.False(cache.TryGet(files.Audio, out _));
+        _context.BaseMemoryTime = 100;
+        _states.Tick(_context, 98, 100);
+        Assert.Empty(_mixer.Inputs);
+
+        _settings.Sync.EnableMixSync = true;
+        await TickAsync(100, 200);
+        await WaitForCacheAsync(cache, files.Audio);
+        await TickAsync(200, 202);
+        var track = Assert.IsType<VariableSpeedSampleProvider>(Assert.Single(_mixer.Inputs));
+        Assert.Equal(1.5f, track.PlaybackRate);
+        Assert.Equal(TimeSpan.FromMilliseconds(229.5), track.PlaybackPosition);
+        for (var i = 0; i < 5; i++) _states.Tick(_context, 202, 202);
+        Assert.Empty(_mixer.Inputs);
+
+        await TickAsync(202, 220);
+        Assert.NotSame(track, Assert.Single(_mixer.Inputs));
+        _states.Tick(_context, 220, 0);
+        Assert.Empty(_mixer.Inputs);
+        await TickAsync(0, 10);
+        var retryTrack = Assert.Single(_mixer.Inputs);
+        _services.GetRequiredService<GameplayAudioService>().ClearCaches();
+        await TickAsync(10, 12);
+        Assert.Empty(_mixer.Inputs);
+        await WaitForCacheAsync(cache, files.Audio);
+        await TickAsync(12, 14);
+        Assert.NotSame(retryTrack, Assert.Single(_mixer.Inputs));
+
+        _settings.Sync.EnableMixSync = false;
+        _states.Tick(_context, 14, 16);
+        Assert.Empty(_mixer.Inputs);
+
+        _settings.Sync.EnableMixSync = true;
+        await TickAsync(16, 20);
+        await TransitionAsync(OsuMemoryStatus.ResultsScreen);
+        Assert.Equal(1f, Assert.IsType<VariableSpeedSampleProvider>(Assert.Single(_mixer.Inputs)).PlaybackRate);
+        await TransitionAsync(OsuMemoryStatus.NotRunning);
+        Assert.Empty(_mixer.Inputs);
+        Assert.False(_context.IsStarted);
+    }
+
+    private static async Task WaitForCacheAsync(AudioCacheManager cache, string path)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        while (!cache.TryGet(path, out _))
+            await Task.Delay(10, timeout.Token);
+    }
+
+    private Task TransitionAsync(OsuMemoryStatus next)
+    {
+        var previous = _context.OsuStatus;
+        _context.OsuStatus = next;
+        return _states.TransitionToAsync(_context, previous, next);
+    }
+
+    private async Task TickAsync(int previous, int current)
+    {
+        await Task.Delay(10, TestContext.Current.CancellationToken);
+        _context.BaseMemoryTime = current;
+        _states.Tick(_context, previous, current);
+    }
+
+    public void Dispose()
+    {
+        _services.GetRequiredService<GameplaySessionManager>().Stop();
+        _services.GetRequiredService<AudioCacheManager>().ClearAll();
+        _services.Dispose();
+        _folder.Delete(recursive: true);
+    }
+}
