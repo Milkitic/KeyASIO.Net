@@ -139,7 +139,9 @@ public sealed class CachedAudioProvider : IRecyclableProvider, IPoolable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private int TimeSpanToSamples(TimeSpan timeSpan) => (int)(timeSpan.TotalSeconds * _sampleRate) * _channels;
+    private int TimeSpanToSamples(TimeSpan timeSpan) =>
+        // Scale ticks before dividing so exact frame boundaries (e.g. 1025 ms at 48 kHz) stay exact.
+        (int)(timeSpan.Ticks * (double)_sampleRate / TimeSpan.TicksPerSecond) * _channels;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private TimeSpan SamplesToTimeSpan(int samples) => TimeSpan.FromSeconds(samples * _inverseSampleRate / _channels);
