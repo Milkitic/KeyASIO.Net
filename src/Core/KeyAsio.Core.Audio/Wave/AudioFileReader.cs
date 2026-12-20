@@ -1,4 +1,5 @@
 ﻿using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using KeyAsio.Core.Audio.Utils;
 using NAudio;
 using NAudio.Dmo;
@@ -143,6 +144,9 @@ public class AudioFileReader : WaveStream, ISampleProvider
                 return;
             }
 
+            if (!OperatingSystem.IsWindows())
+                throw new PlatformNotSupportedException("Compressed WAV decoding requires Windows.");
+
             try
             {
                 var readerStream = WaveFormatConversionStream.CreatePcmStream(ReaderStream);
@@ -158,6 +162,9 @@ public class AudioFileReader : WaveStream, ISampleProvider
         }
         else if (fileFormat is FileFormat.Mp3Id3 or FileFormat.Mp3)
         {
+            if (!OperatingSystem.IsWindows())
+                throw new PlatformNotSupportedException("Frame-based MP3 decoding requires Windows.");
+
             ReaderStream = CreateMp3ReaderStream(sourceStream);
         }
         else if (fileFormat == FileFormat.Ogg)
@@ -174,6 +181,7 @@ public class AudioFileReader : WaveStream, ISampleProvider
         }
     }
 
+    [SupportedOSPlatform("windows")]
     private static WaveStream CreateMp3ReaderStream(Stream sourceStream)
     {
         // IMPORTANT: Do NOT use MediaFoundationReader for MP3 files.
@@ -181,8 +189,6 @@ public class AudioFileReader : WaveStream, ISampleProvider
         // but osu! uses BASS with BASS_CONFIG_MP3_OLDGAPS=1 which retains all samples.
         // This mismatch causes a per-file fixed timing offset that varies between files.
         // Any MP3 fallback must therefore remain frame-based rather than switching to MF.
-        List<Exception> decodeExceptions = [];
-
         try
         {
             return new Mp3FileReaderBase(sourceStream,
@@ -190,22 +196,18 @@ public class AudioFileReader : WaveStream, ISampleProvider
         }
         catch (Exception ex)
         {
-            decodeExceptions.Add(ex);
-        }
-
-        sourceStream.Seek(0, SeekOrigin.Begin);
-
-        try
-        {
-            return new Mp3FileReaderBase(sourceStream,
-                static mp3Format => new DmoMp3FrameDecompressor(mp3Format));
-        }
-        catch (Exception ex)
-        {
-            decodeExceptions.Add(ex);
-            throw new NotSupportedException(
-                "Unable to decode MP3 while preserving the encoder-delay semantics required for osu! sync.",
-                new AggregateException(decodeExceptions));
+            sourceStream.Position = 0;
+            try
+            {
+                return new Mp3FileReaderBase(sourceStream,
+                    static mp3Format => new DmoMp3FrameDecompressor(mp3Format));
+            }
+            catch (Exception fallbackError)
+            {
+                throw new NotSupportedException(
+                    "Unable to decode MP3 while preserving the encoder-delay semantics required for osu! sync.",
+                    new AggregateException(ex, fallbackError));
+            }
         }
     }
 
@@ -241,9 +243,8 @@ public class AudioFileReader : WaveStream, ISampleProvider
 
     private static StreamMediaFoundationReader GetMediaFoundationReader(Stream sourceStream)
     {
-        var os = Environment.OSVersion;
-        if (os is not { Platform: PlatformID.Win32NT, Version.Major: >= 6 }) // Vista
-            throw new NotSupportedException("No available generic media reader for OS: " + os.VersionString + ".");
+        if (!OperatingSystem.IsWindowsVersionAtLeast(6))
+            throw new PlatformNotSupportedException("Media Foundation decoding requires Windows.");
 
         try
         {

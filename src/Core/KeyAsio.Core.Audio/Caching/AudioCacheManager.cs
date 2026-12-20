@@ -265,7 +265,8 @@ public class AudioCacheManager
         finally
         {
             ArrayPool<byte>.Shared.Return(readBuffer);
-            if (waveProvider is MediaFoundationResampler resampler) resampler.Dispose();
+            if (!ReferenceEquals(waveProvider, audioFileReader.ReaderStream) && waveProvider is IDisposable resampler)
+                resampler.Dispose();
         }
 
         if (_useAutomaticMp3GaplessCorrection &&
@@ -325,6 +326,9 @@ public class AudioCacheManager
         }
         else
         {
+            if (!OperatingSystem.IsWindows())
+                throw new PlatformNotSupportedException("Media Foundation resampling requires Windows.");
+
             try
             {
                 var resampler = new MediaFoundationResampler(audioFileReader, targetFormat)

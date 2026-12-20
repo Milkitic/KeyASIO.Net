@@ -224,7 +224,7 @@ public partial class AudioSettingsViewModel : ObservableObject
     [RelayCommand]
     public void OpenAsioPanel()
     {
-        if (PlaybackEngine.CurrentDevice is AsioWavePlayer asio)
+        if (OperatingSystem.IsWindows() && PlaybackEngine.CurrentDevice is AsioWavePlayer asio)
         {
             asio.ShowControlPanel();
         }
@@ -403,7 +403,7 @@ public partial class AudioSettingsViewModel : ObservableObject
                 : $"{result.Error}\n\nRollback failure:\n{result.RollbackError}";
         }
 
-        if (PlaybackEngine.CurrentDevice is AsioWavePlayer asio &&
+        if (OperatingSystem.IsWindows() && PlaybackEngine.CurrentDevice is AsioWavePlayer asio &&
             PlaybackEngine.CurrentDeviceDescription is { } actualDevice)
         {
             FramesPerBuffer = $"{asio.FramesPerBuffer}→{actualDevice.AsioActualSamples} samples";

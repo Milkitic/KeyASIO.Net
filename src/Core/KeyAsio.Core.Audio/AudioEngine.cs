@@ -13,7 +13,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
     private readonly IAudioDeviceManager _audioDeviceManager;
     private readonly ILogger<AudioEngine> _logger;
     private readonly Lock _deviceLock = new();
-    private SynchronizationContext? _context;
+    private SingleSynchronizationContext? _ownedContext;
 
     private readonly EnhancedVolumeSampleProvider _effectVolumeSampleProvider = new(null) { ExcludeFromPool = true };
     private readonly EnhancedVolumeSampleProvider _musicVolumeSampleProvider = new(null) { ExcludeFromPool = true };
@@ -115,12 +115,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
             StopDeviceCore();
         }
 
-        _context = SynchronizationContext.Current ?? new SingleSynchronizationContext("AudioPlaybackEngine_STA",
-            staThread: true, threadPriority: ThreadPriority.AboveNormal);
-
         var creationDeviceDescription = PrepareDeviceDescriptionForCreation(deviceDescription, waveFormat);
-        var (outputDevice, actualDescription) = _audioDeviceManager.CreateDevice(creationDeviceDescription, _context);
-
         var newWaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(waveFormat.SampleRate, waveFormat.Channels);
         bool waveFormatChanged = EngineWaveFormat == null! ||
                                  EngineWaveFormat.SampleRate != newWaveFormat.SampleRate ||
@@ -167,39 +162,52 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
 
         RootSampleProvider = _limiterProvider;
 
-        ISampleProvider root = RootSampleProvider;
-
-        Exception? ex = null;
-        _context.Send(_ =>
-        {
-            try
-            {
-                outputDevice.Init(root);
-                outputDevice.Play();
-                if (outputDevice is AsioWavePlayer asio)
-                    actualDescription = asio.GetDescription(actualDescription);
-            }
-            catch (Exception e)
-            {
-                ex = e;
-            }
-        }, null);
-
-        if (ex != null)
-        {
-            DisposeDevice(outputDevice);
-            throw ex;
-        }
-
+        var (outputDevice, actualDescription) = OpenAndPlay(creationDeviceDescription);
         CurrentDevice = outputDevice;
         CurrentDeviceDescription = RestoreDeviceDescriptionForState(deviceDescription, actualDescription);
 
-        if (outputDevice is AsioWavePlayer asio)
+        if (OperatingSystem.IsWindows() && outputDevice is AsioWavePlayer asio)
         {
             asio.Device.DriverResetRequest += OnAsioDriverResetRequest;
         }
 
         DeviceStarted?.Invoke(CurrentDeviceDescription);
+    }
+
+    private (IWavePlayer, DeviceDescription) OpenAndPlay(DeviceDescription? description)
+    {
+        (IWavePlayer, DeviceDescription) Start()
+        {
+            var (player, actual) = _audioDeviceManager.CreateDevice(description);
+            try
+            {
+                player.Init(RootSampleProvider);
+                player.Play();
+                if (OperatingSystem.IsWindows() && player is AsioWavePlayer asio)
+                    actual = asio.GetDescription(actual);
+                return (player, actual);
+            }
+            catch
+            {
+                player.Dispose();
+                throw;
+            }
+        }
+
+        if (SynchronizationContext.Current != null) return Start();
+
+        _ownedContext ??= new SingleSynchronizationContext("AudioPlaybackEngine_STA",
+            staThread: true, threadPriority: ThreadPriority.AboveNormal);
+        // The pinned SingleSynchronizationContext pools Send items without resetting their
+        // completion or exception. Use a fresh completion for each start, including retries.
+        var pending = new TaskCompletionSource<(IWavePlayer, DeviceDescription)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _ownedContext.Post(_ =>
+        {
+            try { pending.SetResult(Start()); }
+            catch (Exception ex) { pending.SetException(ex); }
+        }, null);
+        return pending.Task.GetAwaiter().GetResult();
     }
 
     /// <summary>
@@ -257,7 +265,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
 
     private void DisposeDevice(IWavePlayer device)
     {
-        if (device is AsioWavePlayer asio)
+        if (OperatingSystem.IsWindows() && device is AsioWavePlayer asio)
         {
             asio.Device.DriverResetRequest -= OnAsioDriverResetRequest;
         }
@@ -267,8 +275,18 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
 
     private void OnAsioDriverResetRequest(object? sender, EventArgs e)
     {
-        // AsioDevice posts this notification to the synchronization context captured by Open.
-        lock (_deviceLock)
+        if (!OperatingSystem.IsWindows() || CurrentDevice is not AsioWavePlayer current ||
+            !ReferenceEquals(current.Device, sender)) return;
+
+        // A device switch may hold the lock while sending work to this same STA.
+        // Let that work run first and discard requests from devices that have since closed.
+        if (!_deviceLock.TryEnter())
+        {
+            SynchronizationContext.Current?.Post(_ => OnAsioDriverResetRequest(sender, e), null);
+            return;
+        }
+
+        try
         {
             if (CurrentDevice is not AsioWavePlayer asio || !ReferenceEquals(asio.Device, sender) ||
                 CurrentDeviceDescription is not { } description) return;
@@ -288,6 +306,10 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
                 DeviceError?.Invoke(ex);
             }
         }
+        finally
+        {
+            _deviceLock.Exit();
+        }
     }
 
     WaveFormat? IMusicPlaybackSink.WaveFormat => MusicMixer?.WaveFormat;
@@ -305,6 +327,13 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
     public void Dispose()
     {
         StopDevice();
+        var context = Interlocked.Exchange(ref _ownedContext, null);
+        if (context == null) return;
+        // SingleSynchronizationContext.Dispose joins its thread.
+        if (SynchronizationContext.Current == context)
+            ThreadPool.QueueUserWorkItem(static owner => owner.Dispose(), context, preferLocal: false);
+        else
+            context.Dispose();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

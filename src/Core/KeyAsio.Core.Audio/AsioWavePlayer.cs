@@ -1,8 +1,10 @@
+using System.Runtime.Versioning;
 using NAudio.Wave;
 
 namespace KeyAsio.Core.Audio;
 
 /// <summary>Adapts the playback-only part of AsioDevice to the engine's IWavePlayer contract.</summary>
+[SupportedOSPlatform("windows")]
 public sealed class AsioWavePlayer : IWavePlayer
 {
     private readonly int? _bufferSize;
@@ -34,7 +36,7 @@ public sealed class AsioWavePlayer : IWavePlayer
         return description with
         {
             AsioActualSamples = samples,
-            AsioLatencyMs = samples * 1000d / Device.CurrentSampleRate
+            AsioLatencyMs = samples * 1000d / OutputWaveFormat.SampleRate
         };
     }
 

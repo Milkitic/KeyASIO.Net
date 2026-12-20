@@ -1,9 +1,11 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Runtime.Versioning;
+using Microsoft.Extensions.Logging;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
 namespace KeyAsio.Core.Audio;
 
+[SupportedOSPlatform("windows")]
 public sealed class AudioDeviceManager : IAudioDeviceManager
 {
     private readonly ILogger<AudioDeviceManager> _logger;
@@ -16,7 +18,7 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
     public AudioDeviceManager(ILogger<AudioDeviceManager> logger)
     {
         _logger = logger;
-        if (Environment.OSVersion.Version.Major < 6)
+        if (!OperatingSystem.IsWindowsVersionAtLeast(6))
         {
             throw new NotSupportedException("This functionality is only supported on Windows Vista or newer.");
         }
@@ -217,27 +219,14 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
             asioDriverNames = [];
         }
 
-        foreach (var asio in asioDriverNames)
+        foreach (var name in asioDriverNames)
         {
-            DeviceDescription? info = null;
-            try
+            yield return new DeviceDescription
             {
-                info = new DeviceDescription
-                {
-                    DeviceId = asio,
-                    FriendlyName = asio,
-                    WavePlayerType = WavePlayerType.ASIO
-                };
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error while enumerating ASIO device");
-            }
-
-            if (info != null)
-            {
-                yield return info;
-            }
+                DeviceId = name,
+                FriendlyName = name,
+                WavePlayerType = WavePlayerType.ASIO
+            };
         }
     }
 
