@@ -1,74 +1,28 @@
 using System.Diagnostics;
-using KeyAsio.Configuration;
-using KeyAsio.Core.Audio;
 using KeyAsio.Core.Memory.Utils;
-using KeyAsio.Plugins.Contracts.Sync;
-using KeyAsio.Sync.Abstractions;
 using KeyAsio.Sync.AudioProviders;
+using KeyAsio.Sync.Models;
 using KeyAsio.Sync.Services;
-using KeyAsio.Sync.Sources;
-using KeyAsio.Sync.States;
-using Microsoft.Extensions.Logging;
 
 namespace KeyAsio.Sync;
 
-public class SyncController : IDisposable
+public sealed class SyncController : IDisposable
 {
     private readonly SyncSessionContext _syncSessionContext;
     private readonly GameStateMachine _stateMachine;
-    private readonly ISyncExtensionHost _extensionHost;
 
-    public SyncController(ILogger<PlayingState> playingStateLogger,
-        ILogger<StandardHitsoundSequencer> standardSequencerLogger,
-        ILogger<TaikoHitsoundSequencer> taikoSequencerLogger,
-        ILogger<ManiaHitsoundSequencer> maniaSequencerLogger,
-        ILogger<CatchHitsoundSequencer> catchSequencerLogger,
-        AppSettings appSettings,
-        IPlaybackEngine playbackEngine,
-        IPlaybackRuntimeState runtimeState,
-        GameplayAudioService gameplayAudioService,
-        BeatmapHitsoundLoader beatmapHitsoundLoader,
-        SfxPlaybackService sfxPlaybackService,
-        GameplaySessionManager gameplaySessionManager,
+    public SyncController(
         SyncSessionContext syncSessionContext,
-        ISyncExtensionHost extensionHost)
+        GameStateMachine stateMachine,
+        GameplaySessionManager session,
+        StandardHitsoundSequencer standard,
+        TaikoHitsoundSequencer taiko,
+        CatchHitsoundSequencer catchSequencer,
+        ManiaHitsoundSequencer mania)
     {
         _syncSessionContext = syncSessionContext;
-        _extensionHost = extensionHost;
-
-        _syncSessionContext.OnBeatmapChanged = OnBeatmapChanged;
-        _syncSessionContext.OnComboChanged = OnComboChanged;
-        _syncSessionContext.OnStatusChanged = OnStatusChanged;
-        _syncSessionContext.OnPlayModsChanged = OnPlayModsChanged;
-
-        var standardAudioProvider = new StandardHitsoundSequencer(
-            standardSequencerLogger,
-            appSettings, syncSessionContext, playbackEngine, gameplayAudioService, gameplaySessionManager);
-        var taikoAudioProvider = new TaikoHitsoundSequencer(
-            taikoSequencerLogger,
-            appSettings, syncSessionContext, playbackEngine, gameplayAudioService, gameplaySessionManager);
-        var maniaAudioProvider = new ManiaHitsoundSequencer(
-            maniaSequencerLogger,
-            appSettings, syncSessionContext, playbackEngine, gameplayAudioService, gameplaySessionManager);
-        var catchAudioProvider = new CatchHitsoundSequencer(
-            catchSequencerLogger,
-            appSettings, syncSessionContext, playbackEngine, gameplayAudioService, gameplaySessionManager);
-        gameplaySessionManager.InitializeProviders(standardAudioProvider, taikoAudioProvider, catchAudioProvider,
-            maniaAudioProvider);
-
-        // Initialize realtime state machine with scene mappings
-        _stateMachine = new GameStateMachine(new Dictionary<OsuMemoryStatus, IGameState>
-        {
-            [OsuMemoryStatus.Playing] = new PlayingState(playingStateLogger, appSettings, playbackEngine,
-                beatmapHitsoundLoader, sfxPlaybackService, runtimeState, gameplaySessionManager,
-                gameplayAudioService),
-            [OsuMemoryStatus.ResultsScreen] = new ResultsState(),
-            [OsuMemoryStatus.NotRunning] = new NotRunningState(),
-            [OsuMemoryStatus.SongSelection] = new BrowsingState(gameplaySessionManager),
-            [OsuMemoryStatus.EditSongSelection] = new BrowsingState(gameplaySessionManager),
-            [OsuMemoryStatus.MainView] = new BrowsingState(gameplaySessionManager),
-            [OsuMemoryStatus.MultiSongSelection] = new BrowsingState(gameplaySessionManager),
-        });
+        _stateMachine = stateMachine;
+        session.InitializeProviders(standard, taiko, catchSequencer, mania);
     }
 
     private CancellationTokenSource? _syncLoopCts;
@@ -79,17 +33,23 @@ public class SyncController : IDisposable
         _syncLoopCts = new CancellationTokenSource();
         var token = _syncLoopCts.Token;
 
-        _extensionHost.Start();
+        _syncSessionContext.OnComboChanged = OnComboChanged;
+        _syncSessionContext.OnStatusChanged = OnStatusChanged;
+        if (_syncSessionContext.OsuStatus != OsuMemoryStatus.Unknown)
+            _ = OnStatusChanged(OsuMemoryStatus.NotRunning, _syncSessionContext.OsuStatus);
         Task.Factory.StartNew(() => RunSyncLoop(token), token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     public void Stop()
     {
-        _syncLoopCts?.Cancel();
-        _syncLoopCts?.Dispose();
+        if (_syncLoopCts == null) return;
+        _syncSessionContext.OnComboChanged = null;
+        _syncSessionContext.OnStatusChanged = null;
+        _syncLoopCts.Cancel();
+        _syncLoopCts.Dispose();
         _syncLoopCts = null;
 
-        _extensionHost.Stop();
+        _ = OnStatusChanged(_syncSessionContext.OsuStatus, OsuMemoryStatus.NotRunning);
     }
 
     private void RunSyncLoop(CancellationToken token)
@@ -112,13 +72,7 @@ public class SyncController : IDisposable
             }
 
             var newTime = _syncSessionContext.PlayTime;
-            var blockBase = _extensionHost.HandleTick(newTime - oldTime, _syncSessionContext.OsuStatus);
-
-            if (!blockBase)
-            {
-                _stateMachine.Current?.OnTick(_syncSessionContext, oldTime, newTime, _syncSessionContext.IsAudioPaused);
-            }
-
+            _stateMachine.Tick(_syncSessionContext, oldTime, newTime);
             oldTime = newTime;
 
             nextTrigger += intervalMs;
@@ -132,40 +86,12 @@ public class SyncController : IDisposable
 
     private Task OnComboChanged(int oldCombo, int newCombo)
     {
-        _stateMachine.Current?.OnComboChanged(_syncSessionContext, oldCombo, newCombo);
+        _stateMachine.OnComboChanged(_syncSessionContext, oldCombo, newCombo);
         return Task.CompletedTask;
     }
 
-    private async Task OnStatusChanged(OsuMemoryStatus oldStatus, OsuMemoryStatus newStatus)
-    {
-        if (!_extensionHost.HandleStateExit(oldStatus))
-        {
-            _stateMachine.ExitCurrent(_syncSessionContext, newStatus);
-        }
-
-        if (!_extensionHost.HandleStateEnter(newStatus))
-        {
-            await _stateMachine.EnterFromAsync(_syncSessionContext, oldStatus, newStatus);
-        }
-
-        _extensionHost.NotifyStatusChanged(oldStatus, newStatus);
-    }
-
-    private Task OnBeatmapChanged(BeatmapIdentifier oldBeatmap, BeatmapIdentifier newBeatmap)
-    {
-        if (!_extensionHost.HandleBeatmapChanged(newBeatmap, _syncSessionContext.OsuStatus))
-        {
-            _stateMachine.Current?.OnBeatmapChanged(_syncSessionContext, newBeatmap);
-        }
-
-        return Task.CompletedTask;
-    }
-
-    private Task OnPlayModsChanged(Mods oldMods, Mods newMods)
-    {
-        _stateMachine.Current?.OnModsChanged(_syncSessionContext, oldMods, newMods);
-        return Task.CompletedTask;
-    }
+    private Task OnStatusChanged(OsuMemoryStatus oldStatus, OsuMemoryStatus newStatus) =>
+        _stateMachine.TransitionToAsync(_syncSessionContext, oldStatus, newStatus);
 
     public void Dispose()
     {

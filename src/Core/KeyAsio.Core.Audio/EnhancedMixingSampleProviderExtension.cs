@@ -105,7 +105,7 @@ internal static class EnhancedMixingSampleProviderExtension
     [Obsolete]
     private static ProfessionalBalanceProvider AddToBalanceProvider(ISampleProvider input, float balance)
     {
-        var balanceProvider = new ProfessionalBalanceProvider(input, BalanceMode.ProMixFocus)
+        var balanceProvider = new ProfessionalBalanceProvider(input, BalanceMode.CenterFocus)
         {
             ExcludeFromPool = true,
             Balance = balance

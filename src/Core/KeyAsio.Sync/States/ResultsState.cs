@@ -1,36 +1,21 @@
-using KeyAsio.Plugins.Contracts.Sync;
-using KeyAsio.Sync.Sources;
+using KeyAsio.Configuration;
+using KeyAsio.Sync.Models;
+using KeyAsio.Sync.Music;
 
 namespace KeyAsio.Sync.States;
 
-public class ResultsState : IGameState
+public sealed class ResultsState(SynchronizedMusicPlayer music, AppSettings settings) : IGameState
 {
-    public ResultsState()
-    {
-    }
-
     public Task EnterAsync(SyncSessionContext ctx, OsuMemoryStatus from)
     {
+        music.ResetPlaybackRate();
         return Task.CompletedTask;
-    }
-
-    public void Exit(SyncSessionContext ctx, OsuMemoryStatus to)
-    {
     }
 
     public void OnTick(SyncSessionContext ctx, int prevMs, int currMs, bool isAudioPaused)
     {
+        if (!settings.Sync.EnableMixSync || !settings.Sync.EnableSync) music.ClearAudio();
     }
 
-    public void OnComboChanged(SyncSessionContext ctx, int oldCombo, int newCombo)
-    {
-    }
-
-    public void OnBeatmapChanged(SyncSessionContext ctx, BeatmapIdentifier beatmap)
-    {
-    }
-
-    public void OnModsChanged(SyncSessionContext ctx, Mods oldMods, Mods newMods)
-    {
-    }
+    public void Exit(SyncSessionContext ctx, OsuMemoryStatus to) => music.ClearAudio();
 }

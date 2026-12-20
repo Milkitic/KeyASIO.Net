@@ -5,7 +5,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KeyAsio.Configuration;
 using KeyAsio.Core.Audio;
-using KeyAsio.Plugins.Contracts;
 using KeyAsio.Services;
 using SukiUI.Toasts;
 
@@ -24,14 +23,12 @@ public enum AudioSubStep
     Configuration,
     ConcurrencyCheck,
     AlternativeDeviceCheck,
-    ProMixRequired,
+    SoftwareMixRequired,
     Validation
 }
 
 public partial class WizardAudioConfigViewModel : ViewModelBase
 {
-    private const string ProMixPluginId = "KeyAsio.Plugins.ProMix";
-
     private readonly IAudioDeviceManager _audioDeviceManager;
     private readonly IAudioDeviceOperationCoordinator _deviceOperations;
     private readonly IWizardTestSoundService _testSoundService;
@@ -44,7 +41,6 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
         IAudioDeviceOperationCoordinator deviceOperations,
         ISukiToastManager toastManager,
         AppSettings appSettings,
-        IPluginManager pluginManager,
         IWizardTestSoundService testSoundService)
     {
         _audioDeviceManager = audioDeviceManager;
@@ -52,16 +48,12 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
         _testSoundService = testSoundService;
         _toastManager = toastManager;
         _appSettings = appSettings;
-        IsProMixAvailable = pluginManager.GetAllPlugins()
-            .Any(plugin => string.Equals(plugin.Id, ProMixPluginId, StringComparison.Ordinal));
 
         AvailableDriverTypes = [WavePlayerType.ASIO, WavePlayerType.WASAPI];
         SelectedDriverType = WavePlayerType.ASIO;
 
         _ = LoadDevicesAsync();
     }
-
-    public bool IsProMixAvailable { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHardwareConfig))]
@@ -84,7 +76,7 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanGoForward))]
     public partial DeviceDescription? SelectedAudioDevice { get; set; }
 
-    // ProMix specific
+    // Software mixing
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanGoForward))]
     public partial bool IsVirtualDriverDetected { get; set; }
@@ -96,7 +88,7 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsSoftwareConfig))]
     [NotifyPropertyChangedFor(nameof(IsConcurrencyCheck))]
     [NotifyPropertyChangedFor(nameof(IsAlternativeDeviceCheck))]
-    [NotifyPropertyChangedFor(nameof(IsProMixRequired))]
+    [NotifyPropertyChangedFor(nameof(IsSoftwareMixRequired))]
     [NotifyPropertyChangedFor(nameof(IsValidationStep))]
     [NotifyPropertyChangedFor(nameof(CanGoForward))]
     public partial AudioSubStep CurrentAudioSubStep { get; set; } = AudioSubStep.Selection;
@@ -113,7 +105,7 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
 
     public bool IsAlternativeDeviceCheck => CurrentAudioSubStep == AudioSubStep.AlternativeDeviceCheck;
 
-    public bool IsProMixRequired => CurrentAudioSubStep == AudioSubStep.ProMixRequired;
+    public bool IsSoftwareMixRequired => CurrentAudioSubStep == AudioSubStep.SoftwareMixRequired;
 
     public bool IsHardwareMode => SelectedMode == WizardMode.Hardware;
 
@@ -143,14 +135,13 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
         "请在 osu! 选图页播放音乐并按键，确认音乐与软件音效均正常。";
 
     [ObservableProperty]
-    public partial string ProMixRequiredMessage { get; set; } = "";
+    public partial string SoftwareMixRequiredMessage { get; set; } = "";
 
     [ObservableProperty]
     public partial bool HasAlternativeGameDevices { get; set; }
 
     [ObservableProperty]
     public partial bool IsConcurrencyTestSoundPlaying { get; set; }
-
 
     public async Task<bool> TryGoBackAsync()
     {
@@ -162,7 +153,7 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
 
         if (CurrentAudioSubStep is AudioSubStep.ConcurrencyCheck
             or AudioSubStep.AlternativeDeviceCheck
-            or AudioSubStep.ProMixRequired
+            or AudioSubStep.SoftwareMixRequired
             or AudioSubStep.Validation)
         {
             await ReturnToConfigurationAsync();
@@ -222,9 +213,7 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
     [ObservableProperty]
     public partial string VirtualDriverWarning { get; set; } = "";
 
-    private bool CanSelectMode(WizardMode mode) => mode != WizardMode.Software || IsProMixAvailable;
-
-    [RelayCommand(CanExecute = nameof(CanSelectMode))]
+    [RelayCommand]
     private void SelectMode(WizardMode mode)
     {
         StopTestSound();
@@ -327,7 +316,7 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
             return;
         }
 
-        await RequireProMixAsync("系统只检测到一个播放设备，且不支持 ASIO/WASAPI 同时共享。");
+        await RequireSoftwareMixAsync("系统只检测到一个播放设备，且不支持 ASIO/WASAPI 同时共享。");
     }
 
     [RelayCommand]
@@ -341,7 +330,7 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
     [RelayCommand]
     private async Task ReportNoAlternativeDevice()
     {
-        await RequireProMixAsync("未找到能让 osu! 正常播放的其他设备，当前硬件组合无法手动分流。");
+        await RequireSoftwareMixAsync("未找到能让 osu! 正常播放的其他设备，当前硬件组合无法手动分流。");
     }
 
     [RelayCommand]
@@ -350,8 +339,8 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
         await ReturnToConfigurationAsync();
     }
 
-    [RelayCommand(CanExecute = nameof(IsProMixAvailable))]
-    private async Task SwitchToProMix()
+    [RelayCommand]
+    private async Task SwitchToSoftwareMix()
     {
         StopTestSound();
         await _deviceOperations.DeactivateAsync();
@@ -374,14 +363,14 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
         CurrentAudioSubStep = AudioSubStep.Validation;
     }
 
-    private async Task RequireProMixAsync(string message)
+    private async Task RequireSoftwareMixAsync(string message)
     {
         StopTestSound();
         await _deviceOperations.DeactivateAsync();
-        ProMixRequiredMessage = message;
+        SoftwareMixRequiredMessage = message;
         ValidationSuccess = false;
         IsAudioConfigFinished = false;
-        CurrentAudioSubStep = AudioSubStep.ProMixRequired;
+        CurrentAudioSubStep = AudioSubStep.SoftwareMixRequired;
     }
 
     private async Task ReturnToConfigurationAsync()
@@ -422,7 +411,6 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
         CheckVirtualDriver();
     }
 
-
     private async Task LoadDevicesAsync()
     {
         var devices = await _audioDeviceManager.GetCachedAvailableDevicesAsync();
@@ -461,7 +449,7 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
             ShowHardwareDriverWarning = AvailableAudioDevices.Count == 0;
             HardwareDriverWarning = SelectedDriverType == WavePlayerType.ASIO
                 ? "未检测到 ASIO 驱动，请切换为 WASAPI 独占。"
-                : "未检测到可用的 WASAPI 播放设备，请尝试 ASIO 或改用 ProMix。";
+                : "未检测到可用的 WASAPI 播放设备，请尝试 ASIO 或改用软件混音。";
         }
         else
         {

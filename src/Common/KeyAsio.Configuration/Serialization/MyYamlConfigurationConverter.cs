@@ -35,8 +35,8 @@ public class MyYamlConfigurationConverter : YamlConfigurationConverter
             // Migrate renamed and removed balance modes so existing user settings remain valid.
             content = Regex.Replace(
                 content,
-                "(?im)^(\\s*balanceMode\\s*:\\s*)[\"']?MidSide[\"']?(\\s*(?:#.*)?)$",
-                "$1ProMixFocus$2");
+                "(?im)^(\\s*balanceMode\\s*:\\s*)[\"']?(?:MidSide|ProMixFocus)[\"']?(\\s*(?:#.*)?)$",
+                "$1CenterFocus$2");
             content = Regex.Replace(
                 content,
                 "(?im)^(\\s*balanceMode\\s*:\\s*)[\"']?BinauralMix[\"']?(\\s*(?:#.*)?)$",

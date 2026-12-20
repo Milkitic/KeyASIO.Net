@@ -30,6 +30,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="KeyAsio.UnitTests" />
     <AvaloniaResource Include="Assets\**" />
     <RdXmlFile Include="rd.xml" />
   </ItemGroup>
@@ -70,6 +71,7 @@
     <PackageReference Include="Octokit" />
     <PackageReference Include="Semver" />
     <PackageReference Include="Sentry.Extensions.Logging" />
+    <PackageReference Include="SharpCompress" />
     <PackageReference Include="SmoothScroll.Avalonia" />
     <PackageReference Include="SukiUI" />
     <PackageReference Include="Svg.Controls.Skia.Avalonia" />
@@ -79,7 +81,6 @@
     <ProjectReference Include="..\..\Common\KeyAsio.Application\KeyAsio.Application.csproj" />
     <ProjectReference Include="..\..\Common\KeyAsio.Common\KeyAsio.Common.csproj" />
     <ProjectReference Include="..\..\Common\KeyAsio.Configuration\KeyAsio.Configuration.csproj" />
-    <ProjectReference Include="..\..\Common\KeyAsio.Plugins.Contracts\KeyAsio.Plugins.Contracts.csproj" />
     <ProjectReference Include="..\..\Common\KeyAsio.Secrets\KeyAsio.Secrets.csproj" />
     <ProjectReference Include="..\..\Core\KeyAsio.Core.Audio\KeyAsio.Core.Audio.csproj" />
     <ProjectReference Include="..\..\Core\KeyAsio.Sync\KeyAsio.Sync.csproj" />

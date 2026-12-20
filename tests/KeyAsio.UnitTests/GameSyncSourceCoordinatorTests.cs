@@ -1,10 +1,8 @@
-using KeyAsio.Plugins.Contracts;
-using KeyAsio.Plugins.Contracts.Sync;
 using KeyAsio.Configuration;
 using KeyAsio.Configuration.Models;
 using KeyAsio.Sync.Sources;
 using KeyAsio.Sync;
-using KeyAsio.Application.Plugins;
+using KeyAsio.Sync.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace KeyAsio.UnitTests;
@@ -101,7 +99,7 @@ public sealed class GameSyncSourceCoordinatorTests
     }
 
     [Fact]
-    public void ApplySnapshot_ExposesBeatmapOffsetToPlugins()
+    public void ApplySnapshot_UpdatesBeatmapOffset()
     {
         var context = new SyncSessionContext(new AppSettings());
         var source = new FakeGameSyncSource(new GameSyncSnapshot
@@ -114,11 +112,9 @@ public sealed class GameSyncSourceCoordinatorTests
             context,
             [source],
             NullLogger<GameSyncSourceCoordinator>.Instance);
-        var pluginContext = new PluginSyncContextAdapter(context);
 
         coordinator.Start();
-
-        Assert.Equal(12.3, pluginContext.BeatmapOffset);
+        Assert.Equal(12.3, context.BeatmapOffset);
 
         source.Publish(new GameSyncSnapshot
         {
@@ -126,8 +122,7 @@ public sealed class GameSyncSourceCoordinatorTests
             Status = OsuMemoryStatus.Playing,
             BeatmapOffset = -4.7
         });
-
-        Assert.Equal(-4.7, pluginContext.BeatmapOffset);
+        Assert.Equal(-4.7, context.BeatmapOffset);
     }
 
     private sealed class FakeGameSyncSource : IGameSyncSource

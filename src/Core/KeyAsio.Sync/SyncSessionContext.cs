@@ -5,19 +5,16 @@ using KeyAsio.Common;
 using KeyAsio.Configuration;
 using KeyAsio.Configuration.Models;
 using KeyAsio.Core.OsuAudio.Hitsounds;
-using KeyAsio.Plugins.Contracts;
-using KeyAsio.Plugins.Contracts.Sync;
 using KeyAsio.Sync.Events;
 using KeyAsio.Sync.Sources;
+using KeyAsio.Sync.Models;
 
 namespace KeyAsio.Sync;
 
 public class SyncSessionContext
 {
     public ValueChangedAsyncEventHandler<int>? OnComboChanged;
-    public ValueChangedAsyncEventHandler<Mods>? OnPlayModsChanged;
     public ValueChangedAsyncEventHandler<OsuMemoryStatus>? OnStatusChanged;
-    public ValueChangedAsyncEventHandler<BeatmapIdentifier>? OnBeatmapChanged;
 
     private readonly AppSettings _appSettings;
 
@@ -73,11 +70,8 @@ public class SyncSessionContext
         set
         {
             if (field == value) return;
-            var oldValue = field;
             field = value;
-
             UpdatePlaybackRate(value);
-            OnPlayModsChanged?.Invoke(oldValue, value);
         }
     }
 
@@ -277,17 +271,7 @@ public class SyncSessionContext
         ? "OFFLINE"
         : "SYNCED";
 
-    public BeatmapIdentifier Beatmap
-    {
-        get;
-        set
-        {
-            if (field == value) return;
-            var oldValue = field;
-            field = value;
-            OnBeatmapChanged?.Invoke(oldValue, value);
-        }
-    }
+    public BeatmapIdentifier Beatmap { get; set; }
 
     public long LastUpdateTimestamp
     {

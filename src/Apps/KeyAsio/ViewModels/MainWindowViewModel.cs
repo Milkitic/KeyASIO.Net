@@ -8,7 +8,6 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KeyAsio.Lang;
-using KeyAsio.Plugins.Contracts;
 using KeyAsio.Secrets;
 using KeyAsio.Services;
 using KeyAsio.Configuration;
@@ -35,8 +34,6 @@ public partial class MainWindowViewModel : IDisposable
     private readonly PropertyChangedEventHandler _languageManagerPropertyChangedHandler;
     private bool _isNavigating;
     private bool _disposed;
-    [ObservableProperty]
-    private Control? _pluginUI;
 
     public MainWindowViewModel()
     {
@@ -53,7 +50,6 @@ public partial class MainWindowViewModel : IDisposable
         SyncSession = new SyncSessionContext(AppSettings);
         SyncDisplay = new SyncDisplayViewModel(SyncSession);
 
-        PluginManager = new PluginManagerViewModel(null!, AppSettings);
         KeyBinding = new KeyBindingViewModel(null!, DialogManager, AppSettings, null!);
 
         LanguageManager = new LanguageManager(null!);
@@ -83,14 +79,12 @@ public partial class MainWindowViewModel : IDisposable
         AudioSettingsViewModel audioSettingsViewModel,
         ApplicationState sharedViewModel,
         SyncSessionContext syncSession,
-        PluginManagerViewModel pluginManagerViewModel,
         KeyBindingViewModel keyBindingViewModel,
         ISukiDialogManager dialogManager,
         ISukiToastManager toastManager,
         LanguageManager languageManager,
         PresetManager presetManager,
-        PresetSelectionDialogViewModel presetSelectionDialog,
-        IPluginManager pluginManager)
+        PresetSelectionDialogViewModel presetSelectionDialog)
     {
         AppSettings = appSettings;
         UpdateService = updateService;
@@ -104,7 +98,6 @@ public partial class MainWindowViewModel : IDisposable
         MainToastManager = toastManager;
         AudioSettings.ToastManager = MainToastManager;
 
-        PluginManager = pluginManagerViewModel;
         KeyBinding = keyBindingViewModel;
 
         LanguageManager = languageManager;
@@ -123,33 +116,6 @@ public partial class MainWindowViewModel : IDisposable
             }
         };
         LanguageManager.PropertyChanged += _languageManagerPropertyChangedHandler;
-
-        PluginManager.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(PluginManagerViewModel.ActivePlugin))
-            {
-                UpdateUpdateImplementation();
-            }
-        };
-        UpdateUpdateImplementation();
-
-        var uiPlugin = pluginManager.GetAllPlugins().OfType<IUserInterfacePlugin>().FirstOrDefault();
-        if (uiPlugin?.CreateView() is Control view)
-        {
-            PluginUI = view;
-        }
-    }
-
-    private void UpdateUpdateImplementation()
-    {
-        if (PluginManager.ActivePlugin is IUpdateSupportPlugin updatePlugin)
-        {
-            UpdateService.UpdateImplementation = updatePlugin.UpdateImplementation;
-        }
-        else
-        {
-            UpdateService.UpdateImplementation = new BasicUpdateImplementation();
-        }
     }
 
     public LanguageManager LanguageManager { get; }
@@ -162,7 +128,6 @@ public partial class MainWindowViewModel : IDisposable
     public SyncSessionContext SyncSession { get; }
     public SyncDisplayViewModel SyncDisplay { get; }
     public KeyBindingViewModel KeyBinding { get; }
-    public PluginManagerViewModel PluginManager { get; }
     public AboutPageViewModel About { get; } = new();
     public bool IsDevelopment { get; }
 
@@ -330,7 +295,6 @@ public partial class MainWindowViewModel : IDisposable
 
         LanguageManager.PropertyChanged -= _languageManagerPropertyChangedHandler;
         SyncDisplay.Dispose();
-        PluginManager.Dispose();
 
         GC.SuppressFinalize(this);
     }

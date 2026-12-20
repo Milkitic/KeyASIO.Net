@@ -33,7 +33,8 @@ public class GameplayAudioService : IGameplayAudioCache, IDisposable
     private readonly IPlaybackRuntimeState _runtimeState;
     private readonly ISkinResourceProvider _skinResources;
     private string? _beatmapFolder;
-    private string? _audioFilename;
+    private string? _musicPath;
+    private int _musicCacheRequested;
     private IBeatmapResourceCatalog? _beatmapResourceCatalog;
 
     private readonly AsyncSequentialWorker _cachingWorker;
@@ -78,7 +79,8 @@ public class GameplayAudioService : IGameplayAudioCache, IDisposable
         IBeatmapResourceCatalog? beatmapResourceCatalog = null)
     {
         _beatmapFolder = beatmapFolder;
-        _audioFilename = audioFilename;
+        _musicPath = ResolveMusicPath(beatmapFolder, audioFilename, beatmapResourceCatalog);
+        Volatile.Write(ref _musicCacheRequested, 0);
         _beatmapResourceCatalog = beatmapResourceCatalog;
     }
 
@@ -86,6 +88,7 @@ public class GameplayAudioService : IGameplayAudioCache, IDisposable
     {
         _osuAudioFileCache = new OsuAudioFileCache();
         _audioCacheManager.ClearAll();
+        Volatile.Write(ref _musicCacheRequested, 0);
         _playNodeToCachedAudioMapping.Clear();
         _filenameToCachedAudioMapping.Clear();
     }
@@ -99,6 +102,23 @@ public class GameplayAudioService : IGameplayAudioCache, IDisposable
     public bool TryGetCachedAudio(string filenameWithoutExt, out CachedAudio? cachedAudio)
     {
         return _filenameToCachedAudioMapping.TryGetValue(filenameWithoutExt, out cachedAudio);
+    }
+
+    internal static string? ResolveMusicPath(string? folder, string? filename, IBeatmapResourceCatalog? catalog)
+    {
+        if (string.IsNullOrWhiteSpace(filename)) return null;
+        if (catalog?.TryResolveAudio(filename, out var mapped) == true) return mapped.Path;
+        return string.IsNullOrWhiteSpace(folder) ? null : Path.Combine(folder, filename);
+    }
+
+    internal CachedAudio? GetCachedMusic()
+    {
+        if (_musicPath is not { } path) return null;
+        if (_audioCacheManager.TryGet(path, out var cached)) return cached;
+
+        // A device or skin change invalidates cached PCM while the session can still be active.
+        PrecacheMusicInBackground();
+        return null;
     }
 
     public void PrecacheMusicAndSkinInBackground()
@@ -115,34 +135,24 @@ public class GameplayAudioService : IGameplayAudioCache, IDisposable
             return;
         }
 
-        var folder = _beatmapFolder;
-        var waveFormat = _playbackEngine.EngineWaveFormat;
-
         PrecacheSkinInBackground(invalidateExisting: false);
+        if (_appSettings.Sync.EnableMixSync) PrecacheMusicInBackground();
+    }
 
+    private void PrecacheMusicInBackground()
+    {
+        if (_musicPath is not { } musicPath || _playbackEngine.CurrentDevice == null ||
+            Interlocked.Exchange(ref _musicCacheRequested, 1) != 0) return;
+
+        var waveFormat = _playbackEngine.EngineWaveFormat;
         _cachingWorker.Enqueue(async token =>
         {
-            if (folder != null && _audioFilename != null)
-            {
-                var musicPath = ResolveBeatmapFilePath(folder, _audioFilename);
-
-                var (_, status) = await _audioCacheManager.GetOrCreateOrEmptyFromFileAsync(musicPath, waveFormat);
-
-                if (status == CacheGetStatus.Failed)
-                {
-                    _logger.LogWarning("Caching music failed: " +
-                                       (File.Exists(musicPath) ? musicPath : "FileNotFound"));
-                }
-                else if (status == CacheGetStatus.Hit)
-                {
-                    _logger.LogTrace("Got music cache: " + musicPath);
-                }
-                else if (status == CacheGetStatus.Created)
-                {
-                    _logger.LogDebug("Cached music: " + musicPath);
-                }
-            }
-
+            if (token.IsCancellationRequested) return;
+            var (_, status) = await _audioCacheManager.GetOrCreateOrEmptyFromFileAsync(musicPath, waveFormat);
+            if (status == CacheGetStatus.Failed)
+                _logger.LogWarning("Caching music failed for {Path}", musicPath);
+            else
+                _logger.LogDebug("Music cache {Status} for {Path}", status, musicPath);
         });
     }
 

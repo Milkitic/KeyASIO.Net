@@ -241,7 +241,7 @@ public partial class WizardViewModel : ViewModelBase
             }
             else if (WizardAudioConfigViewModel.CurrentAudioSubStep is AudioSubStep.ConcurrencyCheck
                      or AudioSubStep.AlternativeDeviceCheck
-                     or AudioSubStep.ProMixRequired)
+                     or AudioSubStep.SoftwareMixRequired)
             {
                 prevText = "重新选择设备";
             }

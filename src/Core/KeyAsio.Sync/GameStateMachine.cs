@@ -1,68 +1,40 @@
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 using KeyAsio.Sync.States;
 
 namespace KeyAsio.Sync;
 
-public class GameStateMachine
+public sealed class GameStateMachine(
+    PlayingState playing, BrowsingState browsing, ResultsState results, NotRunningState offline)
 {
-    private readonly Dictionary<OsuMemoryStatus, IGameState> _states;
+    private readonly Lock _gate = new();
+    private IGameState? _current;
 
-    public IGameState? Current { get; private set; }
-    public OsuMemoryStatus CurrentStatus { get; private set; }
-
-    public GameStateMachine(Dictionary<OsuMemoryStatus, IGameState> states)
+    public Task TransitionToAsync(SyncSessionContext context, OsuMemoryStatus from, OsuMemoryStatus to)
     {
-        _states = states;
-        CurrentStatus = OsuMemoryStatus.NotRunning;
+        IGameState target = to switch
+        {
+            OsuMemoryStatus.Playing or OsuMemoryStatus.BeatmapProcessing => playing,
+            OsuMemoryStatus.ResultsScreen => results,
+            OsuMemoryStatus.NotRunning or OsuMemoryStatus.Unknown or OsuMemoryStatus.GameShutdown => offline,
+            _ => browsing
+        };
+
+        lock (_gate)
+        {
+            if (_current == target && target == browsing) return Task.CompletedTask;
+            _current?.Exit(context, to);
+            _current = target;
+            return target.EnterAsync(context, from);
+        }
     }
 
-    public async Task TransitionToAsync(SyncSessionContext ctx, OsuMemoryStatus next)
+    public void Tick(SyncSessionContext context, int previous, int current)
     {
-        var from = CurrentStatus;
-        if (!_states.TryGetValue(next, out var target))
-        {
-            // fallback to Browsing/SongSelect if unknown status
-            if (_states.TryGetValue(OsuMemoryStatus.SongSelection, out var songSelect))
-            {
-                Current?.Exit(ctx, next);
-                Current = songSelect;
-                CurrentStatus = OsuMemoryStatus.SongSelection;
-                await songSelect.EnterAsync(ctx, from);
-            }
-
-            return;
-        }
-
-        Current?.Exit(ctx, next);
-        Current = target;
-        CurrentStatus = next;
-        await target.EnterAsync(ctx, from);
+        lock (_gate) _current?.OnTick(context, previous, current, context.IsAudioPaused);
     }
 
-    public void ExitCurrent(SyncSessionContext ctx, OsuMemoryStatus next)
+    public void OnComboChanged(SyncSessionContext context, int previous, int current)
     {
-        Current?.Exit(ctx, next);
-        Current = null;
-        CurrentStatus = next;
-    }
-
-    public async Task EnterFromAsync(SyncSessionContext ctx, OsuMemoryStatus from, OsuMemoryStatus next)
-    {
-        if (_states.TryGetValue(next, out var target))
-        {
-            Current = target;
-            CurrentStatus = next;
-            await target.EnterAsync(ctx, from);
-        }
-        else
-        {
-            // Fallback logic similar to TransitionToAsync if needed, or just ignore
-            if (_states.TryGetValue(OsuMemoryStatus.SongSelection, out var songSelect))
-            {
-                Current = songSelect;
-                CurrentStatus = OsuMemoryStatus.SongSelection;
-                await songSelect.EnterAsync(ctx, from);
-            }
-        }
+        lock (_gate) _current?.OnComboChanged(context, previous, current);
     }
 }

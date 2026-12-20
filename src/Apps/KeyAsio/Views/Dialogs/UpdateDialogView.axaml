@@ -1,0 +1,88 @@
+<UserControl
+  x:Class="KeyAsio.Views.Dialogs.UpdateDialogView"
+  xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:viewModels="clr-namespace:KeyAsio.ViewModels.Dialogs"
+  d:DesignHeight="300"
+  d:DesignWidth="500"
+  x:DataType="viewModels:DownloadProgressViewModel"
+  mc:Ignorable="d">
+  <Grid MaxWidth="560" RowDefinitions="Auto,*,Auto">
+    <!--  Title  -->
+    <TextBlock
+      Grid.Row="0"
+      Margin="0,0,0,10"
+      FontSize="20"
+      FontWeight="Bold"
+      Text="{Binding Title}" />
+
+    <!--  Content  -->
+    <Panel Grid.Row="1">
+      <!--  Release Notes  -->
+      <Grid IsVisible="{Binding !IsUpdateStarted}" RowDefinitions="*,Auto">
+        <ScrollViewer Height="300">
+          <SelectableTextBlock Text="{Binding ReleaseNotes}" TextWrapping="Wrap" />
+        </ScrollViewer>
+        <TextBlock
+          Grid.Row="1"
+          Foreground="{DynamicResource SukiDangerColor}"
+          Text="{Binding ErrorMessage}"
+          TextWrapping="Wrap" />
+      </Grid>
+
+      <!--  Progress  -->
+      <StackPanel
+        VerticalAlignment="Center"
+        IsVisible="{Binding IsUpdateStarted}"
+        Spacing="10">
+        <TextBlock Text="{Binding StatusMessage}" />
+        <ProgressBar
+          Maximum="100"
+          Minimum="0"
+          Value="{Binding DownloadProgress}" />
+      </StackPanel>
+    </Panel>
+
+    <!--  Buttons  -->
+    <StackPanel
+      Grid.Row="2"
+      Margin="0,10,0,0"
+      HorizontalAlignment="Right"
+      Orientation="Horizontal"
+      Spacing="10">
+      <!--  Pre-update buttons  -->
+      <WrapPanel IsVisible="{Binding !IsUpdateStarted}" ItemSpacing="10" LineSpacing="10">
+        <Button
+          Classes="Flat"
+          Command="{Binding ManualUpdateCommand}"
+          Content="{Binding ManualUpdateText}"
+          IsVisible="{Binding CanManualUpdate}" />
+        <Button
+          Classes="Flat"
+          Command="{Binding SkipVersionCommand}"
+          Content="{Binding SkipVersionText}" />
+        <Button
+          Classes="Flat"
+          Command="{Binding CancelCommand}"
+          Content="{Binding LaterText}" />
+        <Button
+          Classes="Flat Primary"
+          Command="{Binding StartUpdateCommand}"
+          Content="{Binding UpdateNowText}" />
+      </WrapPanel>
+
+      <!--  Update buttons  -->
+      <StackPanel
+        IsVisible="{Binding IsUpdateStarted}"
+        Orientation="Horizontal"
+        Spacing="10">
+        <Button
+          Classes="Flat"
+          Command="{Binding CancelCommand}"
+          Content="{Binding CancelText}" />
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+</UserControl>

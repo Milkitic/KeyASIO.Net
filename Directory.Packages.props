@@ -43,6 +43,7 @@
     <PackageVersion Include="Semver" Version="3.0.0" />
     <PackageVersion Include="Sentry" Version="6.6.0" />
     <PackageVersion Include="Sentry.Extensions.Logging" Version="6.6.0" />
+    <PackageVersion Include="SharpCompress" Version="0.49.1" />
     <PackageVersion Include="SmoothScroll.Avalonia" Version="12.0.0.12" />
     <PackageVersion Include="SukiUI" Version="7.0.1" />
     <PackageVersion Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.13" />

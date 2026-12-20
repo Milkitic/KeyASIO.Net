@@ -1,6 +1,6 @@
 using Avalonia;
-using KeyAsio.Application.Services;
 using KeyAsio.Application;
+using KeyAsio.Application.Services;
 using KeyAsio.Common;
 using KeyAsio.Configuration;
 using KeyAsio.Configuration.Serialization;

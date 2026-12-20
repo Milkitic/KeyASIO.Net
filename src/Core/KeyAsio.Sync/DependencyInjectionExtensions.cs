@@ -1,5 +1,8 @@
 using KeyAsio.Sync.Abstractions;
+using KeyAsio.Sync.AudioProviders;
+using KeyAsio.Sync.Music;
 using KeyAsio.Sync.Services;
+using KeyAsio.Sync.States;
 using KeyAsio.Sync.Sources;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,6 +30,17 @@ public static class DependencyInjectionExtensions
         services.AddSingleton<GameplaySessionManager>();
 
         services.AddSingleton<SyncSessionContext>();
+        services.AddSingleton<StandardHitsoundSequencer>();
+        services.AddSingleton<TaikoHitsoundSequencer>();
+        services.AddSingleton<CatchHitsoundSequencer>();
+        services.AddSingleton<ManiaHitsoundSequencer>();
+        services.AddSingleton<SongPreviewPlayer>();
+        services.AddSingleton<SynchronizedMusicPlayer>();
+        services.AddSingleton<PlayingState>();
+        services.AddSingleton<BrowsingState>();
+        services.AddSingleton<ResultsState>();
+        services.AddSingleton<NotRunningState>();
+        services.AddSingleton<GameStateMachine>();
         services.AddSingleton<SyncController>();
 
         return services;

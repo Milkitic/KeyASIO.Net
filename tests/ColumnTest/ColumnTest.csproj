@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\PlaybackTestServices.cs" />
     <ProjectReference Include="..\..\src\Common\KeyAsio.Application\KeyAsio.Application.csproj" />
     <ProjectReference Include="..\..\src\Common\KeyAsio.Configuration\KeyAsio.Configuration.csproj" />
     <ProjectReference Include="..\..\src\Core\KeyAsio.Sync\KeyAsio.Sync.csproj" />

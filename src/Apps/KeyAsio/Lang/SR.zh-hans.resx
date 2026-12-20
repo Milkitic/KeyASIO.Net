@@ -256,8 +256,8 @@
   <data name="BalanceMode_ConstantPower" xml:space="preserve">
     <value>等功率声像</value>
   </data>
-  <data name="BalanceMode_ProMixFocus" xml:space="preserve">
-    <value>ProMix Focus</value>
+  <data name="BalanceMode_CenterFocus" xml:space="preserve">
+    <value>KeyASIO Focus</value>
   </data>
   <data name="BalanceMode_Off" xml:space="preserve">
     <value>禁用</value>
@@ -392,9 +392,6 @@
   <data name="Page_SyncMode" xml:space="preserve">
     <value>同步模式</value>
   </data>
-  <data name="Plugin_Corrupted" xml:space="preserve">
-    <value>插件丢失</value>
-  </data>
   <data name="Preset_AppliedContent" xml:space="preserve">
     <value>已成功切换到：{0}</value>
   </data>
@@ -528,7 +525,7 @@
     <value>平衡模式</value>
   </data>
   <data name="Sync_BalanceModeDescription" xml:space="preserve">
-    <value>选择立体声声像算法。等功率与线性立体声像为标准算法；ProMix Focus 是 KeyASIO 保留中央内容的自定义声场效果。</value>
+    <value>选择立体声声像算法。等功率与线性立体声像为标准算法；KeyASIO Focus 是 KeyASIO 保留中央内容的自定义声场效果。</value>
   </data>
   <data name="Sync_DisableComboBreak" xml:space="preserve">
     <value>禁用断连音效</value>
@@ -642,7 +639,7 @@
     <value>我有独立声卡或调音台，可以让 osu! 和 KeyASIO 分别输出。</value>
   </data>
   <data name="Wizard_Mode_Software" xml:space="preserve">
-    <value>软件混音 (ProMix)</value>
+    <value>软件混音</value>
   </data>
   <data name="Wizard_Mode_Software_Desc" xml:space="preserve">
     <value>我使用普通耳机/音响。让 KeyASIO 处理混音。</value>
@@ -724,5 +721,35 @@
   </data>
   <data name="Wizard_SubTitle" xml:space="preserve">
     <value>只需几个步骤，即可完成 KeyASIO 配置。</value>
+  </data>
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>下载中...</value>
+  </data>
+  <data name="Update_Extracting" xml:space="preserve">
+    <value>解压中...</value>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>更新失败: {0}</value>
+  </data>
+  <data name="Update_Initializing" xml:space="preserve">
+    <value>初始化中...</value>
+  </data>
+  <data name="Update_ManualUpdate" xml:space="preserve">
+    <value>手动更新</value>
+  </data>
+  <data name="Update_NoSuitableDownload" xml:space="preserve">
+    <value>未找到合适的下载。</value>
+  </data>
+  <data name="Update_Restarting" xml:space="preserve">
+    <value>正在重启...</value>
+  </data>
+  <data name="Update_SkipVersion" xml:space="preserve">
+    <value>跳过此版本</value>
+  </data>
+  <data name="Update_UpdateDetails" xml:space="preserve">
+    <value>更新详情</value>
+  </data>
+  <data name="Update_UpdatingTitle" xml:space="preserve">
+    <value>更新中...</value>
   </data>
 </root>

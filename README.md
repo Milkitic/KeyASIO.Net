@@ -33,6 +33,7 @@ from the game's own memory.
 - **🎮 Real game integration:** reads game state via `ReadProcessMemory` (stable) or a named-pipe IPC bridge
   (lazer), so the hitsounds stay synchronized to the live beatmap and judgement state instead of just firing on keypress.
 - **🎧 Full hitsound support:** custom hitsounds, storyboard samples, dynamic volume, skin overrides.
+- **🎵 Built-in music mixing** plays song previews and keeps the beatmap track in sync through pauses, retries, DT, NC and HT.
 - **🎹 Mania-aware:** per-key sound processing matching the native game's behavior.
 
 ## 📸 Screenshots
@@ -52,11 +53,11 @@ KeyASIO has two main modes. Pick the one that matches your hardware.
 
 - **I have a dedicated soundcard / audio interface / mixer:** → **Hardware Mix (Recommended)**.
   Lowest latency, needs hardware setup.
-- **I'm on a laptop / integrated audio / no mixer:** → **Software Mix (FullMode)**.
+- **I'm on a laptop / integrated audio / no mixer:** → **Software Mix (MIX)**.
   Easier setup, requires [VB-CABLE](https://vb-audio.com/Cable/).
 
 <details>
-<summary><h3>🔧 Option A: Hardware Mix (FullMode DISABLED) — Recommended</h3></summary>
+<summary><h3>🔧 Option A: Hardware Mix (SFX) — Recommended</h3></summary>
 
 **For:** users with more than one audio output (e.g. PC Line-out + dedicated soundcard) and a physical mixer.
 
@@ -69,8 +70,7 @@ KeyASIO has two main modes. Pick the one that matches your hardware.
    - Mix A + B → headphones.
 3. **In KeyASIO**
    - Select your ASIO device.
-   - Set **Realtime Mode** to `TRUE`.
-   - Set **FullMode (EnableMusicFunctions)** to `FALSE`.
+   - Enable sync and set the dashboard switch to **SFX**.
 4. **In osu!**
    - Set `Effect Volume` to 0.
    - Adjust your audio offset (likely below -40ms) to sync.
@@ -78,7 +78,7 @@ KeyASIO has two main modes. Pick the one that matches your hardware.
 </details>
 
 <details>
-<summary><h3>💻 Option B: Software Mix (FullMode ENABLED)</h3></summary>
+<summary><h3>💻 Option B: Software Mix (MIX)</h3></summary>
 
 **For:** users with a single soundcard (laptops / desktops without a mixer).
 
@@ -89,33 +89,25 @@ KeyASIO has two main modes. Pick the one that matches your hardware.
    - (Optional) If you stream, capture `VB-Cable Output` in OBS.
 3. **In KeyASIO**
    - Select your real output device (headphones/speakers) with **WASAPI Exclusive** on.
-   - Set **FullMode (EnableMusicFunctions)** to `TRUE`.
-   - This mode fully replaces osu!'s audio engine.
+   - Enable sync and set the dashboard switch to **MIX**.
+   - KeyASIO reads the beatmap's audio file and mixes it with hitsounds. Route osu!'s own output
+     away from your headphones to avoid hearing the music twice.
 
 </details>
 
 ---
 
-**Full options in `appsettings.yaml`** (edit after the program is closed):
+The dashboard stores this choice in `appsettings.yaml`. Existing settings are preserved on upgrade.
 
-| Item | Description |
-| --- | :-- |
-| Debugging | Show debug logs. |
-| Device | Device configuration (prefer configuring in the GUI). |
-| HitsoundPath | Default hitsound path (relative or absolute). |
-| Keys | Triggering keys. See [System.Windows.Forms.Keys](https://learn.microsoft.com/dotnet/api/system.windows.forms.keys). |
-| RealtimeMode | When true, memory scanning is enabled and hitsounds are played from the loaded beatmap. |
-| RealtimeMode.AudioOffset | Offset applied when `RealtimeMode` is on (adjustable in GUI). |
-| RealtimeMode.BalanceFactor | Balance factor. |
-| RealtimeMode.IgnoreBeatmapHitsound | Ignore the beatmap's hitsounds and force the user skin. |
-| RealtimeMode.IgnoreComboBreak | Suppress the combo-break sound. |
-| RealtimeMode.IgnoreSliderTicksAndSlides | Ignore slider ticks and slides. |
-| RealtimeMode.IgnoreStoryboardSamples | Ignore the beatmap's storyboard samples. |
-| RealtimeMode.SliderTailPlaybackBehavior | Slider-tail playback. `Normal`: always play; `KeepReverse`: only on multi-reverse sliders; `Ignore`: never play. |
-| SampleRate | Device sample rate (adjustable in GUI). |
-| SkinFolder | Skin folder used when `RealtimeMode` is on. |
-| VolumeEnabled | Software volume control. Disable for lowest latency when `RealtimeMode` is off. |
-| Volume | Configured device volume. |
+| Setting | Effect |
+| --- | --- |
+| `sync.enableSync` | Follow the game and play hitsounds. |
+| `sync.enableMixSync` | Add song previews and synchronized music. The default is `false`. |
+| `audio.musicVolume` and `audio.effectVolume` | Adjust the two inputs independently. |
+| `sync.playback.balanceMode` | Choose a stereo panning law. |
+| `sync.filters` | Control beatmap hitsounds, storyboard samples, slider sounds and combo breaks. |
+
+---
 
 ## ❓ FAQ
 
@@ -133,21 +125,21 @@ In Exclusive mode osu! can lose control of the audio device and its internal clo
 
 ## 🛠️ For Developers
 
-This section is for anyone who wants to build KeyASIO locally, write a plugin, or understand the internals.
-The user-facing sections above are all most people need; the rest is optional.
-
 ### Build
 
 - **.NET 10 SDK** (net10.0, x64). The solution file is `KeyAsio.Net.slnx`.
 - Package versions are centralized in `Directory.Packages.props`.
 - Some dependencies are vendored as projects under `dependencies/` (a trimmed `NAudio.Asio`,
-  `Milki.Extensions.*`, and `OverlayAPI.LazerProtocol` for lazer IPC).
+  `Milki.Extensions.*`, `ManagedSoundTouch`, and `OverlayAPI.LazerProtocol` for lazer IPC).
 - Native AOT is supported via the `Satori.targets` import; assembly signing runs through `Signer.ps1`
   when a private key is present.
 - SIMD benchmarks live in `benchmarks/SimdBenchmarks/` (BenchmarkDotNet).
 
 ```
-dotnet build -c Release
+git submodule update --init --recursive
+dotnet build KeyAsio.Net.slnx -c Release
+dotnet test tests/KeyAsio.UnitTests -c Release
+dotnet test tests/AudioTests -c Release
 dotnet run --project src/Apps/KeyAsio -c Release
 ```
 
@@ -157,26 +149,18 @@ dotnet run --project src/Apps/KeyAsio -c Release
 src/
   Apps/KeyAsio/                 Avalonia + Suki GUI, OS integration, DI composition root
   Common/
-    KeyAsio.Application/        Plugin host, skin discovery, localization, session adapters
+    KeyAsio.Application/        Skin discovery, localization, runtime settings and RTSS
     KeyAsio.Configuration/      appsettings.yaml, migration, self-documenting YAML comments
-    KeyAsio.Plugins.Contracts/  The only API surface plugins compile against (trimmable)
-    KeyAsio.Plugins.Abstractions/
     KeyAsio.Common/             Implementation-independent utilities
-    KeyAsio.Shared/
-    KeyAsio.Sentry/              Crash reporting glue
-    KeyAsio.Secrets/
+    KeyAsio.Secrets/            Sentry configuration and official build verification
   Core/
     KeyAsio.Core.Audio/         ASIO/WASAPI/DirectSound engine, mixing, caching, limiters
     KeyAsio.Core.Memory/        Process memory scanning, signature patterns, declarative reader
     KeyAsio.Core.OsuAudio/      Beatmap hitsound analysis, timeline, nightcore beat synthesis
-    KeyAsio.Core.OsuPlayback/
-    KeyAsio.Sync/               Game-state acquisition, state machine, hitsound sequencing
+    KeyAsio.Sync/               Game state, hitsound sequencing, song previews and music sync
 ```
 
-Dependency direction is inward, toward contracts and primitives. `KeyAsio.Sync` does not depend on
-`KeyAsio.Application`; neither plugin contracts nor application services depend on Avalonia/Suki. See
-[`docs/architecture.md`](docs/architecture.md) for the full boundary rules and the plugin contract
-migration table.
+See [the architecture guide](docs/architecture.md) for module boundaries and playback ownership.
 
 ### How it works
 
@@ -222,37 +206,24 @@ MusicMixer  ──┘
 - **Hot path:** `QueueMixingSampleProvider` mixes with `TensorPrimitives.Add` (SIMD), queues
   add/remove operations, and recycles finished sources into a shared pool. No allocations on the
   audio thread beyond pool rentals.
-- **Rate / pitch:** `PlaybackTimelineClock` applies rate scaling with pitch-preservation position
-  compensation; `IPlaybackRateProcessor` is the time-stretch extension point.
 - **Limiters:** selectable per config — peak, soft (polynomial), hard, or off.
 
-### Plugin system
+### Music playback
 
-Plugins compile only against `KeyAsio.Plugins.Contracts` and must **not** reference the host,
-`Sync`, `Configuration`, or Avalonia/Suki. The host loads each plugin into a collectible
-`AssemblyLoadContext`, shares the contracts assembly with the default context (so types stay
-identity-equal), and resolves plugin-private dependencies beside the plugin DLL.
+`BrowsingState` selects a preview when the beatmap changes. `PlayingState` synchronizes cached audio
+to the game clock and accounts for the beatmap offset. `VariableSpeedSampleProvider` uses
+[ManagedSoundTouch](https://github.com/Milkitic/ManagedSoundTouch) to preserve pitch for Double Time
+and Half Time. Nightcore changes both speed and pitch. See [music tests](tests/KeyAsio.UnitTests/Music)
+for examples of rate compensation and drift correction.
 
-Key contract interfaces:
-
-| Interface | Purpose |
-| --- | --- |
-| `IPlugin` / `ISyncPlugin` | Lifecycle (`Startup`/`Shutdown`/`Unload`) and sync callbacks (`OnTick`, `OnStatusChanged`, `OnBeatmapChanged`). |
-| `IPluginContext` | `LoggerFactory`, `IAudioEngine`, `IPluginSettings`, `IGameplaySession`, `IPluginInteractionService`. |
-| `ISyncContext` | Read-only game-state view: `PlayTime`, `PlayMods`, `OsuStatus`, `Statistics`, `HitErrors`, `Beatmap`. |
-| `IGameStateHandler` | Per-status handler with `Priority` and a `HandleResult` that can block lower-priority handlers or the base logic. |
-| `IAudioEngine` | Narrow audio port: open files, add/remove music inputs, acquire seekable sample providers. |
-| `IGameplaySession` | Resolve beatmap resources, create cached audio providers. |
-
-`SyncPluginCoordinator` adapts `SyncSessionContext` to `ISyncContext` and dispatches handler calls by
-priority; `HandleResult.BlockLowerPriority` / `BlockBaseLogic` lets a plugin override or suppress the
-built-in sync logic.
+The desktop app handles update checks, downloads and installation directly. The dashboard and setup
+wizard use the same mixing setting. Earlier music DLLs can be removed from existing installations.
 
 ### Configuration
 
 `appsettings.yaml` (YamlDotNet, camelCase) is self-documenting — `[Description]` attributes are emitted
 as YAML comments on save. Legacy configs are auto-migrated, including enum renames
-(`MidSide → ProMixFocus`, `BinauralMix → LinearStereoPan`, `CrossMix → ConstantPower`,
+(`MidSide or ProMixFocus → CenterFocus`, `BinauralMix → LinearStereoPan`, `CrossMix → ConstantPower`,
 `Polynomial → Soft`, `Master → Peak`). Top-level sections: `General`, `Input`, `Paths`, `Audio`,
 `Logging`, `Performance`, `Sync`, `Update`.
 

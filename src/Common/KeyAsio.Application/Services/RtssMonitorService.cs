@@ -2,8 +2,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using KeyAsio.Configuration;
-using KeyAsio.Plugins.Contracts;
 using KeyAsio.Sync;
+using KeyAsio.Sync.Models;
 using Microsoft.Extensions.Logging;
 
 namespace KeyAsio.Application.Services;

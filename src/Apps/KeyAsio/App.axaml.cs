@@ -2,12 +2,9 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using KeyAsio.Core.Audio;
-using KeyAsio.Plugins.Contracts;
 using KeyAsio.Services;
-using KeyAsio.Configuration;
 using KeyAsio.Application.Localization;
 using KeyAsio.Sync.Sources;
-using KeyAsio.Application.Plugins;
 using KeyAsio.Application.Services;
 using KeyAsio.Sync;
 using KeyAsio.Views;
@@ -34,6 +31,7 @@ public partial class App : Avalonia.Application
             var services = Program.Host.Services;
             services.GetRequiredService<SettingsManager>();
 
+            services.GetRequiredService<SyncController>().Start();
             var memorySyncBridge = services.GetRequiredService<MemorySyncBridge>();
             memorySyncBridge.Start();
 
@@ -41,24 +39,7 @@ public partial class App : Avalonia.Application
 
             var keyboardBindingInitializer = services.GetRequiredService<KeyboardBindingInitializer>();
             keyboardBindingInitializer.Setup();
-            var appSettings = services.GetRequiredService<AppSettings>();
             keyboardBindingInitializer.RegisterAllKeys();
-
-            var pluginManager = services.GetRequiredService<IPluginManager>();
-
-            // InternalPlugins
-            pluginManager.LoadPlugins(AppDomain.CurrentDomain.BaseDirectory, "KeyAsio.Plugins.*.dll",
-                SearchOption.TopDirectoryOnly);
-
-            // // Load external plugins
-            // var pluginDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Plugins");
-            // pluginManager.LoadPlugins(pluginDir, "*.dll", SearchOption.AllDirectories);
-
-            pluginManager.InitializePlugins();
-            pluginManager.StartupPlugins();
-
-            var syncController = services.GetRequiredService<SyncController>();
-            syncController.Start();
 
             var presetManager = services.GetRequiredService<PresetManager>();
             presetManager.Initialize();

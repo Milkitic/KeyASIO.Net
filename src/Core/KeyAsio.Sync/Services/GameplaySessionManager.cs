@@ -6,7 +6,6 @@ using KeyAsio.Common;
 using KeyAsio.Core.Audio;
 using KeyAsio.Core.OsuAudio.Hitsounds;
 using KeyAsio.Core.OsuAudio.Hitsounds.Playback;
-using KeyAsio.Sync.Events;
 using Microsoft.Extensions.Logging;
 
 namespace KeyAsio.Sync.Services;
@@ -20,14 +19,13 @@ public class GameplaySessionManager
     private readonly BeatmapHitsoundLoader _beatmapHitsoundLoader;
     private readonly SfxPlaybackService _sfxPlaybackService;
 
-    public event SignalEventHandler? SessionStopped;
-
     private readonly Dictionary<GameMode, IHitsoundSequencer> _audioProviderDictionary = new();
     private OsuFile? _osuFile;
     private IHitsoundSequencer? _cachedHitsoundSequencer;
     private string? _lastCachedFolder;
     private GCLatencyMode _oldLatencyMode;
     private bool _isLowLatencyModeActive;
+    private int _sessionId;
 
     public GameplaySessionManager(ILogger<GameplaySessionManager> logger,
         GameplayAudioService gameplayAudioService,
@@ -54,8 +52,6 @@ public class GameplaySessionManager
         }
     }
 
-    public string? AudioFilename { get; internal set; }
-    public string? BeatmapFolder { get; private set; }
     public IReadOnlyList<PlaybackEvent> PlaybackList => _beatmapHitsoundLoader.PlaybackList;
     public List<SampleEvent> KeyList => _beatmapHitsoundLoader.KeyList;
 
@@ -95,8 +91,10 @@ public class GameplaySessionManager
 
     public async Task StartAsync(string? beatmapFilenameFull, string? beatmapFilename)
     {
+        var sessionId = Interlocked.Increment(ref _sessionId);
         try
         {
+            _syncSessionContext.IsStarted = false;
             _logger.LogInformation("Start playing.");
             OsuFile = null;
 
@@ -114,19 +112,19 @@ public class GameplaySessionManager
 
             var osuFile = await _beatmapHitsoundLoader.InitializeNodeListsAsync(folder, beatmapFilename,
                 CurrentHitsoundSequencer, _syncSessionContext.PlayMods, resourceCatalog);
+            // The player can leave or retry while the beatmap is loading.
+            if (sessionId != _sessionId || osuFile == null) return;
             OsuFile = osuFile;
-            AudioFilename = osuFile?.General?.AudioFilename;
-            BeatmapFolder = folder;
 
             var cacheContextKey = resourceCatalog != null
                 ? $"{resourceCatalog.CacheKey}|{beatmapFilename}"
                 : folder;
 
-            PerformCache(folder, AudioFilename, resourceCatalog, cacheContextKey);
-            //ResetNodes(_syncSessionContext.PlayTime);
+            PerformCache(folder, osuFile.General?.AudioFilename, resourceCatalog, cacheContextKey);
 
             _syncSessionContext.IsStarted = true;
 
+            if (_isLowLatencyModeActive) return;
             _oldLatencyMode = GCSettings.LatencyMode;
             if (!RuntimeInfo.IsSatori)
             {
@@ -143,6 +141,7 @@ public class GameplaySessionManager
         }
         catch (Exception ex)
         {
+            if (sessionId != _sessionId) return;
             _syncSessionContext.IsStarted = false;
             _logger.LogError(ex, "Error while starting a beatmap. Filename: {BeatmapFilename}. FilenameReal: {OsuFile}",
                 beatmapFilename, OsuFile);
@@ -173,18 +172,13 @@ public class GameplaySessionManager
 
         _lastCachedFolder = cacheContextKey;
 
-        if (_audioEngine.CurrentDevice == null)
-        {
-            _logger.LogWarning($"AudioEngine is null, stop adding cache.");
-            return;
-        }
-
         _gameplayAudioService.SetContext(newFolder, audioFilename, resourceCatalog);
         _gameplayAudioService.PrecacheMusicAndSkinInBackground();
     }
 
     public void Stop()
     {
+        Interlocked.Increment(ref _sessionId);
         if (_isLowLatencyModeActive)
         {
             GCSettings.LatencyMode = _oldLatencyMode;
@@ -198,14 +192,7 @@ public class GameplaySessionManager
         _sfxPlaybackService.ClearAllLoops(mixer);
         mixer?.RemoveAllMixerInputs();
 
-        SessionStopped?.Invoke();
-
         _syncSessionContext.BaseMemoryTime = 0;
         _syncSessionContext.Combo = 0;
-    }
-
-    private void ResetNodes(int playTime)
-    {
-        _beatmapHitsoundLoader.ResetNodes(CurrentHitsoundSequencer, playTime);
     }
 }

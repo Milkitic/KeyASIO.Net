@@ -3,7 +3,6 @@ using Avalonia.Threading;
 using KeyAsio.Core.Audio;
 using KeyAsio.Configuration;
 using KeyAsio.Services;
-using KeyAsio.Plugins.Contracts;
 using KeyAsio.ViewModels;
 using Moq;
 using SukiUI.Toasts;
@@ -15,7 +14,6 @@ public class WizardAudioConfigViewModelTests
     private readonly Mock<IAudioDeviceManager> _mockDeviceManager;
     private readonly Mock<IAudioDeviceOperationCoordinator> _mockDeviceOperations;
     private readonly Mock<ISukiToastManager> _mockToastManager;
-    private readonly Mock<IPluginManager> _mockPluginManager;
     private readonly Mock<IWizardTestSoundService> _mockTestSoundService;
     private readonly AppSettings _appSettings;
 
@@ -24,13 +22,8 @@ public class WizardAudioConfigViewModelTests
         _mockDeviceManager = new Mock<IAudioDeviceManager>();
         _mockDeviceOperations = new Mock<IAudioDeviceOperationCoordinator>();
         _mockToastManager = new Mock<ISukiToastManager>();
-        _mockPluginManager = new Mock<IPluginManager>();
         _mockTestSoundService = new Mock<IWizardTestSoundService>();
         _appSettings = new AppSettings();
-
-        var proMixPlugin = new Mock<IPlugin>();
-        proMixPlugin.SetupGet(plugin => plugin.Id).Returns("KeyAsio.Plugins.ProMix");
-        _mockPluginManager.Setup(manager => manager.GetAllPlugins()).Returns([proMixPlugin.Object]);
 
         // Default setup for device manager
         _mockDeviceManager.Setup(m => m.GetCachedAvailableDevicesAsync())
@@ -51,7 +44,6 @@ public class WizardAudioConfigViewModelTests
             _mockDeviceOperations.Object,
             _mockToastManager.Object,
             _appSettings,
-            _mockPluginManager.Object,
             _mockTestSoundService.Object);
     }
 
@@ -63,18 +55,7 @@ public class WizardAudioConfigViewModelTests
         Assert.Equal(AudioSubStep.Selection, vm.CurrentAudioSubStep);
         Assert.Equal(WavePlayerType.ASIO, vm.SelectedDriverType);
         Assert.Empty(vm.AvailableAudioDevices);
-        Assert.True(vm.IsProMixAvailable);
-    }
-
-    [AvaloniaFact]
-    public void ProMixOption_IsDisabled_WhenPluginIsNotLoaded()
-    {
-        _mockPluginManager.Setup(manager => manager.GetAllPlugins()).Returns([]);
-
-        var vm = CreateViewModel();
-
-        Assert.False(vm.IsProMixAvailable);
-        Assert.False(vm.SelectModeCommand.CanExecute(WizardMode.Software));
+        Assert.True(vm.SelectModeCommand.CanExecute(WizardMode.Software));
         Assert.True(vm.SelectModeCommand.CanExecute(WizardMode.Hardware));
     }
 
@@ -179,7 +160,7 @@ public class WizardAudioConfigViewModelTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(_appSettings.Sync.EnableMixSync);
 
-        // Select Software (ProMix) -> should become true
+        // Select Software -> should become true
         vm.SelectModeCommand.Execute(WizardMode.Software);
         Dispatcher.UIThread.RunJobs();
         Assert.True(_appSettings.Sync.EnableMixSync);
@@ -343,7 +324,7 @@ public class WizardAudioConfigViewModelTests
     }
 
     [AvaloniaFact]
-    public async Task HardwareFlow_WhenOnlyDeviceCannotRunConcurrently_RequiresProMix()
+    public async Task HardwareFlow_WhenOnlyDeviceCannotRunConcurrently_RequiresSoftwareMix()
     {
         var asioDevice = new DeviceDescription { WavePlayerType = WavePlayerType.ASIO, FriendlyName = "ASIO4ALL" };
         var onlyWasapiDevice = new DeviceDescription
@@ -362,8 +343,8 @@ public class WizardAudioConfigViewModelTests
 
         await vm.ReportSameDeviceSilentCommand.ExecuteAsync(null);
 
-        Assert.Equal(AudioSubStep.ProMixRequired, vm.CurrentAudioSubStep);
-        Assert.Contains("一个播放设备", vm.ProMixRequiredMessage);
+        Assert.Equal(AudioSubStep.SoftwareMixRequired, vm.CurrentAudioSubStep);
+        Assert.Contains("一个播放设备", vm.SoftwareMixRequiredMessage);
         Assert.False(vm.IsConcurrencyTestSoundPlaying);
         _mockDeviceOperations.Verify(operation => operation.DeactivateAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -407,7 +388,7 @@ public class WizardAudioConfigViewModelTests
     }
 
     [AvaloniaFact]
-    public async Task Integration_ProMixSoftwareFlow_Full()
+    public async Task Integration_SoftwareMixFlow_Full()
     {
         // Arrange
         var cableDevice = new DeviceDescription

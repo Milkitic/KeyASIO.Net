@@ -256,8 +256,8 @@
   <data name="BalanceMode_ConstantPower" xml:space="preserve">
     <value>等電力パン</value>
   </data>
-  <data name="BalanceMode_ProMixFocus" xml:space="preserve">
-    <value>ProMix Focus</value>
+  <data name="BalanceMode_CenterFocus" xml:space="preserve">
+    <value>KeyASIO Focus</value>
   </data>
   <data name="BalanceMode_Off" xml:space="preserve">
     <value>オフ</value>
@@ -385,9 +385,6 @@
   </data>
   <data name="Page_SyncMode" xml:space="preserve">
     <value>同期モード</value>
-  </data>
-  <data name="Plugin_Corrupted" xml:space="preserve">
-    <value>Plugin Missing</value>
   </data>
   <data name="Preset_AppliedContent" xml:space="preserve">
     <value>次のプリセットに切り替えました: {0}</value>
@@ -522,7 +519,7 @@
     <value>バランスモード</value>
   </data>
   <data name="Sync_BalanceModeDescription" xml:space="preserve">
-    <value>ステレオ・パンニング方式を選択します。等電力とリニア・ステレオ・パンは標準方式です。ProMix Focus はセンターを保つ KeyASIO 独自の音場エフェクトです。</value>
+    <value>ステレオ・パンニング方式を選択します。等電力とリニア・ステレオ・パンは標準方式です。KeyASIO Focus はセンターを保つ KeyASIO 独自の音場エフェクトです。</value>
   </data>
   <data name="Sync_DisableComboBreak" xml:space="preserve">
     <value>コンボブレイク音を無効化</value>
@@ -636,7 +633,7 @@
     <value>専用のサウンドカードまたはミキサーがあります。osu! と KeyASIO を別々の出力にルーティングできます。</value>
   </data>
   <data name="Wizard_Mode_Software" xml:space="preserve">
-    <value>ソフトウェアミックス（ProMix）</value>
+    <value>ソフトウェアミックス</value>
   </data>
   <data name="Wizard_Mode_Software_Desc" xml:space="preserve">
     <value>一般的なヘッドホン/スピーカーを使用しています。ミキシングは KeyASIO に任せます。</value>
@@ -706,5 +703,35 @@
   </data>
   <data name="Wizard_SubTitle" xml:space="preserve">
     <value>いくつかの手順で KeyASIO を設定できます。</value>
+  </data>
+  <data name="Update_Downloading" xml:space="preserve">
+    <value>ダウンロード中…</value>
+  </data>
+  <data name="Update_Extracting" xml:space="preserve">
+    <value>展開中…</value>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>更新に失敗しました。{0}</value>
+  </data>
+  <data name="Update_Initializing" xml:space="preserve">
+    <value>準備中…</value>
+  </data>
+  <data name="Update_ManualUpdate" xml:space="preserve">
+    <value>手動で更新</value>
+  </data>
+  <data name="Update_NoSuitableDownload" xml:space="preserve">
+    <value>対応するダウンロードがありません。</value>
+  </data>
+  <data name="Update_Restarting" xml:space="preserve">
+    <value>再起動中…</value>
+  </data>
+  <data name="Update_SkipVersion" xml:space="preserve">
+    <value>このバージョンをスキップ</value>
+  </data>
+  <data name="Update_UpdateDetails" xml:space="preserve">
+    <value>更新の詳細</value>
+  </data>
+  <data name="Update_UpdatingTitle" xml:space="preserve">
+    <value>更新中…</value>
   </data>
 </root>

@@ -484,11 +484,11 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 ProMix Focus 的本地化字符串。
+        ///   查找类似 KeyASIO Focus 的本地化字符串。
         /// </summary>
-        internal static string BalanceMode_ProMixFocus {
+        internal static string BalanceMode_CenterFocus {
             get {
-                return ResourceManager.GetString("BalanceMode_ProMixFocus", resourceCulture);
+                return ResourceManager.GetString("BalanceMode_CenterFocus", resourceCulture);
             }
         }
         
@@ -877,15 +877,6 @@ namespace KeyAsio.Lang {
         internal static string Page_SyncMode {
             get {
                 return ResourceManager.GetString("Page_SyncMode", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Plugin Missing 的本地化字符串。
-        /// </summary>
-        internal static string Plugin_Corrupted {
-            get {
-                return ResourceManager.GetString("Plugin_Corrupted", resourceCulture);
             }
         }
         
@@ -1295,7 +1286,7 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 Choose a stereo panning law. Equal-Power and Linear Stereo Pan are standard algorithms; ProMix Focus is KeyASIO&apos;s center-preserving sound-field effect. 的本地化字符串。
+        ///   查找类似 Choose a stereo panning law. Equal-Power and Linear Stereo Pan are standard algorithms; KeyASIO Focus is KeyASIO&apos;s center-preserving sound-field effect. 的本地化字符串。
         /// </summary>
         internal static string Sync_BalanceModeDescription {
             get {
@@ -1664,7 +1655,7 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 Software Mix (ProMix) 的本地化字符串。
+        ///   查找类似 Software Mix 的本地化字符串。
         /// </summary>
         internal static string Wizard_Mode_Software {
             get {
@@ -1872,5 +1863,15 @@ namespace KeyAsio.Lang {
                 return ResourceManager.GetString("Wizard_Welcome_Title", resourceCulture);
             }
         }
+        internal static string Update_Downloading => ResourceManager.GetString("Update_Downloading", resourceCulture);
+        internal static string Update_Extracting => ResourceManager.GetString("Update_Extracting", resourceCulture);
+        internal static string Update_Failed => ResourceManager.GetString("Update_Failed", resourceCulture);
+        internal static string Update_Initializing => ResourceManager.GetString("Update_Initializing", resourceCulture);
+        internal static string Update_ManualUpdate => ResourceManager.GetString("Update_ManualUpdate", resourceCulture);
+        internal static string Update_NoSuitableDownload => ResourceManager.GetString("Update_NoSuitableDownload", resourceCulture);
+        internal static string Update_Restarting => ResourceManager.GetString("Update_Restarting", resourceCulture);
+        internal static string Update_SkipVersion => ResourceManager.GetString("Update_SkipVersion", resourceCulture);
+        internal static string Update_UpdateDetails => ResourceManager.GetString("Update_UpdateDetails", resourceCulture);
+        internal static string Update_UpdatingTitle => ResourceManager.GetString("Update_UpdatingTitle", resourceCulture);
     }
 }

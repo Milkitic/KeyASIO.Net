@@ -1,7 +1,6 @@
 using KeyAsio.Configuration.Models;
 using KeyAsio.Core.OsuAudio.Hitsounds;
-using KeyAsio.Plugins.Contracts;
-using KeyAsio.Plugins.Contracts.Sync;
+using KeyAsio.Sync.Models;
 
 namespace KeyAsio.Sync.Sources;
 

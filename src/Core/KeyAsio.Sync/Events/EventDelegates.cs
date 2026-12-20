@@ -1,17 +1,6 @@
 namespace KeyAsio.Sync.Events;
 
 /// <summary>
-/// Represents a method that handles a signal event (no data).
-/// </summary>
-public delegate void SignalEventHandler();
-
-/// <summary>
-/// Represents an asynchronous method that handles a signal event (no data).
-/// </summary>
-/// <returns>A task that represents the asynchronous operation.</returns>
-public delegate Task SignalAsyncEventHandler();
-
-/// <summary>
 /// Represents a method that handles a value change event.
 /// </summary>
 /// <typeparam name="T">The type of the value.</typeparam>
