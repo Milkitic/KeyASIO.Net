@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using KeyAsio.Core.Audio.Utils;
+using NAudio.Utils;
 using NAudio.Wave;
 
 namespace KeyAsio.Core.Audio.SampleProviders;
@@ -87,6 +88,16 @@ public sealed class QueueMixingSampleProvider : IMixingSampleProvider, IDisposab
     public void RemoveAllMixerInputs()
     {
         _clearRequested = true;
+    }
+
+    /// <summary>
+    /// Allocates the scratch buffer before the device callback starts. This keeps the first
+    /// low-latency render callback from growing the buffer on the real-time thread.
+    /// </summary>
+    internal void PrepareForPlayback(int sampleCount)
+    {
+        if (_isDisposed || sampleCount <= _mixerBuffer.Length) return;
+        _mixerBuffer = BufferHelpers.Ensure(_mixerBuffer, sampleCount);
     }
 
     public int Read(Span<float> buffer)

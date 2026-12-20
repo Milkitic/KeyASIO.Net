@@ -52,6 +52,17 @@ public sealed class AudioBufferPolicyTests
         Assert.Equal(automatic || target == 0, AudioBufferPolicy.RequestMinimumPeriod(device));
     }
 
+    [Theory]
+    [InlineData(2, 48000, 960)]
+    [InlineData(10, 44100, 882)]
+    [InlineData(200, 44100, 8909)]
+    public void RealtimePreallocationAddsHeadroomBeforeTheCallback(int latencyMs, int sampleRate,
+        int expectedFrames)
+    {
+        Assert.Equal(expectedFrames,
+            AudioBufferPolicy.RealtimePreallocationFrames(TimeSpan.FromMilliseconds(latencyMs), sampleRate));
+    }
+
     [Fact]
     public void DeviceComparisonDistinguishesOptionsAndIgnoresRuntimeFeedback()
     {
