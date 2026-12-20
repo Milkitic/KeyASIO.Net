@@ -136,6 +136,7 @@ In Exclusive mode osu! can lose control of the audio device and its internal clo
 - `Milki.Extensions.*`, `ManagedSoundTouch` and `OverlayAPI.LazerProtocol` are also built from submodules.
 - The regular win-x64 publish uses Satori CoreCLR and runs `Signer.ps1` when a private key is present.
   See the [Native AOT experiment](docs/native-aot.md) for x64 and AVX2 builds, smoke tests and release limitations.
+  Native AOT uses a separate publish path. 低延迟设置与实测记录见 [`docs/audio-latency.md`](docs/audio-latency.md)。
 - SIMD benchmarks live in `benchmarks/SimdBenchmarks/` (BenchmarkDotNet).
   Run `dotnet run -c Release --project benchmarks/SimdBenchmarks -- --filter "*AsioStereoBenchmark*"`
   to compare NAudio and the selected converter at 128 stereo frames per call. The test

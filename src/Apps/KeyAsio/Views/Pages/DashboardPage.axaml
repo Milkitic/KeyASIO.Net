@@ -313,8 +313,35 @@
                   <controls:StatBadge
                     Margin="0,0,10,0"
                     IsVisible="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.WavePlayerType, Converter={StaticResource EnumEqualityConverter}, ConverterParameter={x:Static audio:WavePlayerType.WASAPI}}"
-                    Label="{I18N {x:Static lang:SRKeys.Audio_Latency}}"
-                    Value="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.Latency, StringFormat='{}{0} ms'}" />
+                    Label="{I18N {x:Static lang:SRKeys.Audio_EstimatedLatency}}"
+                    Value="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.WasapiLatencyMs, StringFormat='{}{0} ms'}" />
+                  <controls:StatBadge
+                    Margin="0,0,10,0"
+                    IsVisible="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.WasapiLowLatencyActive, FallbackValue=False}"
+                    Label="IAudioClient3"
+                    Value="{I18N {x:Static lang:SRKeys.Common_On}}" />
+                  <TextBlock
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.WasapiLowLatencyUnavailableReason, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+                    Text="{I18N {x:Static lang:SRKeys.Audio_WasapiFallback}}"
+                    ToolTip.Tip="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.WasapiLowLatencyUnavailableReason}" />
+
+                  <controls:StatBadge
+                    Margin="0,0,10,0"
+                    IsVisible="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.WasapiRawMode, FallbackValue=False}"
+                    Label="WASAPI RAW">
+                    <controls:StatBadge.Value>
+                      <Panel>
+                        <TextBlock
+                          IsVisible="{Binding !AudioSettings.PlaybackEngine.CurrentDeviceDescription.WasapiRawModeUnavailable}"
+                          Text="{I18N {x:Static lang:SRKeys.Common_On}}" />
+                        <TextBlock
+                          IsVisible="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.WasapiRawModeUnavailable}"
+                          Text="{I18N {x:Static lang:SRKeys.Common_Off}}" />
+                      </Panel>
+                    </controls:StatBadge.Value>
+                  </controls:StatBadge>
 
                   <!--  Latency (DirectSound)  -->
                   <controls:StatBadge
@@ -327,15 +354,21 @@
                   <controls:StatBadge
                     Margin="0,0,10,0"
                     IsVisible="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.WavePlayerType, Converter={StaticResource EnumEqualityConverter}, ConverterParameter={x:Static audio:WavePlayerType.ASIO}}"
-                    Label="{I18N {x:Static lang:SRKeys.Audio_Buffer}}"
-                    Value="{Binding AudioSettings.FramesPerBuffer}" />
+                    Label="{I18N {x:Static lang:SRKeys.Audio_Buffer}}">
+                    <controls:StatBadge.Value>
+                      <MultiBinding StringFormat="{}{0}→{1} samples">
+                        <Binding Path="AudioSettings.PlaybackEngine.CurrentDeviceDescription.AsioFramesPerBuffer" />
+                        <Binding Path="AudioSettings.PlaybackEngine.CurrentDeviceDescription.AsioActualSamples" />
+                      </MultiBinding>
+                    </controls:StatBadge.Value>
+                  </controls:StatBadge>
 
                   <!--  ASIO Latency  -->
                   <controls:StatBadge
                     Margin="0,0,10,0"
                     IsVisible="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.WavePlayerType, Converter={StaticResource EnumEqualityConverter}, ConverterParameter={x:Static audio:WavePlayerType.ASIO}}"
                     Label="{I18N {x:Static lang:SRKeys.Audio_Latency}}"
-                    Value="{Binding AudioSettings.AsioLatencyMs, StringFormat='{}{0:F2} ms'}" />
+                    Value="{Binding AudioSettings.PlaybackEngine.CurrentDeviceDescription.AsioLatencyMs, StringFormat='{}{0:F2} ms'}" />
 
                   <!--  Exclusive Mode  -->
                   <controls:StatBadge

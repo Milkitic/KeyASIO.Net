@@ -18,11 +18,32 @@ public record DeviceDescription
     [Description("Available for WASAPI (excluded >= 3ms, non-excluded >= 0ms), DirectSound (around >= 20ms), SDL/SDL3 (converted to buffer frames by upper layer)")]
     public int Latency { get; init; }
 
-    [Description("Available for ASIO, zero for preffered buffer size from driver.")]
+    [Description("Request the shortest device buffer. Shared WASAPI may use the Windows mix rate.")]
+    public bool UseMinimumLatency { get; init; }
+
+    [Description("Bypass optional Windows audio enhancements for WASAPI playback.")]
+    public bool WasapiRawMode { get; init; }
+
+    [Description("Available for ASIO, zero for preferred buffer size from driver.")]
     public ushort ForceASIOBufferSize { get; init; }
 
     [Description("Available for WASAPI")]
     public bool IsExclusive { get; init; }
+
+    [IgnoreDataMember]
+    public int WasapiLatencyMs { get; init; }
+
+    [IgnoreDataMember]
+    public bool WasapiRawModeUnavailable { get; init; }
+
+    [IgnoreDataMember]
+    public bool WasapiLowLatencyActive { get; init; }
+
+    [IgnoreDataMember]
+    public string? WasapiLowLatencyUnavailableReason { get; init; }
+
+    [IgnoreDataMember]
+    public int AsioFramesPerBuffer { get; init; }
 
     [IgnoreDataMember]
     public double AsioLatencyMs { get; init; }

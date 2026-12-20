@@ -7,7 +7,7 @@ namespace KeyAsio.Core.Audio;
 [SupportedOSPlatform("windows")]
 public sealed class AsioWavePlayer : IWavePlayer
 {
-    private readonly int? _bufferSize;
+    private readonly DeviceDescription _settings;
     private bool _paused;
 
     internal AsioWavePlayer(DeviceDescription description)
@@ -15,7 +15,7 @@ public sealed class AsioWavePlayer : IWavePlayer
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
             throw new InvalidOperationException("An STA thread is required to open the ASIO driver.");
 
-        _bufferSize = description.ForceASIOBufferSize == 0 ? null : description.ForceASIOBufferSize;
+        _settings = description;
         Device = AsioDevice.Open(description.DeviceId ?? throw new ArgumentException("Missing ASIO driver name."));
     }
 
@@ -26,7 +26,13 @@ public sealed class AsioWavePlayer : IWavePlayer
 
     public void Init(IWaveProvider waveProvider)
     {
-        Device.InitPlayback(new AsioPlaybackOptions { Source = waveProvider, BufferSize = _bufferSize });
+        var caps = Device.Capabilities;
+        Device.InitPlayback(new AsioPlaybackOptions
+        {
+            Source = waveProvider,
+            BufferSize = AudioBufferPolicy.AsioFrames(_settings, caps.BufferMinSize, caps.BufferMaxSize,
+                caps.BufferGranularity)
+        });
         OutputWaveFormat = waveProvider.WaveFormat;
     }
 
@@ -35,6 +41,7 @@ public sealed class AsioWavePlayer : IWavePlayer
         int samples = Device.OutputLatencySamples;
         return description with
         {
+            AsioFramesPerBuffer = Device.FramesPerBuffer,
             AsioActualSamples = samples,
             AsioLatencyMs = samples * 1000d / OutputWaveFormat.SampleRate
         };

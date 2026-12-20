@@ -193,7 +193,7 @@
     <value>低延迟系统已就绪。若设备启动失败或出现爆音，请尝试调高“目标延迟”。</value>
   </data>
   <data name="Audio_InfoBar_Message_WasapiNonExclusive" xml:space="preserve">
-    <value>未启用独占模式，可能会导致较高的延迟。</value>
+    <value>共享模式下可启用最小缓冲区，或将目标设为 0 ms 并手动匹配 Windows 混音采样率。</value>
   </data>
   <data name="Audio_InfoBar_Title_Attention" xml:space="preserve">
     <value>注意</value>
@@ -206,6 +206,24 @@
   </data>
   <data name="Audio_InfoBar_Title_Suggestion" xml:space="preserve">
     <value>建议</value>
+  </data>
+  <data name="Audio_MinimumLatency" xml:space="preserve">
+    <value>使用最小缓冲区</value>
+  </data>
+  <data name="Audio_MinimumLatencyDescription" xml:space="preserve">
+    <value>请求设备支持的最小缓冲区。WASAPI 共享模式会在支持时匹配 Windows 混音采样率。如果有爆音，请关闭此项并增大缓冲区。</value>
+  </data>
+  <data name="Audio_WasapiRaw" xml:space="preserve">
+    <value>WASAPI 原始模式</value>
+  </data>
+  <data name="Audio_WasapiRawDescription" xml:space="preserve">
+    <value>跳过可选的 Windows 音效处理，在支持的设备上可能减少处理延迟。</value>
+  </data>
+  <data name="Audio_EstimatedLatency" xml:space="preserve">
+    <value>估计延迟</value>
+  </data>
+  <data name="Audio_WasapiFallback" xml:space="preserve">
+    <value>已回退至普通共享模式</value>
   </data>
   <data name="Audio_Latency" xml:space="preserve">
     <value>延迟</value>
