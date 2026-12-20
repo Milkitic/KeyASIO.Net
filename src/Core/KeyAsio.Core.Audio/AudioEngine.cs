@@ -4,6 +4,8 @@ using KeyAsio.Core.Audio.SampleProviders;
 using KeyAsio.Core.Audio.SampleProviders.Limiters;
 using Microsoft.Extensions.Logging;
 using Milki.Extensions.Threading;
+using NAudio.CoreAudioApi;
+using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Wave;
 
 namespace KeyAsio.Core.Audio;
@@ -116,7 +118,21 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         }
 
         var creationDeviceDescription = PrepareDeviceDescriptionForCreation(deviceDescription, waveFormat);
-        var newWaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(waveFormat.SampleRate, waveFormat.Channels);
+        var (outputDevice, actualDescription) = OpenAndPlay(creationDeviceDescription, waveFormat);
+        CurrentDevice = outputDevice;
+        CurrentDeviceDescription = RestoreDeviceDescriptionForState(deviceDescription, actualDescription);
+
+        if (OperatingSystem.IsWindows() && outputDevice is AsioWavePlayer asio)
+        {
+            asio.Device.DriverResetRequest += OnAsioDriverResetRequest;
+            asio.Device.LatenciesChanged += OnAsioLatenciesChanged;
+        }
+
+        DeviceStarted?.Invoke(CurrentDeviceDescription);
+    }
+
+    private void ConfigureMixer(WaveFormat waveFormat, WaveFormat newWaveFormat)
+    {
         bool waveFormatChanged = EngineWaveFormat == null! ||
                                  EngineWaveFormat.SampleRate != newWaveFormat.SampleRate ||
                                  EngineWaveFormat.Channels != newWaveFormat.Channels;
@@ -161,36 +177,81 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         }
 
         RootSampleProvider = _limiterProvider;
-
-        var (outputDevice, actualDescription) = OpenAndPlay(creationDeviceDescription);
-        CurrentDevice = outputDevice;
-        CurrentDeviceDescription = RestoreDeviceDescriptionForState(deviceDescription, actualDescription);
-
-        if (OperatingSystem.IsWindows() && outputDevice is AsioWavePlayer asio)
-        {
-            asio.Device.DriverResetRequest += OnAsioDriverResetRequest;
-        }
-
-        DeviceStarted?.Invoke(CurrentDeviceDescription);
     }
 
-    private (IWavePlayer, DeviceDescription) OpenAndPlay(DeviceDescription? description)
+    private WaveFormat GetEngineFormat(IWavePlayer player, DeviceDescription settings, WaveFormat requested)
+    {
+        var format = WaveFormat.CreateIeeeFloatWaveFormat(requested.SampleRate, requested.Channels);
+        if (!OperatingSystem.IsWindows() || player is not WasapiPlayer wasapi ||
+            !AudioBufferPolicy.RequestMinimumPeriod(settings) || settings.IsExclusive)
+            return format;
+
+        // IAudioClient3 accepts only the shared engine's rate. Render the entire graph at
+        // that rate when the driver can use it, keeping the user's saved rate for rollback.
+        try
+        {
+            int rate = wasapi.DeviceMixFormat.SampleRate;
+            if (rate == requested.SampleRate) return format;
+            var native = WaveFormat.CreateIeeeFloatWaveFormat(rate, requested.Channels);
+            if (wasapi.GetPlaybackCapability(native).LowLatencyActive)
+            {
+                _logger.LogInformation("Using the WASAPI shared mix rate of {Rate} Hz for low latency.", rate);
+                return native;
+            }
+        }
+        catch (System.Runtime.InteropServices.COMException ex)
+        {
+            _logger.LogWarning(ex, "Could not query the WASAPI mix format. Using the configured sample rate.");
+        }
+        return format;
+    }
+
+    private (IWavePlayer, DeviceDescription) InitializeOutput(DeviceDescription? description, WaveFormat waveFormat)
+    {
+        var (player, actual) = _audioDeviceManager.CreateDevice(description, SynchronizationContext.Current);
+        try
+        {
+            ConfigureMixer(waveFormat, GetEngineFormat(player, actual, waveFormat));
+            player.Init(RootSampleProvider);
+            player.Play();
+            if (OperatingSystem.IsWindows() && player is AsioWavePlayer asio)
+                actual = asio.GetDescription(actual);
+            else if (OperatingSystem.IsWindows() && player is WasapiPlayer wasapi)
+            {
+                actual = actual with
+                {
+                    WasapiRawModeUnavailable = false,
+                    WasapiLatencyMs = wasapi.LatencyMilliseconds,
+                    WasapiLowLatencyActive = wasapi.LowLatencyActive,
+                    WasapiLowLatencyUnavailableReason = wasapi.LowLatencyUnavailableReason
+                };
+                if (wasapi.LowLatencyUnavailableReason is { } reason)
+                    _logger.LogWarning("WASAPI fell back to standard shared mode. {Reason}", reason);
+            }
+            return (player, actual);
+        }
+        catch
+        {
+            player.Dispose();
+            throw;
+        }
+    }
+
+    private (IWavePlayer, DeviceDescription) OpenAndPlay(DeviceDescription? description, WaveFormat waveFormat)
     {
         (IWavePlayer, DeviceDescription) Start()
         {
-            var (player, actual) = _audioDeviceManager.CreateDevice(description);
             try
             {
-                player.Init(RootSampleProvider);
-                player.Play();
-                if (OperatingSystem.IsWindows() && player is AsioWavePlayer asio)
-                    actual = asio.GetDescription(actual);
-                return (player, actual);
+                return InitializeOutput(description, waveFormat);
             }
-            catch
+            catch (CoreAudioException ex) when (description is { WavePlayerType: WavePlayerType.WASAPI, WasapiRawMode: true } &&
+                                                ex.ErrorCode == AudioClientErrorCode.RawModeUnsupported)
             {
-                player.Dispose();
-                throw;
+                // SetClientProperties rejected RAW. Retry on a fresh client, keeping the requested settings.
+                _logger.LogWarning("The WASAPI endpoint rejected raw mode. Retrying with system processing.");
+                var (player, actual) = InitializeOutput(description with { WasapiRawMode = false }, waveFormat);
+                return (player, actual with { WasapiRawMode = true, WasapiRawModeUnavailable = true });
             }
         }
 
@@ -268,12 +329,17 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         if (OperatingSystem.IsWindows() && device is AsioWavePlayer asio)
         {
             asio.Device.DriverResetRequest -= OnAsioDriverResetRequest;
+            asio.Device.LatenciesChanged -= OnAsioLatenciesChanged;
         }
 
         device.Dispose();
     }
 
-    private void OnAsioDriverResetRequest(object? sender, EventArgs e)
+    private void OnAsioDriverResetRequest(object? sender, EventArgs e) => UpdateAsioDevice(sender, reset: true);
+
+    private void OnAsioLatenciesChanged(object? sender, EventArgs e) => UpdateAsioDevice(sender, reset: false);
+
+    private void UpdateAsioDevice(object? sender, bool reset)
     {
         if (!OperatingSystem.IsWindows() || CurrentDevice is not AsioWavePlayer current ||
             !ReferenceEquals(current.Device, sender)) return;
@@ -282,7 +348,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         // Let that work run first and discard requests from devices that have since closed.
         if (!_deviceLock.TryEnter())
         {
-            SynchronizationContext.Current?.Post(_ => OnAsioDriverResetRequest(sender, e), null);
+            SynchronizationContext.Current?.Post(_ => UpdateAsioDevice(sender, reset), null);
             return;
         }
 
@@ -293,11 +359,19 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
 
             try
             {
-                asio.Device.Stop();
-                asio.Device.Reinitialize();
-                asio.Device.Start();
+                if (reset)
+                {
+                    asio.Device.Stop();
+                    asio.Device.Reinitialize();
+                    asio.Device.Start();
+                    _logger.LogInformation("ASIO driver reset completed successfully.");
+                }
+
                 CurrentDeviceDescription = asio.GetDescription(description);
-                _logger.LogInformation("ASIO driver reset completed successfully.");
+            }
+            catch (Exception ex) when (!reset)
+            {
+                _logger.LogWarning(ex, "Could not refresh ASIO output latency.");
             }
             catch (Exception ex)
             {

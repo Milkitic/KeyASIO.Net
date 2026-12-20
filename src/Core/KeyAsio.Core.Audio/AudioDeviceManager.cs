@@ -96,28 +96,51 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
 
     private WasapiPlayer CreateWasapi(DeviceDescription description)
     {
-        var builder = new WasapiPlayerBuilder()
-            .WithLatency(description.Latency)
-            .WithMmcssThreadPriority();
-        if (description.IsExclusive)
-            builder.WithExclusiveMode();
-        else if (description.Latency == 0)
-            builder.WithLowLatency();
-
-        if (description.DeviceId is null) return builder.Build();
-
         MMDevice? endpoint = null;
         try
         {
-            endpoint = _mmDeviceEnumerator.GetDevice(description.DeviceId);
-            return builder.WithDevice(endpoint).Build();
+            endpoint = description.DeviceId is null
+                ? _mmDeviceEnumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Console)
+                : _mmDeviceEnumerator.GetDevice(description.DeviceId);
+            var builder = new WasapiPlayerBuilder().WithDevice(endpoint).WithEventSync().WithMmcssThreadPriority()
+                .WithCategory(AudioStreamCategory.GameMedia);
+            if (description.WasapiRawMode) builder.WithRawMode();
+
+            long minimumPeriod = 0;
+            if (description.IsExclusive)
+            {
+                builder.WithExclusiveMode();
+                if (AudioBufferPolicy.RequestMinimumPeriod(description))
+                    minimumPeriod = GetMinimumDevicePeriod(endpoint);
+            }
+            else if (AudioBufferPolicy.RequestMinimumPeriod(description))
+            {
+                builder.WithLowLatency();
+            }
+
+            return builder.WithLatency(AudioBufferPolicy.WasapiMilliseconds(description, minimumPeriod)).Build();
         }
         catch (Exception ex)
         {
             endpoint?.Dispose();
+            if (description.DeviceId == null) throw;
             _logger.LogError(ex, "Error opening WASAPI device {DeviceId}. Falling back to default.",
                 description.DeviceId);
             return CreateWasapi(description with { DeviceId = null });
+        }
+    }
+
+    private long GetMinimumDevicePeriod(MMDevice endpoint)
+    {
+        try
+        {
+            using var client = endpoint.CreateAudioClient();
+            return client.MinimumDevicePeriod;
+        }
+        catch (System.Runtime.InteropServices.COMException ex)
+        {
+            _logger.LogWarning(ex, "Could not query the exclusive WASAPI period. Trying 3 ms.");
+            return 0;
         }
     }
 
