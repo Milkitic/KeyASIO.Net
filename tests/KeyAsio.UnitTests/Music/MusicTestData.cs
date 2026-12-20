@@ -8,14 +8,17 @@ internal static class MusicTestData
 {
     public const int SampleRate = 48000;
 
-    public static (string Beatmap, string Audio) CreateBeatmap(DirectoryInfo folder, string name, string? audioName = null)
+    public static (string Beatmap, string Audio) CreateBeatmap(DirectoryInfo folder, string name,
+        string? audioName = null, int previewTime = 0, int sampleRate = 44100)
     {
         var beatmap = Path.Combine(folder.FullName, name + ".osu");
         var audio = Path.Combine(folder.FullName, name + ".wav");
-        using (var writer = new WaveFileWriter(audio, new WaveFormat(44100, 16, 1)))
+        using (var writer = new WaveFileWriter(audio, new WaveFormat(sampleRate, 16, 1)))
         {
-            var samples = new short[44100];
-            Array.Fill(samples, (short)4096);
+            var samples = new short[sampleRate];
+            // Silence before the preview makes rewinding to the file start detectable.
+            int firstSample = previewTime is > 0 and < 1000 ? previewTime * sampleRate / 1000 : 0;
+            samples.AsSpan(firstSample).Fill(4096);
             writer.WriteSamples(samples, 0, samples.Length);
         }
 
@@ -24,7 +27,7 @@ internal static class MusicTestData
 
             [General]
             AudioFilename: {audioName ?? Path.GetFileName(audio)}
-            PreviewTime: 0
+            PreviewTime: {previewTime}
             Mode: 0
 
             [Metadata]

@@ -1,3 +1,4 @@
+using KeyAsio.Core.Audio.SampleProviders;
 using KeyAsio.Core.OsuAudio.Hitsounds;
 using KeyAsio.Sync.Music;
 using KeyAsio.Sync.Sources;
@@ -10,6 +11,26 @@ public sealed class SongPreviewPlayerTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("KeyAsioPreview_");
     private readonly RecordingMusicSink _mixer = new();
+
+    [Theory]
+    [InlineData(48000, 80)]
+    [InlineData(48000, 100)]
+    [InlineData(44100, 200)]
+    public async Task Preview_CrossingLoopBoundary_FillsBufferAndStaysInMixer(int sampleRate, int bufferMs)
+    {
+        // Only 80 ms remain in the one-second file at the preview point.
+        var files = MusicTestData.CreateBeatmap(_folder, "loop", previewTime: 920, sampleRate: sampleRate);
+        using var player = new SongPreviewPlayer(NullLogger<SongPreviewPlayer>.Instance, _mixer);
+        await player.SelectAsync(new BeatmapIdentifier(files.Beatmap), null);
+        using var mixer = new QueueMixingSampleProvider([Assert.Single(_mixer.Inputs)]);
+        var buffer = new float[mixer.WaveFormat.SampleRate * mixer.WaveFormat.Channels * bufferMs / 1000];
+
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal(buffer.Length, mixer.Read(buffer, 0, buffer.Length));
+            Assert.True(buffer[^1] > 0);
+        }
+    }
 
     [Fact]
     public async Task SwitchingPreview_PreventsQueuedOldInputFromReadingDisposedFile()

@@ -124,11 +124,10 @@ public sealed class SongPreviewPlayer(ILogger<SongPreviewPlayer> logger, IMusicP
     private sealed class PreviewTrack : ISampleProvider, IDisposable
     {
         private readonly AudioFileReader _file;
-        private readonly TimeSpan _start;
+        private readonly PreviewLoop _loop;
         private readonly LowPassSampleProvider _filter;
         private readonly ContinuousFadeInOutSampleProvider _fade;
         private readonly Lock _readLock = new();
-        private bool _stopping;
         private bool _disposed;
 
         public string Path { get; }
@@ -140,17 +139,19 @@ public sealed class SongPreviewPlayer(ILogger<SongPreviewPlayer> logger, IMusicP
             _file = new AudioFileReader(path);
             try
             {
-                ISampleProvider source = _file;
+                var start = previewTime < 0 || previewTime >= _file.TotalTime.TotalMilliseconds
+                    ? _file.TotalTime * 0.4
+                    : TimeSpan.FromMilliseconds(previewTime);
+                _file.CurrentTime = start;
+                _loop = new PreviewLoop(_file, start);
+                ISampleProvider source = _loop;
                 if (source.WaveFormat.Channels == 1) source = new MonoToStereoSampleProvider(source);
                 if (source.WaveFormat.SampleRate != outputFormat.SampleRate)
                     source = new WdlResamplingSampleProvider(source, outputFormat.SampleRate);
 
                 _filter = new LowPassSampleProvider(source, 16000);
                 _fade = new ContinuousFadeInOutSampleProvider(_filter, initiallySilent: true);
-                _start = previewTime < 0 || previewTime >= _file.TotalTime.TotalMilliseconds
-                    ? _file.TotalTime * 0.4
-                    : TimeSpan.FromMilliseconds(previewTime);
-                Restart();
+                _fade.BeginFadeIn(1000);
             }
             catch
             {
@@ -165,23 +166,15 @@ public sealed class SongPreviewPlayer(ILogger<SongPreviewPlayer> logger, IMusicP
             {
                 // Removals may still be queued on the audio thread after the reader closes.
                 if (_disposed) return 0;
-                if (!_stopping && _file.CurrentTime >= _file.TotalTime - TimeSpan.FromMilliseconds(50))
-                    Restart();
                 return _fade.Read(buffer, offset, count);
             }
-        }
-
-        private void Restart()
-        {
-            _file.CurrentTime = _start;
-            _fade.BeginFadeIn(1000);
         }
 
         public void BeginFadeOut(int milliseconds)
         {
             lock (_readLock)
             {
-                _stopping = true;
+                _loop.EnableLooping = false;
                 _fade.BeginFadeOut(milliseconds);
             }
         }
@@ -195,6 +188,27 @@ public sealed class SongPreviewPlayer(ILogger<SongPreviewPlayer> logger, IMusicP
                 _disposed = true;
                 _file.Dispose();
             }
+        }
+    }
+
+    // Loop before resampling so the resampler and mixer see one continuous stream.
+    private sealed class PreviewLoop(AudioFileReader file, TimeSpan start) : ISampleProvider
+    {
+        public WaveFormat WaveFormat => file.WaveFormat;
+        public bool EnableLooping { get; set; } = true;
+
+        public int Read(float[] buffer, int offset, int count)
+        {
+            int total = file.Read(buffer, offset, count);
+            while (EnableLooping && total < count)
+            {
+                file.CurrentTime = start;
+                int read = file.Read(buffer, offset + total, count - total);
+                if (read == 0) break;
+                total += read;
+            }
+
+            return total;
         }
     }
 }
