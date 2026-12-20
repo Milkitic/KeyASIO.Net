@@ -1,3 +1,4 @@
+using System.Numerics.Tensors;
 using NAudio.Wave;
 
 namespace KeyAsio.Core.Audio.SampleProviders.Limiters;
@@ -26,23 +27,9 @@ public sealed class HardClipper : LimiterBase
         set => _ceiling = Math.Clamp(value, 0.1f, 1.0f);
     }
 
-    protected override void Process(float[] buffer, int offset, int count)
+    protected override void Process(Span<float> buffer)
     {
         float ceiling = _ceiling;
-
-        for (int i = 0; i < count; i++)
-        {
-            int index = offset + i;
-            float sample = buffer[index];
-
-            if (sample > ceiling)
-            {
-                buffer[index] = ceiling;
-            }
-            else if (sample < -ceiling)
-            {
-                buffer[index] = -ceiling;
-            }
-        }
+        TensorPrimitives.Clamp(buffer, -ceiling, ceiling, buffer);
     }
 }

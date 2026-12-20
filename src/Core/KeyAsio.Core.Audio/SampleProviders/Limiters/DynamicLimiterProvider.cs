@@ -6,7 +6,6 @@ public class DynamicLimiterProvider : ISampleProvider
 {
     private readonly ISampleProvider _source;
     private ISampleProvider? _currentLimiter;
-    private readonly Lock _lock = new();
 
     public DynamicLimiterProvider(ISampleProvider source, LimiterType initialType)
     {
@@ -16,26 +15,15 @@ public class DynamicLimiterProvider : ISampleProvider
 
     public WaveFormat WaveFormat => _source.WaveFormat;
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        lock (_lock)
-        {
-            if (_currentLimiter != null)
-            {
-                return _currentLimiter.Read(buffer, offset, count);
-            }
-        }
-
-        return _source.Read(buffer, offset, count);
+        // Keep a single limiter for this block without holding a lock across the entire mix.
+        return (Volatile.Read(ref _currentLimiter) ?? _source).Read(buffer);
     }
 
     public void UpdateLimiter(LimiterType type)
     {
-        lock (_lock)
-        {
-            // Create new limiter
-            _currentLimiter = CreateLimiterProvider(_source, type);
-        }
+        Volatile.Write(ref _currentLimiter, CreateLimiterProvider(_source, type));
     }
 
     private static ISampleProvider? CreateLimiterProvider(ISampleProvider source, LimiterType limiterType)

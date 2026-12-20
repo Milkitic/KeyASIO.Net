@@ -1,6 +1,4 @@
-﻿using System.Numerics.Tensors;
-using KeyAsio.Core.Audio.Utils;
-using NAudio.Utils;
+﻿using KeyAsio.Core.Audio.Utils;
 using NAudio.Wave;
 
 namespace KeyAsio.Core.Audio.SampleProviders;
@@ -12,7 +10,7 @@ public sealed class EnhancedMixingSampleProvider : IMixingSampleProvider
 {
     private readonly Lock _sourcesLock = new();
     private readonly List<ISampleProvider> _sources;
-    private float[]? _sourceBuffer;
+    private float[] _sourceBuffer = [];
     private const int MaxInputs = 1024;
 
     /// <summary>
@@ -142,49 +140,24 @@ public sealed class EnhancedMixingSampleProvider : IMixingSampleProvider
     /// <summary>
     /// The output WaveFormat of this sample provider
     /// </summary>
-    public WaveFormat? WaveFormat { get; private set; }
+    public WaveFormat WaveFormat { get; private set; } = null!;
 
     /// <summary>
     /// Reads samples from this sample provider
     /// </summary>
     /// <param name="buffer">Sample buffer</param>
-    /// <param name="offset">Offset into sample buffer</param>
-    /// <param name="count">Number of samples required</param>
     /// <returns>Number of samples read</returns>
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
         var outputSamples = 0;
-        _sourceBuffer = BufferHelpers.Ensure(_sourceBuffer, count);
-        var sourceBufferSpan = _sourceBuffer.AsSpan(0, count);
-        var outputBufferSpan = buffer.AsSpan(offset, count);
-
         lock (_sourcesLock)
         {
             var index = _sources.Count - 1;
             while (index >= 0)
             {
                 var source = _sources[index];
-                var samplesRead = source.Read(_sourceBuffer, 0, count);
-
-                var samplesToAdd = Math.Min(samplesRead, outputSamples);
-                var samplesToCopy = samplesRead - samplesToAdd;
-
-                if (samplesToAdd > 0)
-                {
-                    TensorPrimitives.Add(
-                        outputBufferSpan.Slice(0, samplesToAdd),
-                        sourceBufferSpan.Slice(0, samplesToAdd),
-                        outputBufferSpan.Slice(0, samplesToAdd));
-                }
-
-                if (samplesToCopy > 0)
-                {
-                    sourceBufferSpan.Slice(samplesToAdd, samplesToCopy)
-                        .CopyTo(outputBufferSpan.Slice(samplesToAdd, samplesToCopy));
-                }
-
-                outputSamples = Math.Max(samplesRead, outputSamples);
-                if (samplesRead < count)
+                int samplesRead = MixerBuffer.Mix(source, buffer, ref _sourceBuffer, ref outputSamples);
+                if (samplesRead != QueueMixingSampleProvider.SignalKeepAlive && samplesRead < buffer.Length)
                 {
                     RemoveSourceAt(index);
                     AudioRecycling.QueueForRecycle(source);
@@ -195,10 +168,10 @@ public sealed class EnhancedMixingSampleProvider : IMixingSampleProvider
         }
 
         // optionally ensure we return a full buffer
-        if (ReadFully && outputSamples < count)
+        if (ReadFully && outputSamples < buffer.Length)
         {
-            Array.Clear(buffer, offset + outputSamples, count - outputSamples);
-            outputSamples = count;
+            buffer[outputSamples..].Clear();
+            outputSamples = buffer.Length;
         }
 
         return outputSamples;

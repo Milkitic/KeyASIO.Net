@@ -44,18 +44,18 @@ public sealed class BalanceSampleProvider : ISampleProvider
     }
 
     public WaveFormat WaveFormat => _sourceProvider.WaveFormat;
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        if (count == 0) return 0;
-        int samplesRead = _sourceProvider.Read(buffer, offset, count);
-        if (_channels != 2) return samplesRead;
+        if (buffer.IsEmpty) return 0;
+        int samplesRead = _sourceProvider.Read(buffer);
+        if (samplesRead < 2 || _channels != 2) return samplesRead;
         if (Balance == 0) return samplesRead;
 
-        if ((count & 3) == 0)
+        if ((samplesRead & 3) == 0)
         {
-            for (int n = 0; n < count; n += 4)
+            for (int n = 0; n < samplesRead; n += 4)
             {
-                var i0 = offset + n;
+                var i0 = n;
                 var i1 = i0 + 1;
                 var i2 = i0 + 2;
                 var i3 = i0 + 3;
@@ -73,9 +73,9 @@ public sealed class BalanceSampleProvider : ISampleProvider
         }
         else
         {
-            for (int n = 0; n < count; n += 2)
+            for (int n = 0; n + 1 < samplesRead; n += 2)
             {
-                var i0 = offset + n;
+                var i0 = n;
                 var i1 = i0 + 1;
 
                 var d0New = buffer[i0] * _leftVolume;

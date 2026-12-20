@@ -22,7 +22,7 @@ public sealed class VariableSpeedSampleProviderTests
             provider.CurrentOptions);
         var buffer = new float[960];
 
-        Assert.Equal(buffer.Length, provider.Read(buffer, 0, buffer.Length));
+        Assert.Equal(buffer.Length, provider.Read(buffer));
 
         Assert.Equal(480, clock.ReportedOutputFrames);
         Assert.Equal(1.65f, clock.ReportedPlaybackRate, precision: 3);

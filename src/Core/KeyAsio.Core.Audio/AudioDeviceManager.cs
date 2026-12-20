@@ -1,8 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using NAudio.CoreAudioApi;
-using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Wave;
-using NAudio.Wave.Asio;
 
 namespace KeyAsio.Core.Audio;
 
@@ -10,10 +8,10 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
 {
     private readonly ILogger<AudioDeviceManager> _logger;
     private readonly MMDeviceEnumerator _mmDeviceEnumerator;
-    private readonly MmNotificationClient _mmNotificationClient;
+    private readonly MMDeviceNotificationClient _notifications;
 
     private bool _disposed;
-    private Lazy<Task<IReadOnlyList<DeviceDescription>>> _cachedDevices;
+    private volatile Lazy<Task<IReadOnlyList<DeviceDescription>>> _cachedDevices;
 
     public AudioDeviceManager(ILogger<AudioDeviceManager> logger)
     {
@@ -26,15 +24,18 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
         _mmDeviceEnumerator = new MMDeviceEnumerator();
         _cachedDevices = CreateLazyDeviceListAsync();
 
-        _mmNotificationClient = new MmNotificationClient(this);
-        _mmDeviceEnumerator.RegisterEndpointNotificationCallback(_mmNotificationClient);
+        _notifications = _mmDeviceEnumerator.CreateNotificationClient(useSynchronizationContext: false);
+        _notifications.DeviceStateChanged += OnDevicesChanged;
+        _notifications.DeviceAdded += OnDevicesChanged;
+        _notifications.DeviceRemoved += OnDevicesChanged;
+        _notifications.DefaultDeviceChanged += OnDevicesChanged;
     }
 
     public (IWavePlayer Player, DeviceDescription ActualDescription) CreateDevice(
         DeviceDescription? description = null,
         SynchronizationContext? context = null)
     {
-        (IWavePlayer Player, DeviceDescription ActualDescription) result = default; // 这样声明
+        (IWavePlayer Player, DeviceDescription ActualDescription) result = default;
 
         if (context != null)
         {
@@ -72,14 +73,9 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
             ? DeviceDescription.WasapiDefault
             : DeviceDescription.DirectSoundDefault;
 
-        if (description.WavePlayerType == WavePlayerType.ASIO)
-        {
-            var (device, desc) = CreateAsio(description);
-            return (device, desc);
-        }
-
         IWavePlayer wavePlayer = description.WavePlayerType switch
         {
+            WavePlayerType.ASIO => new AsioWavePlayer(description),
             WavePlayerType.DirectSound => CreateDirectSound(description),
             WavePlayerType.WASAPI => CreateWasapi(description),
             _ => throw new ArgumentOutOfRangeException()
@@ -96,86 +92,31 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
         return device;
     }
 
-    private WasapiOut CreateWasapi(DeviceDescription description)
+    private WasapiPlayer CreateWasapi(DeviceDescription description)
     {
-        if (DeviceComparer.Instance.Equals(description, DeviceDescription.WasapiDefault))
-        {
-            return CreateDefaultWasapi(description);
-        }
+        var builder = new WasapiPlayerBuilder()
+            .WithLatency(description.Latency)
+            .WithMmcssThreadPriority();
+        if (description.IsExclusive)
+            builder.WithExclusiveMode();
+        else if (description.Latency == 0)
+            builder.WithLowLatency();
 
+        if (description.DeviceId is null) return builder.Build();
+
+        MMDevice? endpoint = null;
         try
         {
-            var mmDevice = _mmDeviceEnumerator.GetDevice(description.DeviceId);
-            var device = new WasapiOut(mmDevice,
-                description.IsExclusive ? AudioClientShareMode.Exclusive : AudioClientShareMode.Shared,
-                true,
-                description.Latency);
-            return device;
+            endpoint = _mmDeviceEnumerator.GetDevice(description.DeviceId);
+            return builder.WithDevice(endpoint).Build();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error while creating WASAPI device {DeviceId}. Fallbacking to default device.",
+            endpoint?.Dispose();
+            _logger.LogError(ex, "Error opening WASAPI device {DeviceId}. Falling back to default.",
                 description.DeviceId);
-            return CreateDefaultWasapi(description);
+            return CreateWasapi(description with { DeviceId = null });
         }
-    }
-
-    private static WasapiOut CreateDefaultWasapi(DeviceDescription description)
-    {
-        return new WasapiOut(description.IsExclusive ? AudioClientShareMode.Exclusive : AudioClientShareMode.Shared,
-            description.Latency);
-    }
-
-    private (AsioOut Device, DeviceDescription Description) CreateAsio(DeviceDescription description)
-    {
-        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
-        {
-            throw new Exception("STA Thread required for ASIO creation.");
-        }
-
-        var device = new AsioOut(description.DeviceId);
-
-        var driverExt = device.UnderlineDriver;
-        if (description.ForceASIOBufferSize > 0)
-        {
-            var capability = driverExt.Capabilities;
-            capability.BufferPreferredSize = description.ForceASIOBufferSize;
-
-            _logger.LogDebug("Successfully forced ASIO buffer size to {BufferSize}", description.ForceASIOBufferSize);
-        }
-
-        //driverExt.Driver.GetBufferSize(out int minSize, out int maxSize, out int preferredSize, out int granularity);
-        //var error = driverExt.Driver.GetLatencies(out int inputLatency, out var outputLatency);
-
-        var (samples, latency) = GetOutputLatency(driverExt);
-        //var latency = GetRoundtripLatency(driverExt);
-
-        return (device, description with { AsioLatencyMs = latency, AsioActualSamples = samples });
-    }
-
-    private (int, double) GetOutputLatency(AsioDriverExt driverExt)
-    {
-        double sampleRate = driverExt.Driver.GetSampleRate();
-        int outputLatencySamples = driverExt.Capabilities.OutputLatency;
-        double outputLatencyMs = (outputLatencySamples / sampleRate) * 1000.0;
-        return (outputLatencySamples, outputLatencyMs);
-    }
-
-    private static double GetRoundtripLatency(AsioDriverExt driverExt)
-    {
-        var inputLatency = driverExt.Capabilities.InputLatency;
-        var outputLatency = driverExt.Capabilities.OutputLatency;
-        var preferredSize = driverExt.Capabilities.BufferPreferredSize;
-
-        int userBufferComponent = preferredSize * 2;
-        int totalRoundTrip = inputLatency + outputLatency;
-        int hiddenOverhead = totalRoundTrip - userBufferComponent;
-
-        // 计算毫秒数 (假设采样率为 44100，也可以通过 driver.GetSampleRate() 获取)
-        double sampleRate = driverExt.Driver.GetSampleRate();
-        double overheadMs = (hiddenOverhead / sampleRate) * 1000.0;
-        double totalMs = (totalRoundTrip / sampleRate) * 1000.0;
-        return totalMs;
     }
 
     private IEnumerable<DeviceDescription> EnumerateAllDevices()
@@ -226,28 +167,29 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
     {
         yield return DeviceDescription.WasapiDefault;
 
-        IEnumerable<MMDevice> mmDeviceCollection;
+        MMDeviceCollection mmDeviceCollection;
         try
         {
-            mmDeviceCollection = _mmDeviceEnumerator.EnumerateAudioEndPoints(DataFlow.All, DeviceState.All);
+            mmDeviceCollection = _mmDeviceEnumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while enumerating WASAPI device");
-            mmDeviceCollection = [];
+            yield break;
         }
 
-        foreach (var wasapi in mmDeviceCollection)
+        using var endpoints = mmDeviceCollection;
+        foreach (var wasapi in endpoints)
         {
             DeviceDescription? info = null;
             try
             {
-                if (wasapi.DataFlow != DataFlow.Render || wasapi.State != DeviceState.Active) continue;
+                using var device = wasapi;
                 info = new DeviceDescription
                 {
-                    DeviceId = wasapi.ID,
-                    FriendlyName = wasapi.FriendlyName, // dynamic marshaling
-                    WavePlayerType = WavePlayerType.WASAPI // dynamic marshaling
+                    DeviceId = device.ID,
+                    FriendlyName = device.FriendlyName,
+                    WavePlayerType = WavePlayerType.WASAPI
                 };
             }
             catch (Exception ex)
@@ -267,7 +209,7 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
         string[] asioDriverNames;
         try
         {
-            asioDriverNames = AsioOut.GetDriverNames();
+            asioDriverNames = AsioDevice.GetDriverNames();
         }
         catch (Exception ex)
         {
@@ -299,42 +241,13 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
         }
     }
 
+    private void OnDevicesChanged(object? sender, EventArgs e) => ClearCache();
+
     public void Dispose()
     {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    private void Dispose(bool disposing)
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        if (disposing)
-        {
-            try
-            {
-                _mmDeviceEnumerator.UnregisterEndpointNotificationCallback(_mmNotificationClient);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to unregister notification callback.");
-            }
-
-            _mmDeviceEnumerator.Dispose();
-        }
-
+        if (_disposed) return;
         _disposed = true;
-    }
-
-    private class MmNotificationClient(AudioDeviceManager audioDeviceManager) : IMMNotificationClient
-    {
-        public void OnDeviceStateChanged(string deviceId, DeviceState newState) => audioDeviceManager.ClearCache();
-        public void OnDeviceAdded(string pwstrDeviceId) => audioDeviceManager.ClearCache();
-        public void OnDeviceRemoved(string deviceId) => audioDeviceManager.ClearCache();
-        public void OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId) => audioDeviceManager.ClearCache();
-        public void OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key) { }
+        _notifications.Dispose();
+        _mmDeviceEnumerator.Dispose();
     }
 }

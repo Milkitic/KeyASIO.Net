@@ -125,11 +125,11 @@ public class SnareDrumSampleProvider : IRecyclableProvider
         }
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
         if (_sampleCount >= _maxDurationSamples)
         {
-            Array.Clear(buffer, offset, count);
+            buffer.Clear();
             return 0;
         }
 
@@ -138,8 +138,8 @@ public class SnareDrumSampleProvider : IRecyclableProvider
         int sampleRate = _waveFormat.SampleRate;
 
         // 计算每帧处理多少个采样点 (Buffer是交错的：L, R, L, R...)
-        // 我们需要填充的 "帧" 数 = count / channels
-        int samplesToFill = count / channels;
+        // 我们需要填充的 "帧" 数 = buffer.Length / channels
+        int samplesToFill = buffer.Length / channels;
 
         // 限制处理长度不超过剩余总时长
         long samplesRemainingTotal = _maxDurationSamples - _sampleCount;
@@ -218,14 +218,14 @@ public class SnareDrumSampleProvider : IRecyclableProvider
             // --- 声道处理 ---
             if (channels == 2)
             {
-                buffer[offset + samplesRead] = sampleValue;
-                buffer[offset + samplesRead + 1] = sampleValue;
+                buffer[samplesRead] = sampleValue;
+                buffer[samplesRead + 1] = sampleValue;
                 samplesRead += 2;
             }
             else
             {
                 for (int ch = 0; ch < channels; ch++)
-                    buffer[offset + samplesRead + ch] = sampleValue;
+                    buffer[samplesRead + ch] = sampleValue;
                 samplesRead += channels;
             }
 
@@ -268,14 +268,14 @@ public class SnareDrumSampleProvider : IRecyclableProvider
             // --- 声道处理 ---
             if (channels == 2)
             {
-                buffer[offset + samplesRead] = sampleValue;
-                buffer[offset + samplesRead + 1] = sampleValue;
+                buffer[samplesRead] = sampleValue;
+                buffer[samplesRead + 1] = sampleValue;
                 samplesRead += 2;
             }
             else
             {
                 for (int ch = 0; ch < channels; ch++)
-                    buffer[offset + samplesRead + ch] = sampleValue;
+                    buffer[samplesRead + ch] = sampleValue;
                 samplesRead += channels;
             }
 
@@ -286,9 +286,9 @@ public class SnareDrumSampleProvider : IRecyclableProvider
             _sampleCount++;
         }
 
-        if (samplesRead < count)
+        if (samplesRead < buffer.Length)
         {
-            Array.Clear(buffer, offset + samplesRead, count - samplesRead);
+            buffer[samplesRead..].Clear();
         }
 
         return samplesRead;

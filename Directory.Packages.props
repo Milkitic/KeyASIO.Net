@@ -2,6 +2,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    <!-- Keep the NAudio submodule at the matching upstream tag for the ASIO build. -->
+    <NAudioVersion>3.4.0</NAudioVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Antelcat.I18N.SourceGenerators" Version="1.1.0" />
@@ -31,11 +33,11 @@
     <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.298" />
     <PackageVersion Include="MinVer" Version="7.0.0" />
     <PackageVersion Include="Moq" Version="4.20.72" />
-    <PackageVersion Include="NAudio.Core" Version="2.3.0" />
-    <PackageVersion Include="NAudio.Lame" Version="2.1.0" />
-    <PackageVersion Include="NAudio.Vorbis" Version="1.5.0" />
-    <PackageVersion Include="NAudio.Wasapi" Version="2.3.0" />
-    <PackageVersion Include="NAudio.WinMM" Version="2.3.0" />
+    <PackageVersion Include="NAudio.Core" Version="$(NAudioVersion)" />
+    <PackageVersion Include="NAudio.Dmo" Version="$(NAudioVersion)" />
+    <PackageVersion Include="NAudio.Vorbis" Version="3.0.0" />
+    <PackageVersion Include="NAudio.Wasapi" Version="$(NAudioVersion)" />
+    <PackageVersion Include="NAudio.WinMM" Version="$(NAudioVersion)" />
     <PackageVersion Include="NLog.Extensions.Logging" Version="6.1.4" />
     <PackageVersion Include="Octokit" Version="14.0.0" />
     <PackageVersion Include="PropertyChanged.Fody" Version="4.1.0" />

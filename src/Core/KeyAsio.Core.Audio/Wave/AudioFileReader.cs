@@ -1,21 +1,21 @@
 ﻿using System.Runtime.InteropServices;
 using KeyAsio.Core.Audio.Utils;
 using NAudio;
-using NAudio.FileFormats.Mp3;
+using NAudio.Dmo;
 using NAudio.MediaFoundation;
 using NAudio.Vorbis;
 using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
 
 namespace KeyAsio.Core.Audio.Wave;
 
 public class AudioFileReader : WaveStream, ISampleProvider
 {
-    private readonly NAudio.Wave.SampleProviders.SampleChannel _sampleChannel;
+    private readonly VolumeSampleProvider _sampleChannel;
     private readonly int _destBytesPerSample;
     private readonly int _sourceBytesPerSample;
     private readonly Lock _lockObject;
-    private readonly WaveBuffer _reusableWaveBuffer = new([]);
-    private Stream _stream;
+    private readonly Stream _stream;
     private bool _isDisposed;
     private WaveStream _readerStream = null!;
 
@@ -45,11 +45,20 @@ public class AudioFileReader : WaveStream, ISampleProvider
             FileName = "stream" + Guid.NewGuid();
         }
 
-        CreateReaderStream(_stream);
-        _sourceBytesPerSample = (ReaderStream.WaveFormat.BitsPerSample / 8) * ReaderStream.WaveFormat.Channels;
-        _sampleChannel = new NAudio.Wave.SampleProviders.SampleChannel(ReaderStream, false);
-        _destBytesPerSample = 4 * _sampleChannel.WaveFormat.Channels;
-        Length = SourceToDest(ReaderStream.Length);
+        try
+        {
+            CreateReaderStream(_stream);
+            _sourceBytesPerSample = ReaderStream.WaveFormat.BlockAlign;
+            _sampleChannel = new VolumeSampleProvider(ReaderStream.ToSampleProvider());
+            _destBytesPerSample = _sampleChannel.WaveFormat.BlockAlign;
+            Length = SourceToDest(ReaderStream.Length);
+        }
+        catch
+        {
+            _readerStream?.Dispose();
+            _stream.Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -107,18 +116,17 @@ public class AudioFileReader : WaveStream, ISampleProvider
         set => _sampleChannel.Volume = value;
     }
 
-    public override int Read(byte[] buffer, int offset, int count)
-    {
-        _reusableWaveBuffer.BindTo(buffer);
-        int samplesRequired = count >> 2;
-        return Read(_reusableWaveBuffer.FloatBuffer, offset >> 2, samplesRequired) << 2;
-    }
+    public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
 
-    public int Read(float[] buffer, int offset, int count)
+    public override int Read(Span<byte> buffer) =>
+        Read(MemoryMarshal.Cast<byte, float>(buffer)) * sizeof(float);
+
+    public int Read(Span<float> buffer)
     {
         lock (_lockObject)
         {
-            return _sampleChannel.Read(buffer, offset, count);
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
+            return _sampleChannel.Read(buffer);
         }
     }
 
@@ -130,17 +138,8 @@ public class AudioFileReader : WaveStream, ISampleProvider
         if (fileFormat == FileFormat.Wav)
         {
             ReaderStream = new WaveFileReader(sourceStream);
-            if (ReaderStream.WaveFormat.Encoding is WaveFormatEncoding.Pcm or WaveFormatEncoding.IeeeFloat)
+            if (ReaderStream.WaveFormat.AsStandardWaveFormat().Encoding is WaveFormatEncoding.Pcm or WaveFormatEncoding.IeeeFloat)
             {
-                return;
-            }
-
-            if (ReaderStream.WaveFormat.Encoding == WaveFormatEncoding.Extensible &&
-                ReaderStream.WaveFormat.BitsPerSample is 24 or 32)
-            {
-                ReaderStream.Dispose();
-                // fallback to mf
-                ReaderStream = GetMediaFoundationReader(sourceStream);
                 return;
             }
 
@@ -150,17 +149,11 @@ public class AudioFileReader : WaveStream, ISampleProvider
                 readerStream = new BlockAlignReductionStream(readerStream);
                 ReaderStream = readerStream;
             }
-            catch (MmException ex)
+            catch (MmException ex) when (ex.Function == "acmFormatSuggest")
             {
-                if (ex.Function == "acmFormatSuggest")
-                {
-                    // fallback to mf
-                    ReaderStream = GetMediaFoundationReader(sourceStream);
-                }
-                else
-                {
-                    throw;
-                }
+                ReaderStream.Dispose();
+                sourceStream.Position = 0;
+                ReaderStream = GetMediaFoundationReader(sourceStream);
             }
         }
         else if (fileFormat is FileFormat.Mp3Id3 or FileFormat.Mp3)
@@ -193,7 +186,7 @@ public class AudioFileReader : WaveStream, ISampleProvider
         try
         {
             return new Mp3FileReaderBase(sourceStream,
-                mp3Format => new AcmMp3FrameDecompressor(mp3Format));
+                static mp3Format => new AcmMp3FrameDecompressor(mp3Format));
         }
         catch (Exception ex)
         {
@@ -205,7 +198,7 @@ public class AudioFileReader : WaveStream, ISampleProvider
         try
         {
             return new Mp3FileReaderBase(sourceStream,
-                mp3Format => new DmoMp3FrameDecompressor(mp3Format));
+                static mp3Format => new DmoMp3FrameDecompressor(mp3Format));
         }
         catch (Exception ex)
         {
@@ -264,12 +257,11 @@ public class AudioFileReader : WaveStream, ISampleProvider
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing && ReaderStream != null!)
+        if (disposing && !_isDisposed)
         {
-            ReaderStream.Dispose();
-            ReaderStream = null!;
-            _stream.Dispose();
             _isDisposed = true;
+            _readerStream.Dispose();
+            _stream.Dispose();
         }
 
         base.Dispose(disposing);

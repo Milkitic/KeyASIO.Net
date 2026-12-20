@@ -92,13 +92,13 @@ public sealed class VariableSpeedSampleProvider : ISampleProvider, IDisposable
 
     public TimeSpan PlaybackPosition => _positionClock.Position;
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
         lock (_gate)
         {
             if (_disposed) return 0;
 
-            var alignedCount = count - count % _channelCount;
+            var alignedCount = buffer.Length - buffer.Length % _channelCount;
             if (alignedCount <= 0) return 0;
 
             var samplesRead = 0;
@@ -108,10 +108,7 @@ public sealed class VariableSpeedSampleProvider : ISampleProvider, IDisposable
             {
                 if (_soundProcessor.NumSamples == 0)
                 {
-                    var readFromSource = _sourceProvider.Read(
-                        _sourceReadBuffer,
-                        0,
-                        _sourceReadBuffer.Length);
+                    var readFromSource = _sourceProvider.Read(_sourceReadBuffer);
                     if (readFromSource > 0)
                     {
                         _soundProcessor.PutSamples(_sourceReadBuffer, readFromSource / _channelCount);
@@ -132,7 +129,7 @@ public sealed class VariableSpeedSampleProvider : ISampleProvider, IDisposable
                                    _soundTouchReadBuffer,
                                    desiredSampleFrames) *
                                _channelCount;
-                Array.Copy(_soundTouchReadBuffer, 0, buffer, offset + samplesRead, received);
+                _soundTouchReadBuffer.AsSpan(0, received).CopyTo(buffer[samplesRead..]);
                 samplesRead += received;
 
                 if (received == 0 && reachedEndOfSource) break;

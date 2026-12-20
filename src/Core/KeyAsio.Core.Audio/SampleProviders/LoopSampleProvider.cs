@@ -35,28 +35,27 @@ public sealed class LoopSampleProvider : IRecyclableProvider, IPoolable
         return child;
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        if (count == 0) return 0;
+        if (buffer.IsEmpty) return 0;
 
         if (IsPaused)
         {
-            Array.Clear(buffer, offset, count);
+            buffer.Clear();
             return QueueMixingSampleProvider.SignalKeepAlive;
         }
 
         if (Source == null)
         {
-            Array.Clear(buffer, offset, count);
-            return count;
+            buffer.Clear();
+            return buffer.Length;
         }
 
         int totalSamplesRead = 0;
 
-        while (totalSamplesRead < count)
+        while (totalSamplesRead < buffer.Length)
         {
-            int samplesRequired = count - totalSamplesRead;
-            int samplesRead = Source.Read(buffer, offset + totalSamplesRead, samplesRequired);
+            int samplesRead = Source.Read(buffer[totalSamplesRead..]);
 
             if (samplesRead == 0)
             {
@@ -79,9 +78,9 @@ public sealed class LoopSampleProvider : IRecyclableProvider, IPoolable
         }
 
         // In case of the edge case, clear the remaining buffer
-        if (totalSamplesRead < count)
+        if (totalSamplesRead < buffer.Length)
         {
-            Array.Clear(buffer, offset + totalSamplesRead, count - totalSamplesRead);
+            buffer[totalSamplesRead..].Clear();
         }
 
         return totalSamplesRead;

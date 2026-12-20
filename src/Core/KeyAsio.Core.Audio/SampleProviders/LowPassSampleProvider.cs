@@ -44,21 +44,21 @@ public sealed class LowPassSampleProvider : ISampleProvider
 
     public WaveFormat WaveFormat => _sourceProvider.WaveFormat;
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        int samplesRead = _sourceProvider.Read(buffer, offset, count);
-        if (samplesRead == 0) return 0;
+        int samplesRead = _sourceProvider.Read(buffer);
+        if (samplesRead <= 0) return samplesRead;
 
         lock (_lockObject)
         {
             if (_channels == 2)
             {
-                var span = buffer.AsSpan(offset, samplesRead);
+                var span = buffer[..samplesRead];
                 _stereoFilter!.ProcessBlock(span, span);
             }
             else if (_channels == 1)
             {
-                var span = buffer.AsSpan(offset, samplesRead);
+                var span = buffer[..samplesRead];
                 _channelFilters![0].ProcessBlock(span, span);
             }
             else
@@ -69,7 +69,7 @@ public sealed class LowPassSampleProvider : ISampleProvider
                     {
                         if (i + c < samplesRead)
                         {
-                            buffer[offset + i + c] = _channelFilters![c].Transform(buffer[offset + i + c]);
+                            buffer[i + c] = _channelFilters![c].Transform(buffer[i + c]);
                         }
                     }
                 }

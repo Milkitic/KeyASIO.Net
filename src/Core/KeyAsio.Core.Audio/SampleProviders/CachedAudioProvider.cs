@@ -68,9 +68,9 @@ public sealed class CachedAudioProvider : IRecyclableProvider, IPoolable
         }
     }
 
-    public unsafe int Read(float[] buffer, int offset, int count)
+    public unsafe int Read(Span<float> buffer)
     {
-        if (count == 0) return 0;
+        if (buffer.IsEmpty) return 0;
 
         lock (_sourceSoundLock)
         {
@@ -83,10 +83,9 @@ public sealed class CachedAudioProvider : IRecyclableProvider, IPoolable
 
             try
             {
-                var samplesToCopy = Math.Min(availableSamples, count);
-                fixed (float* pBuffer = buffer)
+                var samplesToCopy = Math.Min(availableSamples, buffer.Length);
+                fixed (float* pTarget = buffer)
                 {
-                    float* pTarget = pBuffer + offset;
                     short* pSourceShorts = (short*)pSrcBase;
 
                     int readOffset = _position;

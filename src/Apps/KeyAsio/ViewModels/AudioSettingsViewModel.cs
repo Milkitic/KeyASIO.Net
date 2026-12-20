@@ -8,7 +8,6 @@ using KeyAsio.Core.Audio.SampleProviders.BalancePans;
 using KeyAsio.Lang;
 using KeyAsio.Services;
 using Microsoft.Extensions.Logging;
-using NAudio.Wave;
 using SukiUI.Toasts;
 using System.Collections.ObjectModel;
 
@@ -225,9 +224,9 @@ public partial class AudioSettingsViewModel : ObservableObject
     [RelayCommand]
     public void OpenAsioPanel()
     {
-        if (PlaybackEngine.CurrentDevice is AsioOut asioOut)
+        if (PlaybackEngine.CurrentDevice is AsioWavePlayer asio)
         {
-            asioOut.ShowControlPanel();
+            asio.ShowControlPanel();
         }
     }
 
@@ -404,10 +403,10 @@ public partial class AudioSettingsViewModel : ObservableObject
                 : $"{result.Error}\n\nRollback failure:\n{result.RollbackError}";
         }
 
-        if (PlaybackEngine.CurrentDevice is AsioOut asioOut &&
+        if (PlaybackEngine.CurrentDevice is AsioWavePlayer asio &&
             PlaybackEngine.CurrentDeviceDescription is { } actualDevice)
         {
-            FramesPerBuffer = $"{asioOut.FramesPerBuffer}→{actualDevice.AsioActualSamples} samples";
+            FramesPerBuffer = $"{asio.FramesPerBuffer}→{actualDevice.AsioActualSamples} samples";
             AsioLatencyMs = actualDevice.AsioLatencyMs;
         }
 

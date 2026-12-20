@@ -118,15 +118,15 @@ public class SnareDrumOneShotProvider : ISampleProvider
         }
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
         int samplesRead = 0;
         int channels = _waveFormat.Channels;
         int sampleRate = _waveFormat.SampleRate;
 
         // 计算每帧处理多少个采样点 (Buffer是交错的：L, R, L, R...)
-        // 我们需要填充的 "帧" 数 = count / channels
-        int samplesToFill = count / channels;
+        // 我们需要填充的 "帧" 数 = buffer.Length / channels
+        int samplesToFill = buffer.Length / channels;
 
         for (int i = 0; i < samplesToFill; i++)
         {
@@ -175,7 +175,7 @@ public class SnareDrumOneShotProvider : ISampleProvider
             // 将单声道信号复制到所有声道 (例如立体声：左=sample, 右=sample)
             for (int ch = 0; ch < channels; ch++)
             {
-                buffer[offset + samplesRead + ch] = sampleValue;
+                buffer[samplesRead + ch] = sampleValue;
             }
 
             samplesRead += channels;
@@ -190,9 +190,9 @@ public class SnareDrumOneShotProvider : ISampleProvider
 
         // 如果没有填满 Buffer (因为声音结束了)，将剩余部分填 0
         // 这对于某些不仅依赖返回值还依赖 buffer 内容的播放器很重要
-        if (samplesRead < count)
+        if (samplesRead < buffer.Length)
         {
-            Array.Clear(buffer, offset + samplesRead, count - samplesRead);
+            buffer[samplesRead..].Clear();
         }
 
         return samplesRead;

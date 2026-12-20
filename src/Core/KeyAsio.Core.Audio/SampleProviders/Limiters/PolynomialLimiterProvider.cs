@@ -20,16 +20,15 @@ public sealed class RationalSoftClipper : LimiterBase
         UpdateParameters(threshold, ceiling);
     }
 
-    protected override void Process(float[] buffer, int offset, int count)
+    protected override void Process(Span<float> buffer)
     {
         Parameters parameters = Volatile.Read(ref _parameters);
         float threshold = parameters.Threshold;
         float ceiling = parameters.Ceiling;
         float softRange = parameters.SoftRange;
 
-        for (int i = 0; i < count; i++)
+        for (int index = 0; index < buffer.Length; index++)
         {
-            int index = offset + i;
             float x = buffer[index];
 
             if (!float.IsFinite(x))

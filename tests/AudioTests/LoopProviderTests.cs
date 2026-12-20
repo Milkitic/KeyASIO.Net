@@ -17,19 +17,19 @@ public sealed class LoopProviderTests
         var loop = new LoopSampleProvider(source);
         var buffer = new float[256];
 
-        Assert.Equal(buffer.Length, loop.Read(buffer, 0, buffer.Length));
+        Assert.Equal(buffer.Length, loop.Read(buffer));
         var positionBeforePause = source.PlayTime;
 
         Array.Fill(buffer, 1f);
         loop.IsPaused = true;
 
-        Assert.Equal(QueueMixingSampleProvider.SignalKeepAlive, loop.Read(buffer, 0, buffer.Length));
+        Assert.Equal(QueueMixingSampleProvider.SignalKeepAlive, loop.Read(buffer));
         Assert.Equal(positionBeforePause, source.PlayTime);
         Assert.All(buffer, sample => Assert.Equal(0f, sample));
 
         loop.IsPaused = false;
 
-        Assert.Equal(buffer.Length, loop.Read(buffer, 0, buffer.Length));
+        Assert.Equal(buffer.Length, loop.Read(buffer));
         Assert.True(source.PlayTime > positionBeforePause);
     }
 
@@ -45,18 +45,18 @@ public sealed class LoopProviderTests
         var buffer = new float[256];
 
         manager.Create(1, cachedAudio, mixer, 1f, 0f, BalanceMode.Off);
-        Assert.Equal(buffer.Length, mixer.Read(buffer, 0, buffer.Length));
+        Assert.Equal(buffer.Length, mixer.Read(buffer));
 
         manager.PauseAll(mixer);
         Array.Fill(buffer, 1f);
 
-        Assert.Equal(buffer.Length, mixer.Read(buffer, 0, buffer.Length));
+        Assert.Equal(buffer.Length, mixer.Read(buffer));
         Assert.All(buffer, sample => Assert.Equal(0f, sample));
 
         manager.RecoverAll(mixer);
         Array.Clear(buffer);
 
-        Assert.Equal(buffer.Length, mixer.Read(buffer, 0, buffer.Length));
+        Assert.Equal(buffer.Length, mixer.Read(buffer));
         Assert.Contains(buffer, sample => sample != 0f);
     }
 

@@ -12,7 +12,7 @@
     <PackageReference Include="Blake3" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
     <PackageReference Include="NAudio.Core" />
-    <PackageReference Include="NAudio.Lame" />
+    <PackageReference Include="NAudio.Dmo" />
     <PackageReference Include="NAudio.Vorbis" />
     <PackageReference Include="NAudio.Wasapi" />
     <PackageReference Include="NAudio.WinMM" />
@@ -22,9 +22,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="KeyAsio.UnitTests" />
+    <ProjectReference Include="..\KeyAsio.Asio\KeyAsio.Asio.csproj" />
     <ProjectReference Include="..\..\..\dependencies\ManagedSoundTouch\ManagedSoundTouch\ManagedSoundTouch.csproj" />
     <ProjectReference Include="..\..\..\dependencies\Milki.Extensions\src\Milki.Extensions.Threading\Milki.Extensions.Threading.csproj" />
-    <ProjectReference Include="..\..\..\dependencies\NAudio\NAudio.Asio\NAudio.Asio.csproj" />
   </ItemGroup>
 
 </Project>

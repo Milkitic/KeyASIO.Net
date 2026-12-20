@@ -51,25 +51,23 @@ public sealed class EnhancedVolumeSampleProvider : IRecyclableProvider, IPoolabl
     /// Reads samples from this sample provider
     /// </summary>
     /// <param name="buffer">Sample buffer</param>
-    /// <param name="offset">Offset into sample buffer</param>
-    /// <param name="sampleCount">Number of samples desired</param>
     /// <returns>Number of samples read</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int Read(float[] buffer, int offset, int sampleCount)
+    public int Read(Span<float> buffer)
     {
         if (Source == null)
         {
-            Array.Clear(buffer, offset, sampleCount);
-            return sampleCount;
+            buffer.Clear();
+            return buffer.Length;
         }
 
-        if (sampleCount == 0) return 0;
-        int samplesRead = Source.Read(buffer, offset, sampleCount);
+        if (buffer.IsEmpty) return 0;
+        int samplesRead = Source.Read(buffer);
         if (samplesRead == 0) return 0;
         if (samplesRead == QueueMixingSampleProvider.SignalKeepAlive)
         {
-            Array.Clear(buffer, offset, sampleCount);
-            return sampleCount;
+            buffer.Clear();
+            return buffer.Length;
         }
 
         float currentVolume = Volume;
@@ -78,7 +76,7 @@ public sealed class EnhancedVolumeSampleProvider : IRecyclableProvider, IPoolabl
             return samplesRead;
         }
 
-        Span<float> span = buffer.AsSpan(offset, samplesRead);
+        Span<float> span = buffer[..samplesRead];
         TensorPrimitives.Multiply(span, currentVolume, span);
 
         return samplesRead;

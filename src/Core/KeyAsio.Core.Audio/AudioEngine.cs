@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using KeyAsio.Core.Audio.SampleProviders;
 using KeyAsio.Core.Audio.SampleProviders.Limiters;
-using KeyAsio.Core.Audio.Wave;
 using Microsoft.Extensions.Logging;
 using Milki.Extensions.Threading;
 using NAudio.Wave;
@@ -175,8 +174,10 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         {
             try
             {
-                outputDevice.Init(new PerfSampleToWaveProvider(root));
+                outputDevice.Init(root);
                 outputDevice.Play();
+                if (outputDevice is AsioWavePlayer asio)
+                    actualDescription = asio.GetDescription(actualDescription);
             }
             catch (Exception e)
             {
@@ -193,9 +194,9 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         CurrentDevice = outputDevice;
         CurrentDeviceDescription = RestoreDeviceDescriptionForState(deviceDescription, actualDescription);
 
-        if (outputDevice is AsioOut asioOut)
+        if (outputDevice is AsioWavePlayer asio)
         {
-            asioOut.DriverResetRequest += AsioOut_DriverResetRequest;
+            asio.Device.DriverResetRequest += OnAsioDriverResetRequest;
         }
 
         DeviceStarted?.Invoke(CurrentDeviceDescription);
@@ -256,39 +257,37 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
 
     private void DisposeDevice(IWavePlayer device)
     {
-        if (device is AsioOut asioOut)
+        if (device is AsioWavePlayer asio)
         {
-            asioOut.DriverResetRequest -= AsioOut_DriverResetRequest;
+            asio.Device.DriverResetRequest -= OnAsioDriverResetRequest;
         }
 
         device.Dispose();
     }
 
-    private void AsioOut_DriverResetRequest(object? sender, EventArgs e)
+    private void OnAsioDriverResetRequest(object? sender, EventArgs e)
     {
-        _logger.LogWarning("ASIO driver requested reset. Re-initializing audio device...");
-        _context?.Post(_ =>
+        // AsioDevice posts this notification to the synchronization context captured by Open.
+        lock (_deviceLock)
         {
+            if (CurrentDevice is not AsioWavePlayer asio || !ReferenceEquals(asio.Device, sender) ||
+                CurrentDeviceDescription is not { } description) return;
+
             try
             {
-                lock (_deviceLock)
-                {
-                    var desc = CurrentDeviceDescription;
-                    var format = SourceWaveFormat;
-                    if (desc == null) return;
-
-                    StopDeviceCore();
-                    StartDeviceCore(desc, format);
-                }
-
+                asio.Device.Stop();
+                asio.Device.Reinitialize();
+                asio.Device.Start();
+                CurrentDeviceDescription = asio.GetDescription(description);
                 _logger.LogInformation("ASIO driver reset completed successfully.");
             }
             catch (Exception ex)
             {
+                StopDeviceCore();
                 _logger.LogError(ex, "Failed to re-initialize ASIO device after driver reset request.");
                 DeviceError?.Invoke(ex);
             }
-        }, null);
+        }
     }
 
     WaveFormat? IMusicPlaybackSink.WaveFormat => MusicMixer?.WaveFormat;

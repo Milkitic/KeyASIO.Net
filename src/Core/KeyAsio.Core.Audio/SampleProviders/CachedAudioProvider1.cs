@@ -23,9 +23,9 @@ public sealed class CachedAudioProvider1 : ISampleProvider
 
     public WaveFormat WaveFormat { get; }
 
-    public unsafe int Read(float[] buffer, int offset, int count)
+    public unsafe int Read(Span<float> buffer)
     {
-        if (count == 0) return 0;
+        if (buffer.IsEmpty) return 0;
 
         var readOffset = _position;
         var availableSamples = _totalSamples - readOffset;
@@ -38,13 +38,12 @@ public sealed class CachedAudioProvider1 : ISampleProvider
 
         try
         {
-            var samplesToCopy = Math.Min(availableSamples, count);
+            var samplesToCopy = Math.Min(availableSamples, buffer.Length);
             var pSourceShorts = (short*)pSrcBase;
             short* pSrcCurrent = pSourceShorts + readOffset;
 
-            fixed (float* pBuffer = buffer)
+            fixed (float* pTarget = buffer)
             {
-                var pTarget = pBuffer + offset;
                 SimdAudioConverter.Convert16BitToFloatUnsafe(
                     pSrcCurrent,
                     pTarget,

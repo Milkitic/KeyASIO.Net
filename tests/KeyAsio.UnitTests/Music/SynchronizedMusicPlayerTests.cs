@@ -114,6 +114,6 @@ public sealed class SynchronizedMusicPlayerTests
 
         player.ClearAudio();
         Assert.Empty(audioEngine.Inputs);
-        Assert.Equal(0, variableSpeedProvider.Read(new float[64], 0, 64));
+        Assert.Equal(0, variableSpeedProvider.Read(new float[64]));
     }
 }

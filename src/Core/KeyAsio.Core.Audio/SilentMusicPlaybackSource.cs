@@ -188,24 +188,24 @@ internal sealed class SilentSampleProvider : ISampleProvider
         }
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        if (count == 0) return 0;
+        if (buffer.Length == 0) return 0;
 
         lock (_gate)
         {
             if (IsLooping && _totalSamples > 0)
             {
-                Array.Clear(buffer, offset, count);
-                _position = (_position + count) % _totalSamples;
-                return count;
+                buffer.Clear();
+                _position = (_position + buffer.Length) % _totalSamples;
+                return buffer.Length;
             }
 
             var remaining = _totalSamples - _position;
             if (remaining <= 0) return 0;
 
-            var toRead = Math.Min(remaining, count);
-            Array.Clear(buffer, offset, toRead);
+            var toRead = Math.Min(remaining, buffer.Length);
+            buffer[..toRead].Clear();
             _position += toRead;
             return toRead;
         }

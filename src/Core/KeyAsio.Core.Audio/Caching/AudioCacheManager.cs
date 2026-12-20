@@ -135,17 +135,19 @@ public class AudioCacheManager
             }
         }
 
-        byte[] rentBuffer;
+        byte[]? rentBuffer = null;
         int bytesRead;
         try
         {
-            rentBuffer = ArrayPool<byte>.Shared.Rent((int)fileStream.Length);
-            bytesRead = await fileStream.ReadAsync(rentBuffer.AsMemory(0, (int)fileStream.Length));
+            bytesRead = checked((int)(fileStream.Length - fileStream.Position));
+            rentBuffer = ArrayPool<byte>.Shared.Rent(bytesRead);
+            await fileStream.ReadExactlyAsync(rentBuffer.AsMemory(0, bytesRead));
             var fileData = rentBuffer.AsMemory(0, bytesRead);
             hash = ComputeHash(fileData);
         }
         catch (Exception ex)
         {
+            if (rentBuffer != null) ArrayPool<byte>.Shared.Return(rentBuffer);
             _logger.LogError(ex, "Failed to read stream or compute hash for {CacheKey}", cacheKey);
             return CacheResult.Failed;
         }
@@ -153,18 +155,7 @@ public class AudioCacheManager
         pathCache[cacheKey] = hash;
 
         var newLazyTask = new Lazy<Task<CachedAudio>>(() =>
-        {
-            try
-            {
-                return CreateAudioCacheAsync(cacheKey, hash, rentBuffer, bytesRead, waveFormat);
-                //return CreateAudioAsync(cacheKey, hash, rentBuffer, bytesRead, waveFormat);
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(rentBuffer);
-            }
-        });
-
+            CreateAudioCacheAsync(cacheKey, hash, rentBuffer, bytesRead, waveFormat));
         lazyTask = soundCache.GetOrAdd(hash, newLazyTask);
 
         try
@@ -178,6 +169,11 @@ public class AudioCacheManager
             _logger?.LogError(ex, "Error while creating cached sound: {Path}", cacheKey);
             soundCache.TryRemove(hash, out _);
             return CacheResult.Failed;
+        }
+        finally
+        {
+            // Also return buffers when another cache key already supplied the same content.
+            ArrayPool<byte>.Shared.Return(rentBuffer);
         }
     }
 
@@ -247,7 +243,7 @@ public class AudioCacheManager
         try
         {
             int read;
-            while ((read = waveProvider.Read(readBuffer, 0, readBuffer.Length)) > 0)
+            while ((read = waveProvider.Read(readBuffer.AsSpan(0, bufferSize))) > 0)
             {
                 // 检查容量是否足够
                 if (totalBytes + read > currentCapacity)
@@ -261,10 +257,15 @@ public class AudioCacheManager
                 totalBytes += read;
             }
         }
+        catch
+        {
+            owner.Dispose();
+            throw;
+        }
         finally
         {
             ArrayPool<byte>.Shared.Return(readBuffer);
-            if (waveProvider is IDisposable d) d.Dispose();
+            if (waveProvider is MediaFoundationResampler resampler) resampler.Dispose();
         }
 
         if (_useAutomaticMp3GaplessCorrection &&
@@ -307,8 +308,10 @@ public class AudioCacheManager
         IWaveProvider provider;
         long estimatedSamples = -1;
 
-        bool formatMatches = audioFileReader.WaveFormat.SampleRate == targetSampleRate &&
-                             audioFileReader.WaveFormat is
+        // The outer reader always exposes float samples. A matching decoder can feed the cache directly.
+        var decoded = audioFileReader.ReaderStream;
+        bool formatMatches = decoded.WaveFormat.SampleRate == targetSampleRate &&
+                             decoded.WaveFormat is
                              {
                                  Channels: 2,
                                  Encoding: WaveFormatEncoding.Pcm,
@@ -317,11 +320,8 @@ public class AudioCacheManager
 
         if (formatMatches)
         {
-            provider = audioFileReader;
-            if (audioFileReader.Length > 0)
-            {
-                estimatedSamples = audioFileReader.Length / 2;
-            }
+            provider = decoded;
+            estimatedSamples = decoded.Length / sizeof(short);
         }
         else
         {
@@ -342,7 +342,6 @@ public class AudioCacheManager
             catch (Exception ex)
             {
                 _logger?.LogError(ex, "Error initializing resampler for {File}", cacheKey);
-                audioFileReader.Dispose();
                 throw;
             }
         }
