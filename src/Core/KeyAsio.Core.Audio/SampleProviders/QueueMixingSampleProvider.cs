@@ -96,10 +96,11 @@ public sealed class QueueMixingSampleProvider : IMixingSampleProvider, IDisposab
         if (_sources.Count == 0 && WantsKeep) return SignalKeepAlive;
 
         int maxSamplesRead = 0;
+        var scratch = MixerBuffer.Prepare(ref _mixerBuffer, _sources.Count, buffer.Length);
         for (var index = _sources.Count - 1; index >= 0; index--)
         {
             var source = _sources[index];
-            int samplesRead = MixerBuffer.Mix(source, buffer, ref _mixerBuffer, ref maxSamplesRead);
+            int samplesRead = MixerBuffer.Mix(source, buffer, scratch, ref maxSamplesRead);
             if (samplesRead == SignalKeepAlive) continue;
 
             if (samplesRead < buffer.Length)

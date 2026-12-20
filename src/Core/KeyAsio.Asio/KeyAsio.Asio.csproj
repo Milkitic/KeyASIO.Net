@@ -18,5 +18,6 @@
       <_Parameter1>windows</_Parameter1>
     </AssemblyAttribute>
     <InternalsVisibleTo Include="AudioTests" />
+    <InternalsVisibleTo Include="SimdBenchmarks" />
   </ItemGroup>
 </Project>

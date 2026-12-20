@@ -137,6 +137,9 @@ In Exclusive mode osu! can lose control of the audio device and its internal clo
 - The regular win-x64 publish uses Satori CoreCLR. Native AOT requires a separate publish path.
   Assembly signing runs through `Signer.ps1` when a private key is present.
 - SIMD benchmarks live in `benchmarks/SimdBenchmarks/` (BenchmarkDotNet).
+  Run `dotnet run -c Release --project benchmarks/SimdBenchmarks -- --filter "*AsioStereoBenchmark*"`
+  to compare NAudio and the selected converter at 128 stereo frames per call. The test
+  measures the conversion alone. Hardware and driver latency are outside its scope.
 
 ```
 git submodule update --init --recursive

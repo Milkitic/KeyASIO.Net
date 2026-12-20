@@ -153,10 +153,11 @@ public sealed class EnhancedMixingSampleProvider : IMixingSampleProvider
         lock (_sourcesLock)
         {
             var index = _sources.Count - 1;
+            var scratch = MixerBuffer.Prepare(ref _sourceBuffer, _sources.Count, buffer.Length);
             while (index >= 0)
             {
                 var source = _sources[index];
-                int samplesRead = MixerBuffer.Mix(source, buffer, ref _sourceBuffer, ref outputSamples);
+                int samplesRead = MixerBuffer.Mix(source, buffer, scratch, ref outputSamples);
                 if (samplesRead != QueueMixingSampleProvider.SignalKeepAlive && samplesRead < buffer.Length)
                 {
                     RemoveSourceAt(index);
