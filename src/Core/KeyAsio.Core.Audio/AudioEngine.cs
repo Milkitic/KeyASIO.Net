@@ -213,6 +213,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         {
             ConfigureMixer(waveFormat, GetEngineFormat(player, actual, waveFormat));
             player.Init(RootSampleProvider);
+            PrepareRealtimeBuffers(player);
             player.Play();
             if (OperatingSystem.IsWindows() && player is AsioWavePlayer asio)
                 actual = asio.GetDescription(actual);
@@ -235,6 +236,27 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
             player.Dispose();
             throw;
         }
+    }
+
+    private void PrepareRealtimeBuffers(IWavePlayer player)
+    {
+        int frames = player switch
+        {
+            AsioWavePlayer asio => asio.FramesPerBuffer,
+            IWaveLatency latency => AudioBufferPolicy.RealtimePreallocationFrames(
+                latency.AverageLatency, EngineWaveFormat.SampleRate),
+            _ => 0
+        };
+
+        if (frames <= 0) return;
+        int samples = checked(frames * EngineWaveFormat.Channels);
+
+        if (RootMixer is QueueMixingSampleProvider root)
+            root.PrepareForPlayback(samples);
+        if (EffectMixer is QueueMixingSampleProvider effects)
+            effects.PrepareForPlayback(samples);
+        if (MusicMixer is QueueMixingSampleProvider music)
+            music.PrepareForPlayback(samples);
     }
 
     private (IWavePlayer, DeviceDescription) OpenAndPlay(DeviceDescription? description, WaveFormat waveFormat)

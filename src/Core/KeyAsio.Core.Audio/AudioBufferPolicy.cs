@@ -1,4 +1,5 @@
 using System.Numerics;
+using NAudio.Wave;
 
 namespace KeyAsio.Core.Audio;
 
@@ -30,5 +31,19 @@ internal static class AudioBufferPolicy
         return minimumPeriod > 0
             ? (int)Math.Ceiling(minimumPeriod / (double)TimeSpan.TicksPerMillisecond)
             : 3;
+    }
+
+    /// <summary>
+    /// Estimates a safe scratch-buffer capacity for a device callback. The extra headroom covers
+    /// the integer millisecond precision exposed by <see cref="IWaveLatency.AverageLatency"/>.
+    /// </summary>
+    public static int RealtimePreallocationFrames(TimeSpan averageLatency, int sampleRate)
+    {
+        if (sampleRate <= 0 || averageLatency <= TimeSpan.Zero) return 0;
+
+        int measuredFrames = (int)Math.Ceiling(averageLatency.TotalSeconds * sampleRate);
+        int headroomFrames = (int)Math.Ceiling(sampleRate * 2d / 1000d);
+        int minimumFrames = (int)Math.Ceiling(sampleRate * 20d / 1000d);
+        return Math.Max(measuredFrames + headroomFrames, minimumFrames);
     }
 }
