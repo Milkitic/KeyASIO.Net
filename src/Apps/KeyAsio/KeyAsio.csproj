@@ -3,7 +3,9 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <!-- Keep PublishAot local to the executable. Some dependencies also target netstandard2.0. -->
+    <PublishAot Condition="'$(KeyAsioNativeAot)' == 'true'">true</PublishAot>
+    <BuiltInComInteropSupport Condition="'$(PublishAot)' != 'true'">true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -113,14 +115,20 @@
     </None>
   </ItemGroup>
 
-  <Import Project="Satori.targets" Condition="'$(RuntimeIdentifier)' == 'win-x64'" />
+  <!-- Keep instruction-set-specific objects separate when publishing both variants in sequence. -->
+  <PropertyGroup Condition="'$(PublishAot)' == 'true' and '$(IlcInstructionSet)' == 'avx2'">
+    <NativeIntermediateOutputPath>$(BaseIntermediateOutputPath)$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\native-avx2\</NativeIntermediateOutputPath>
+    <NativeOutputPath>$(NativeIntermediateOutputPath)bin\</NativeOutputPath>
+  </PropertyGroup>
+
+  <Import Project="Satori.targets" Condition="'$(RuntimeIdentifier)' == 'win-x64' and '$(PublishAot)' != 'true'" />
 
   <Target Name="SignOutput" AfterTargets="PostBuildEvent" Condition="Exists('$(MSBuildProjectDirectory)\keyasio_private.key')">
     <Message Text="Signing the output assembly to $(MSBuildProjectDirectory)..." Importance="High" />
     <Exec Command="pwsh -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\Signer.ps1&quot; sign &quot;$(TargetPath)&quot; &quot;$(MSBuildProjectDirectory)\keyasio_private.key&quot;" />
   </Target>
 
-  <Target Name="SignPublishOutput" AfterTargets="Publish" Condition="Exists('$(MSBuildProjectDirectory)\keyasio_private.key')">
+  <Target Name="SignPublishOutput" AfterTargets="Publish" Condition="'$(PublishAot)' != 'true' and Exists('$(MSBuildProjectDirectory)\keyasio_private.key')">
     <Message Text="Signing the published output assembly to $(PublishDir)..." Importance="High" />
     <Exec Command="pwsh -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\Signer.ps1&quot; sign &quot;$(PublishDir)$(TargetFileName)&quot; &quot;$(MSBuildProjectDirectory)\keyasio_private.key&quot;" />
   </Target>

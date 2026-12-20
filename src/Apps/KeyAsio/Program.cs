@@ -33,6 +33,20 @@ internal sealed class Program
     [STAThread]
     public static async Task Main(string[] args)
     {
+        if (args is ["--aot-smoke-test"])
+        {
+            try
+            {
+                RunAotSmokeTest();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex);
+                Environment.ExitCode = 1;
+            }
+            return;
+        }
+
         AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
 
         var configFolder = ".";
@@ -107,7 +121,35 @@ internal sealed class Program
             ConsoleManager.Show();
         }
 
-        Host = Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()
+        Host = CreateHost(appSettings);
+
+        var processors = Host.Services.GetServices<ISentryEventProcessor>();
+        SentrySdk.ConfigureScope(scope =>
+        {
+            foreach (var processor in processors)
+            {
+                scope.AddEventProcessor(processor);
+            }
+        });
+
+        try
+        {
+            RuntimeInfo.CheckCoreClr(Host.Services.GetRequiredService<ILogger<RuntimeInfo>>());
+
+            if (OperatingSystem.IsWindowsVersionAtLeast(8))
+                PowerThrottling.DisableThrottling();
+
+            await Host.RunAsync();
+        }
+        finally
+        {
+            Host?.Dispose();
+            mutex?.Dispose();
+        }
+    }
+
+    private static IHost CreateHost(AppSettings appSettings) =>
+        Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()
             .ConfigureLogging(logging =>
             {
                 logging.ClearProviders();
@@ -141,29 +183,38 @@ internal sealed class Program
                 .AddSingleton(appSettings))
             .Build();
 
-        var processors = Host.Services.GetServices<ISentryEventProcessor>();
-        SentrySdk.ConfigureScope(scope =>
-        {
-            foreach (var processor in processors)
-            {
-                scope.AddEventProcessor(processor);
-            }
-        });
+    // Exercise the published executable without loading user settings, starting hosted services,
+    // opening a playback stream, installing hooks or taking the desktop single-instance mutex.
+    private static void RunAotSmokeTest()
+    {
+        if (System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported)
+            throw new InvalidOperationException("Run this check on the Native AOT publish.");
 
-        try
+        var converter = MyYamlConfigurationConverter.Instance;
+        var settings = new AppSettings();
+        settings.Audio.SampleRate = 44100;
+        settings.Audio.PlaybackDevice = new DeviceDescription
         {
-            RuntimeInfo.CheckCoreClr(Host.Services.GetRequiredService<ILogger<RuntimeInfo>>());
+            WavePlayerType = WavePlayerType.ASIO,
+            DeviceId = "smoke",
+            ForceASIOBufferSize = 128
+        };
+        string yaml = converter.SerializeSettings(settings);
+        var restored = (AppSettings)converter.DeserializeSettings(yaml, typeof(AppSettings));
+        if (restored.Audio.SampleRate != 44100 || restored.Audio.PlaybackDevice is not
+            { WavePlayerType: WavePlayerType.ASIO, DeviceId: "smoke", ForceASIOBufferSize: 128 })
+            throw new InvalidDataException("Audio settings did not survive YAML serialization.");
 
-            if (OperatingSystem.IsWindowsVersionAtLeast(8))
-                PowerThrottling.DisableThrottling();
-
-            await Host.RunAsync();
-        }
-        finally
-        {
-            Host?.Dispose();
-            mutex?.Dispose();
-        }
+        using var host = Host = CreateHost(restored);
+        BuildAvaloniaApp().SetupWithoutStarting();
+        _ = new Views.Pages.AudioEnginePage();
+        _ = new Views.Controls.VolumeMixerControl();
+        _ = new Views.Controls.WizardAudioConfigView();
+        Application.Localization.LocalizationService.Instance.NotifyLanguageChanged();
+        var devices = host.Services.GetRequiredService<IAudioDeviceManager>();
+        var outputs = devices.GetCachedAvailableDevicesAsync().GetAwaiter().GetResult();
+        Console.WriteLine($"Native AOT smoke test passed. Found {outputs.Count} output entries. " +
+                          $"AVX2 enabled: {System.Runtime.Intrinsics.X86.Avx2.IsSupported}.");
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

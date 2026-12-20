@@ -1,5 +1,10 @@
 <Directives xmlns="http://schemas.microsoft.com/netfx/2013/01/metadata">
   <Application>
+    <!-- YamlDotNet reads the current and legacy settings models through reflection. -->
+    <Assembly Name="KeyAsio.Configuration" Dynamic="Required All" />
+    <Assembly Name="KeyAsio.Core.Audio">
+      <Type Name="KeyAsio.Core.Audio.DeviceDescription" Dynamic="Required All" />
+    </Assembly>
     <Assembly Name="Octokit" Dynamic="Required All" />
   </Application>
 </Directives>

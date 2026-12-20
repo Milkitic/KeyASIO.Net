@@ -134,8 +134,8 @@ In Exclusive mode osu! can lose control of the audio device and its internal clo
   stereo conversion patch. When updating NAudio, move the submodule and `NAudioVersion` together.
   Existing checkouts switching from the old fork can run `git submodule sync -- dependencies/NAudio`.
 - `Milki.Extensions.*`, `ManagedSoundTouch` and `OverlayAPI.LazerProtocol` are also built from submodules.
-- The regular win-x64 publish uses Satori CoreCLR. Native AOT requires a separate publish path.
-  Assembly signing runs through `Signer.ps1` when a private key is present.
+- The regular win-x64 publish uses Satori CoreCLR and runs `Signer.ps1` when a private key is present.
+  See the [Native AOT experiment](docs/native-aot.md) for x64 and AVX2 builds, smoke tests and release limitations.
 - SIMD benchmarks live in `benchmarks/SimdBenchmarks/` (BenchmarkDotNet).
   Run `dotnet run -c Release --project benchmarks/SimdBenchmarks -- --filter "*AsioStereoBenchmark*"`
   to compare NAudio and the selected converter at 128 stereo frames per call. The test

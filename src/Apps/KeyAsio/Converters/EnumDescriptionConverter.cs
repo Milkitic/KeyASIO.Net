@@ -1,5 +1,11 @@
 ﻿using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Reflection;
+using KeyAsio.Configuration;
+using KeyAsio.Configuration.Models;
+using KeyAsio.Core.Audio;
+using KeyAsio.Core.Audio.SampleProviders.BalancePans;
 using Avalonia.Data.Converters;
 using KeyAsio.Lang;
 
@@ -11,23 +17,23 @@ public class EnumDescriptionConverter : IValueConverter, IMultiValueConverter
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is Enum enumValue)
+        return value switch
         {
-            var field = value.GetType().GetField(value.ToString());
-            if (field != null)
-            {
-                var attributes = field.GetCustomAttributes(typeof(DescriptionAttribute), false);
-                if (attributes.Length > 0)
-                {
-                    var description = ((DescriptionAttribute)attributes[0]).Description;
-                    return SR.ResourceManager.GetString(description) ?? description;
-                }
-            }
+            AppTheme theme => Describe(theme),
+            UpdateChannel channel => Describe(channel),
+            LimiterType limiter => Describe(limiter),
+            BalanceMode balance => Describe(balance),
+            Enum other => other.ToString(),
+            _ => value
+        };
+    }
 
-            return value.ToString();
-        }
-
-        return value;
+    private static string Describe<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] T>(T value)
+        where T : struct, Enum
+    {
+        string name = value.ToString();
+        string? key = typeof(T).GetField(name)?.GetCustomAttribute<DescriptionAttribute>()?.Description;
+        return key == null ? name : SR.ResourceManager.GetString(key) ?? key;
     }
 
     public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)

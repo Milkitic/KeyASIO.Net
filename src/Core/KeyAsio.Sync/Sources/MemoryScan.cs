@@ -69,9 +69,7 @@ public class MemoryScan
 
         try
         {
-            // Load from the output directory or adjacent to the assembly
-            var assemblyPath = Path.GetDirectoryName(typeof(MemoryScan).Assembly.Location) ?? string.Empty;
-            var rulesPath = Path.Combine(assemblyPath, "osu_memory_rules.json");
+            var rulesPath = Path.Combine(AppContext.BaseDirectory, "osu_memory_rules.json");
             _memoryProfile = MemoryProfile.Load(rulesPath);
         }
         catch (Exception ex)
@@ -130,8 +128,7 @@ public class MemoryScan
     {
         try
         {
-            var assemblyPath = Path.GetDirectoryName(typeof(MemoryScan).Assembly.Location) ?? string.Empty;
-            var rulesPath = Path.Combine(assemblyPath, "osu_memory_rules.json");
+            var rulesPath = Path.Combine(AppContext.BaseDirectory, "osu_memory_rules.json");
             _memoryProfile = MemoryProfile.Load(rulesPath);
 
             // Force reconnection to rebuild MemoryContext with new profile
