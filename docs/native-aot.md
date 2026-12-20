@@ -2,7 +2,8 @@
 
 This branch can publish the full desktop executable with .NET 10 Native AOT. Treat the
 result as an experimental build. The existing release workflow still publishes managed
-builds with its usual signing and runtime choices.
+builds with its usual signing and runtime choices. The checked-in `global.json` selects the
+.NET 10 SDK used by the validation below.
 
 ## Build and check
 
@@ -14,14 +15,14 @@ Run these commands from the repository root. Keep the native dependencies, resou
 configuration and license next to the executable.
 
 ```text
-dotnet publish src/Apps/KeyAsio -r win-x64 -c Release -p:KeyAsioNativeAot=true -p:TrimmerSingleWarn=false -o src/Apps/KeyAsio/bin/NativeAot/win-x64
+dotnet publish src/Apps/KeyAsio -r win-x64 -c Release -p:KeyAsioNativeAot=true -p:TrimmerSingleWarn=false -p:DisableUnsupportedError=true -o src/Apps/KeyAsio/bin/NativeAot/win-x64
 src\Apps\KeyAsio\bin\NativeAot\win-x64\KeyASIO.exe --aot-smoke-test
 ```
 
 On a machine with AVX2 support, build the optimized variant separately.
 
 ```text
-dotnet publish src/Apps/KeyAsio -r win-x64 -c Release -p:KeyAsioNativeAot=true -p:TrimmerSingleWarn=false -p:IlcInstructionSet=avx2 -o src/Apps/KeyAsio/bin/NativeAot/win-x64-avx2
+dotnet publish src/Apps/KeyAsio -r win-x64 -c Release -p:KeyAsioNativeAot=true -p:TrimmerSingleWarn=false -p:DisableUnsupportedError=true -p:IlcInstructionSet=avx2 -o src/Apps/KeyAsio/bin/NativeAot/win-x64-avx2
 src\Apps\KeyAsio\bin\NativeAot\win-x64-avx2\KeyASIO.exe --aot-smoke-test
 ```
 
@@ -31,7 +32,10 @@ on the same machine. It used the stock NAudio converters. The optimized variant 
 `true` and can select the stereo float-to-Float32, Int32 and Int16 AVX2 converters.
 The normal JIT build selects them at runtime on supported processors.
 
-`KeyAsioNativeAot` sets `PublishAot` on the executable project only. Passing the latter as
+`DisableUnsupportedError=true` is needed with the current .NET 10 Native AOT targets because
+the framework-library subproject loses the Windows target during its internal MSBuild call.
+The command still resolves the `win-x64` Native AOT runtime pack and the produced executable
+passed the smoke test. `KeyAsioNativeAot` sets `PublishAot` on the executable project only. Passing the latter as
 a global property also opts multi-targeted dependencies into AOT analysis for
 `netstandard2.0`, which fails with NETSDK1207. The native build skips the Satori CoreCLR
 replacement and the managed publish signing step. It uses the AOT runtime's default COM
