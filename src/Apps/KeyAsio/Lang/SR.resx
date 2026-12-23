@@ -193,7 +193,7 @@
     <value>Low latency system is ready. If playback fails or crackles, try increasing 'Target Latency'.</value>
   </data>
   <data name="Audio_InfoBar_Message_WasapiNonExclusive" xml:space="preserve">
-    <value>For lower latency in shared mode, use the minimum buffer or set the target to 0 ms and match the Windows sample rate.</value>
+    <value>Use the minimum buffer or set the target to 0 ms to request low latency. When active, shared mode uses the Windows mix rate automatically.</value>
   </data>
   <data name="Audio_InfoBar_Title_Attention" xml:space="preserve">
     <value>Attention</value>

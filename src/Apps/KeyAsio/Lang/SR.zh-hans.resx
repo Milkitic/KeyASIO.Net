@@ -193,7 +193,7 @@
     <value>低延迟系统已就绪。若设备启动失败或出现爆音，请尝试调高“目标延迟”。</value>
   </data>
   <data name="Audio_InfoBar_Message_WasapiNonExclusive" xml:space="preserve">
-    <value>共享模式下可启用最小缓冲区，或将目标设为 0 ms 并手动匹配 Windows 混音采样率。</value>
+    <value>启用最小缓冲区或将目标延迟设为 0 ms 可请求低延迟。共享模式下，低延迟生效时将自动使用 Windows 混音采样率。</value>
   </data>
   <data name="Audio_InfoBar_Title_Attention" xml:space="preserve">
     <value>注意</value>

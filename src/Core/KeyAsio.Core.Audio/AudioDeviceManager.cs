@@ -126,12 +126,6 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
 
     private (IWavePlayer Player, DeviceDescription ActualDescription) CreateWasapiDevice(DeviceDescription description)
     {
-        var (player, friendlyName) = CreateWasapi(description);
-        return (player, description with { FriendlyName = friendlyName });
-    }
-
-    private (WasapiPlayer Player, string? FriendlyName) CreateWasapi(DeviceDescription description)
-    {
         MMDevice? endpoint = null;
         try
         {
@@ -159,8 +153,9 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
                 builder.WithLowLatency();
             }
 
-            return (builder.WithLatency(AudioBufferPolicy.WasapiMilliseconds(description, minimumPeriod)).Build(),
-                friendlyName);
+            var actual = description with { FriendlyName = friendlyName };
+            var player = builder.WithLatency(AudioBufferPolicy.WasapiMilliseconds(description, minimumPeriod)).Build();
+            return (new WasapiWavePlayer(player, endpoint), actual);
         }
         catch (Exception ex)
         {
@@ -168,7 +163,7 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
             if (description.DeviceId == null) throw;
             _logger.LogError(ex, "Error opening WASAPI device {DeviceId}. Falling back to default.",
                 description.DeviceId);
-            return CreateWasapi(description with { DeviceId = null, FriendlyName = null });
+            return CreateWasapiDevice(description with { DeviceId = null, FriendlyName = null });
         }
     }
 

@@ -2,9 +2,12 @@ using System.Text;
 using KeyAsio.Configuration;
 using KeyAsio.Core.Audio;
 using KeyAsio.Core.Audio.Caching;
+using KeyAsio.Core.Audio.SampleProviders;
 using KeyAsio.Core.OsuAudio.Hitsounds;
+using KeyAsio.Core.OsuAudio.Hitsounds.Playback;
 using KeyAsio.Sync;
 using KeyAsio.Sync.Abstractions;
+using KeyAsio.Sync.Models;
 using KeyAsio.Sync.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -15,6 +18,69 @@ namespace KeyAsio.UnitTests;
 public sealed class GameplayAudioServiceTests : IDisposable
 {
     private readonly string _temporaryFolder = Directory.CreateTempSubdirectory().FullName;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PrecachedHitsoundsPlayAtTheEngineMixRate(bool loop)
+    {
+        const string filename = "hit.wav";
+        await File.WriteAllBytesAsync(Path.Combine(_temporaryFolder, filename), CreatePcmWave(48000),
+            TestContext.Current.CancellationToken);
+        var settings = new AppSettings();
+        var engine = new Mock<IPlaybackEngine>();
+        using var mixer = new QueueMixingSampleProvider(WaveFormat.CreateIeeeFloatWaveFormat(48000, 2));
+        engine.SetupGet(e => e.CurrentDevice).Returns(Mock.Of<IWavePlayer>());
+        engine.SetupGet(e => e.SourceWaveFormat).Returns(new WaveFormat(44100, 2));
+        engine.SetupGet(e => e.EngineWaveFormat).Returns(mixer.WaveFormat);
+        engine.SetupGet(e => e.EffectMixer).Returns(mixer);
+        using var service = new GameplayAudioService(NullLogger<GameplayAudioService>.Instance,
+            new SyncSessionContext(settings) { IsStarted = true }, settings, engine.Object,
+            new AudioCacheManager(NullLogger<AudioCacheManager>.Instance),
+            new TestPlaybackRuntimeState(_temporaryFolder), new TestSkinResourceProvider());
+        service.SetContext(_temporaryFolder, audioFilename: null);
+        PlaybackEvent node = loop
+            ? PlaybackEvent.CreateLoopSignal(0, 1, 0, filename, ResourceOwner.Beatmap, LoopChannel.Normal)
+            : PlaybackEvent.Create(Guid.NewGuid(), 0, 1, 0, filename, ResourceOwner.Beatmap, SampleLayer.Primary);
+
+        service.PrecacheHitsoundsRangeInBackground(0, 1, [node]);
+        await WaitUntilAsync(() => service.TryGetAudioByNode(node, out _));
+        Assert.True(service.TryGetAudioByNode(node, out var audio));
+        Assert.Equal(mixer.WaveFormat.SampleRate, audio.WaveFormat.SampleRate);
+
+        var playback = new SfxPlaybackService(NullLogger<SfxPlaybackService>.Instance, engine.Object, settings);
+        playback.DispatchPlayback(new PlaybackInfo(audio, node));
+        var samples = new float[4];
+        Assert.Equal(loop ? 4 : 2, mixer.Read(samples));
+        Assert.NotEqual(0f, samples[0]);
+        if (loop) Assert.Equal(samples[0], samples[2]);
+        playback.ClearAllLoops();
+        service.ClearCaches();
+    }
+
+    [Fact]
+    public async Task ClearingCachesDuringLookupPreventsPublishingTheOldDeviceSound()
+    {
+        const string filename = "hit.wav";
+        var resource = new BeatmapResource(filename, Path.Combine(_temporaryFolder, filename));
+        await File.WriteAllBytesAsync(resource.Path, CreatePcmWave(), TestContext.Current.CancellationToken);
+        var settings = new AppSettings();
+        using var service = new GameplayAudioService(NullLogger<GameplayAudioService>.Instance,
+            new SyncSessionContext(settings) { IsStarted = true }, settings, Mock.Of<IPlaybackEngine>(),
+            new AudioCacheManager(NullLogger<AudioCacheManager>.Instance),
+            new TestPlaybackRuntimeState(_temporaryFolder), new TestSkinResourceProvider());
+        var catalog = new Mock<IBeatmapResourceCatalog>();
+        catalog.Setup(c => c.TryResolve(filename, out resource)).Callback(service.ClearCaches).Returns(true);
+        service.SetContext(_temporaryFolder, null, catalog.Object);
+        var node = PlaybackEvent.Create(Guid.NewGuid(), 0, 1, 0, filename, ResourceOwner.Beatmap, SampleLayer.Primary);
+
+        await service.AddHitsoundCacheAsync(node, _temporaryFolder, _temporaryFolder, new WaveFormat(44100, 2));
+
+        catalog.Verify(c => c.TryResolve(filename, out resource), Times.Once);
+        Assert.False(service.TryGetAudioByNode(node, out _));
+        Assert.False(service.TryGetCachedAudio(filename, out _));
+        service.ClearCaches();
+    }
 
     [Fact]
     public async Task MissingComboBreak_IsRetriedWhenDefaultResourcesBecomeAvailable()
@@ -75,7 +141,7 @@ public sealed class GameplayAudioServiceTests : IDisposable
         }
     }
 
-    private static byte[] CreatePcmWave()
+    private static byte[] CreatePcmWave(int sampleRate = 44100)
     {
         byte[] pcmData = [0xE8, 0x03, 0x18, 0xFC];
         using var stream = new MemoryStream();
@@ -88,8 +154,8 @@ public sealed class GameplayAudioServiceTests : IDisposable
             writer.Write(16);
             writer.Write((short)1);
             writer.Write((short)2);
-            writer.Write(44100);
-            writer.Write(44100 * 2 * sizeof(short));
+            writer.Write(sampleRate);
+            writer.Write(sampleRate * 2 * sizeof(short));
             writer.Write((short)(2 * sizeof(short)));
             writer.Write((short)16);
             writer.Write("data"u8);
