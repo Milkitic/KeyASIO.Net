@@ -1,0 +1,30 @@
+<Styles
+  xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:controls="using:KeyAsio.Views.Controls">
+  <Design.PreviewWith>
+    <Border Padding="20">
+      <controls:TagBadge Text="WASAPI" />
+    </Border>
+  </Design.PreviewWith>
+
+  <Style Selector="controls|TagBadge">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border
+            Background="{DynamicResource SukiPrimaryColor}"
+            CornerRadius="4"
+            Opacity="0.1" />
+          <TextBlock
+            Margin="6,2"
+            FontSize="10"
+            FontWeight="Bold"
+            Foreground="{DynamicResource SukiPrimaryColor}"
+            Text="{TemplateBinding Text}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+</Styles>
