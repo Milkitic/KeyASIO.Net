@@ -211,10 +211,10 @@
     <value>使用最小缓冲区</value>
   </data>
   <data name="Audio_MinimumLatencyDescription" xml:space="preserve">
-    <value>请求设备支持的最小缓冲区。WASAPI 共享模式会在支持时匹配 Windows 混音采样率。如果有爆音，请关闭此项并增大缓冲区。</value>
+    <value>请求设备支持的最小缓冲区。如果有爆音，请关闭此项并增大缓冲区。</value>
   </data>
   <data name="Audio_WasapiRaw" xml:space="preserve">
-    <value>WASAPI 原始模式</value>
+    <value>原始模式</value>
   </data>
   <data name="Audio_WasapiRawDescription" xml:space="preserve">
     <value>跳过可选的 Windows 音效处理，在支持的设备上可能减少处理延迟。</value>

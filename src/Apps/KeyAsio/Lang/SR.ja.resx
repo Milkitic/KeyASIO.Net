@@ -211,10 +211,10 @@
     <value>最小バッファーを使う</value>
   </data>
   <data name="Audio_MinimumLatencyDescription" xml:space="preserve">
-    <value>デバイスの最小バッファーを要求します。WASAPI 共有モードでは、対応していれば Windows のサンプルレートに合わせます。音が途切れる場合は無効にしてください。</value>
+    <value>デバイスの最小バッファーを要求します。音が途切れる場合は無効にしてください。</value>
   </data>
   <data name="Audio_WasapiRaw" xml:space="preserve">
-    <value>WASAPI RAW モード</value>
+    <value>RAW モード</value>
   </data>
   <data name="Audio_WasapiRawDescription" xml:space="preserve">
     <value>Windows のオプションの音声効果をバイパスします。対応機器では処理の遅延を軽減できる場合があります。</value>
