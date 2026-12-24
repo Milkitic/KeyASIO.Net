@@ -50,8 +50,10 @@ internal static class UpdateInstaller
         ReleaseAsset? Find(string suffix) => assets.FirstOrDefault(a => IsArchive(a.Name) &&
             Path.GetFileNameWithoutExtension(a.Name).EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
 
-        // Older releases shipped a single unqualified win64 archive.
-        return Find($"-{architecture}-{runtime}") ?? Find($"-{architecture}");
+        // Prefer the current package name, then the two older ZIP naming schemes.
+        return Find($"-{architecture}-{runtime}-portable")
+            ?? Find($"-{architecture}-{runtime}")
+            ?? Find($"-{architecture}");
     }
 
     private static async Task DownloadAsync(string url, string archive,

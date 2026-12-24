@@ -76,8 +76,9 @@ internal static class PublishChecks
 
         // Exercise reflection-based deserialization in the trimmed assemblies without network access.
         var release = new Octokit.Internal.SimpleJsonSerializer().Deserialize<Octokit.Release>(
-            """{"tag_name":"v1.2.3","assets":[{"name":"test-win64.zip"}]}""");
-        if (release.TagName != "v1.2.3" || release.Assets is not [{ Name: "test-win64.zip" }])
+            """{"tag_name":"v1.2.3","assets":[{"name":"test-win64-stock-portable.zip"},{"name":"test-win64-satori-portable.zip"}]}""");
+        var asset = Services.UpdateInstaller.SelectAsset(release.Assets, "win64", RuntimeInfo.IsSatori);
+        if (release.TagName != "v1.2.3" || asset?.Name != $"test-win64-{(expectSatori ? "satori" : "stock")}-portable.zip")
             throw new InvalidDataException("Could not read release metadata.");
 
         using var map = new MemoryStream("osu file format v14\n\n[General]\nAudioFilename: test.wav\n"u8.ToArray());

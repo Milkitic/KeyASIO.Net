@@ -18,41 +18,54 @@ jobs:
 
   release:
     needs: build
-    if: ${{ !contains(github.ref_name, 'alpha') }}
     runs-on: windows-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Download verified executables
         uses: actions/download-artifact@v4
         with:
-          pattern: KeyAsio.Net-win64-*
+          pattern: KeyAsio.Net-win64-*-portable
           path: packages
 
-      - name: Pack release archives
+      - name: Install Inno Setup
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Path ci-pack
-          foreach ($runtime in 'satori', 'stock') {
-            $archive = "./ci-pack/KeyAsio.Net-$env:GITHUB_REF_NAME-win64-$runtime.zip"
-            7z a -tzip -mm=zstd -mx=22 $archive "./packages/KeyAsio.Net-win64-$runtime/KeyASIO.exe"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
+          choco install innosetup --yes --no-progress
+
+      - name: Build installers, portable ZIPs and release notes
+        shell: pwsh
+        run: |
+          ./eng/build-release.ps1 -Tag $env:GITHUB_REF_NAME -Repository $env:GITHUB_REPOSITORY `
+            -StockExe ./packages/KeyAsio.Net-win64-stock-portable/KeyASIO.exe `
+            -SatoriExe ./packages/KeyAsio.Net-win64-satori-portable/KeyASIO.exe `
+            -OutputDirectory ./ci-pack
+
+      - name: Upload alpha packages for testing
+        if: contains(github.ref_name, 'alpha')
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyAsio.Net-${{ github.ref_name }}-packages
+          path: ci-pack/
+          if-no-files-found: error
 
       - name: Create GitHub release
+        if: ${{ !contains(github.ref_name, 'alpha') }}
         uses: softprops/action-gh-release@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         with:
-          body: |
-            [Forum page](https://osu.ppy.sh/community/forums/topics/1602658)
-
-            Both Windows x64 downloads contain one self-contained KeyASIO.exe.
-            Choose **stock** for the standard .NET runtime or **satori** for the experimental Satori GC.
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          body_path: ./ci-pack/release-notes.md
           name: ${{ github.ref_name }}
           prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') }}
           draft: false
           fail_on_unmatched_files: true
           files: |
-            ./ci-pack/KeyAsio.Net-${{ github.ref_name }}-win64-satori.zip
-            ./ci-pack/KeyAsio.Net-${{ github.ref_name }}-win64-stock.zip
+            ./ci-pack/KeyAsio.Net-${{ github.ref_name }}-win64-satori-setup.exe
+            ./ci-pack/KeyAsio.Net-${{ github.ref_name }}-win64-stock-setup.exe
+            ./ci-pack/KeyAsio.Net-${{ github.ref_name }}-win64-satori-portable.zip
+            ./ci-pack/KeyAsio.Net-${{ github.ref_name }}-win64-stock-portable.zip

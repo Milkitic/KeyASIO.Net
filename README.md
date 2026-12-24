@@ -154,7 +154,14 @@ dotnet run --project src/Apps/KeyAsio -c Release
 
 CI builds two self-contained, trimmed ReadyToRun executables. Choose **win64-stock** for
 standard .NET or **win64-satori** for the experimental Satori GC. Both keep the JIT
-available for CPU-specific SIMD paths. The updater selects the matching runtime.
+available for CPU-specific SIMD paths. The updater selects the matching portable ZIP.
+
+Each runtime has two downloads on the [Releases page](https://github.com/Milkitic/KeyASIO.Net/releases).
+
+- **`-setup.exe`** installs KeyASIO for the current user, adds a Start menu entry and
+  offers a desktop shortcut. Both installers share the same installation and shortcuts.
+  Running the other installer switches runtimes in place and keeps your settings.
+- **`-portable.zip`** contains only `KeyASIO.exe`. Extract it to a writable directory and run it.
 
 Run these commands sequentially from the repository root with the SDK in `global.json`.
 The win-x64 Release publish defaults to Satori. Set `UseSatoriGC=false` for stock .NET.
@@ -164,7 +171,7 @@ dotnet publish src/Apps/KeyAsio -c Release -r win-x64 -p:UseSatoriGC=true -o src
 dotnet publish src/Apps/KeyAsio -c Release -r win-x64 -p:UseSatoriGC=false -o src/Apps/KeyAsio/bin/win64-stock
 ```
 
-Distribute only `KeyASIO.exe`. Native libraries extract on first launch. The executable
+Native libraries extract on first launch. The executable
 includes the NAudio license, default logging configuration and memory rules. External
 `nlog.config` and `osu_memory_rules.json` next to the executable override the defaults.
 When the signing key is present, `src/Signer.ps1` signs the finished executable.
@@ -181,6 +188,31 @@ To run the stock check locally, use
 dotnet publish tests/KeyAsio.PublishTests -c Release -r win-x64 --self-contained true -p:UseSatoriGC=false -o tests/KeyAsio.PublishTests/bin/win64-stock
 ./tests/KeyAsio.PublishTests/bin/win64-stock/KeyAsio.PublishTests.exe src/Apps/KeyAsio/bin/win64-stock stock
 ```
+
+### Publishing a version
+
+Pushing a version tag such as `v4.0.0-beta.1` runs the Windows tests and builds both
+installers and portable ZIPs from the verified executables. Alpha tags keep the packages
+in Actions. Beta and RC tags create GitHub pre-releases. Stable tags create releases.
+
+Write release notes in `docs/Updates/changelog-v<previous>...v<current>.md` using the
+[Markdown template](docs/Updates/template.md), or use a single JSON file with the same
+base name and the [release notes schema](docs/Updates/changelog.schema.json). When
+neither exists, the workflow lists up to 40 recent commits since the previous tag.
+The notes appear in the release body alongside a comparison link.
+
+Preview the notes locally with PowerShell 7. To test packaging, first publish both
+executables as above and install Inno Setup 7 or 6.3+. The local packaging command
+uses those executables as-is and writes to `artifacts/release/<tag>/`.
+
+```powershell
+./eng/tag-release.ps1 -Tag v4.0.0-beta.1 -DryRun
+./eng/build-release.ps1 -Tag v4.0.0-beta.1
+```
+
+After committing the release changes, run `./eng/tag-release.ps1 -Tag <tag> -Push`
+to create an annotated tag on HEAD and push only that tag. Pushing the tag directly
+with Git triggers the same workflow.
 
 ### Solution layout
 

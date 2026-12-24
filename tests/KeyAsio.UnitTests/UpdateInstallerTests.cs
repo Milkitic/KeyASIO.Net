@@ -8,22 +8,31 @@ public sealed class UpdateInstallerTests : IDisposable
     private readonly DirectoryInfo _workspace = Directory.CreateTempSubdirectory("KeyAsioInstallerTests_");
 
     [Theory]
-    [InlineData(true, "KeyAsio.Net-v1-win64-satori.zip")]
-    [InlineData(false, "KeyAsio.Net-v1-win64-stock.zip")]
-    public void SelectAsset_PreservesRuntimeAcrossUpdates(bool satori, string expected)
+    [InlineData(true, "satori")]
+    [InlineData(false, "stock")]
+    public void SelectAsset_PreservesRuntimeAcrossUpdates(bool satori, string runtime)
     {
         var release = new Octokit.Internal.SimpleJsonSerializer().Deserialize<Octokit.Release>("""
             {"assets":[
                 {"name":"KeyAsio.Net-v1-win64.zip"},
                 {"name":"KeyAsio.Net-v1-win64-stock.zip"},
-                {"name":"KeyAsio.Net-v1-win64-satori.zip"}
+                {"name":"KeyAsio.Net-v1-win64-satori.zip"},
+                {"name":"KeyAsio.Net-v1-win64-stock-setup.exe"},
+                {"name":"KeyAsio.Net-v1-win64-satori-setup.exe"},
+                {"name":"KeyAsio.Net-v1-win64-stock-portable.zip"},
+                {"name":"KeyAsio.Net-v1-win64-satori-portable.zip"}
             ]}
             """);
 
-        Assert.Equal(expected, UpdateInstaller.SelectAsset(release.Assets, "win64", satori)?.Name);
+        Assert.Equal($"KeyAsio.Net-v1-win64-{runtime}-portable.zip",
+            UpdateInstaller.SelectAsset(release.Assets, "win64", satori)?.Name);
+        Assert.Equal($"KeyAsio.Net-v1-win64-{runtime}.zip",
+            UpdateInstaller.SelectAsset(release.Assets.Take(3).ToArray(), "win64", satori)?.Name);
         Assert.Equal("KeyAsio.Net-v1-win64.zip",
             UpdateInstaller.SelectAsset([release.Assets[0]], "win64", satori)?.Name);
         Assert.Null(UpdateInstaller.SelectAsset([release.Assets[satori ? 1 : 2]], "win64", satori));
+        Assert.Null(UpdateInstaller.SelectAsset(
+            [release.Assets[3], release.Assets[4], release.Assets[satori ? 5 : 6]], "win64", satori));
         Assert.Null(UpdateInstaller.SelectAsset(release.Assets, "win32", satori));
     }
 
