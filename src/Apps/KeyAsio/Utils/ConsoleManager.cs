@@ -55,6 +55,8 @@ public static class ConsoleManager
         else
         {
             CheckSuccess(PInvoke.AllocConsole(), "Failed to alloc console.");
+            // AllocConsole resets the process's console control handlers.
+            RegisterExitHandler();
         }
 
         RebindConsoleStreams();
@@ -99,10 +101,12 @@ public static class ConsoleManager
     public static void BindExitAction(Action? exitAction)
     {
         if (exitAction == null || _handler != null) return;
+        int exitRequested = 0;
         _handler = dwCtrlType =>
         {
             if (dwCtrlType is not (PInvoke.CTRL_C_EVENT or PInvoke.CTRL_BREAK_EVENT or PInvoke.CTRL_CLOSE_EVENT))
                 return false;
+            if (Interlocked.Exchange(ref exitRequested, 1) != 0) return true;
             if (PromptForeground is { } foreground)
                 Console.ForegroundColor = foreground;
             if (PromptBackground is { } background)
@@ -112,6 +116,12 @@ public static class ConsoleManager
             exitAction();
             return true;
         };
+        if (PInvoke.GetConsoleWindow() != IntPtr.Zero) RegisterExitHandler();
+    }
+
+    private static void RegisterExitHandler()
+    {
+        if (_handler == null) return;
         CheckSuccess(PInvoke.SetConsoleCtrlHandler(_handler, true),
             "Failed to set console control handler.");
     }
