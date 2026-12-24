@@ -23,6 +23,12 @@ internal static class PublishChecks
     {
         try
         {
+            if (args is ["--wait-for-update-test"])
+            {
+                Console.ReadLine();
+                return 0;
+            }
+
             if (args is not ([_, "satori" or "stock"] or [_, "satori" or "stock", "--require-signature"]))
                 throw new ArgumentException("Expected <publish-directory> <satori|stock> [--require-signature].");
 
@@ -71,6 +77,8 @@ internal static class PublishChecks
         }
         if (requireSignature && !Secrets.VerifyUtils.VerifyFile(executable))
             throw new InvalidDataException("The published executable did not pass signature verification.");
+        if (Environment.GetEnvironmentVariable("DOTNET_EnableAVX") != "0")
+            PortableUpdateChecks.CheckHandoff(executable);
         if (MemoryProfile.Parse(MemoryRules.Read()).Values.Count == 0)
             throw new InvalidDataException("The memory rules contain no values.");
 

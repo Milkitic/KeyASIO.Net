@@ -33,6 +33,8 @@ internal sealed class Program
     [STAThread]
     public static async Task Main(string[] args)
     {
+        if (PortableUpdate.HandleCommand(args)) return;
+
         AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
 
         var configFolder = ".";

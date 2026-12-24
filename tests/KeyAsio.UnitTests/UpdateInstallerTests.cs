@@ -64,7 +64,7 @@ public sealed class UpdateInstallerTests : IDisposable
         var download = Path.Combine(_workspace.FullName, "download");
         await File.WriteAllTextAsync(download, "installer", token);
 
-        var start = await UpdateInstaller.PrepareUpdateAsync(download, true, "unused", token);
+        var start = await UpdateInstaller.PrepareUpdateAsync(download, true, token);
 
         Assert.Equal(Path.Combine(_workspace.FullName, "KeyASIO-setup.exe"), start.FileName);
         Assert.Equal("installer", await File.ReadAllTextAsync(start.FileName, token));
@@ -73,21 +73,58 @@ public sealed class UpdateInstallerTests : IDisposable
     }
 
     [Fact]
-    public async Task PortableUpdate_StagesOnlyTheExecutableAndWaitsForExit()
+    public async Task PortableUpdate_LaunchesTheExtractedExecutableWithoutAShell()
     {
         var token = TestContext.Current.CancellationToken;
         var app = _workspace.CreateSubdirectory("portable copy").FullName;
         var executable = Path.Combine(app, "KeyASIO.exe");
         await File.WriteAllTextAsync(executable, "old", token);
 
-        var start = await UpdateInstaller.PrepareUpdateAsync(CreatePackage("KeyASIO.exe"), false, app, token);
+        var start = await UpdateInstaller.PrepareUpdateAsync(CreatePackage("KeyASIO.exe"), false, token);
 
         Assert.Equal("old", await File.ReadAllTextAsync(executable, token));
-        Assert.Equal("new", await File.ReadAllTextAsync(Path.Combine(_workspace.FullName, "KeyASIO.exe"), token));
-        Assert.EndsWith("powershell.exe", start.FileName);
-        Assert.True(File.Exists(start.ArgumentList[^3]));
-        Assert.Equal(Environment.ProcessId.ToString(), start.ArgumentList[^2]);
-        Assert.Equal(app, start.ArgumentList[^1]);
+        Assert.Equal(Path.Combine(_workspace.FullName, "KeyASIO.exe"), start.FileName);
+        Assert.Equal("new", await File.ReadAllTextAsync(start.FileName, token));
+        Assert.Equal(["--apply-update", Environment.ProcessId.ToString()], start.ArgumentList);
+        Assert.False(start.UseShellExecute);
+        Assert.True(start.RedirectStandardInput);
+        Assert.True(start.RedirectStandardOutput);
+        Assert.Single(_workspace.GetFiles());
+    }
+
+    [Fact]
+    public void PortableUpdate_RestoresTheOldExecutableIfTheReplacementCannotStart()
+    {
+        var target = Path.Combine(_workspace.FullName, "KeyASIO.exe");
+        var staged = Path.Combine(_workspace.FullName, "new.tmp");
+        File.WriteAllText(target, "old");
+        File.WriteAllText(staged, "invalid executable");
+
+        Assert.Throws<System.ComponentModel.Win32Exception>(() =>
+            PortableUpdate.ReplaceAndRestart(staged, target, Guid.NewGuid()));
+
+        Assert.Equal("old", File.ReadAllText(target));
+        Assert.Single(_workspace.GetFiles());
+    }
+
+    [Fact]
+    public void Cleanup_OnlyDeletesTheTemporaryUpdateExecutable()
+    {
+        var workspace = PortableUpdate.CreateWorkspace();
+        try
+        {
+            var id = workspace.Name["KeyAsioUpdate_".Length..];
+            var executable = Path.Combine(workspace.FullName, "KeyASIO.exe");
+            File.WriteAllText(executable, "temporary");
+            Assert.False(PortableUpdate.HandleCommand(["--cleanup-update", workspace.FullName]));
+            Assert.True(File.Exists(executable));
+            Assert.False(PortableUpdate.HandleCommand(["--cleanup-update", id]));
+            Assert.False(Directory.Exists(workspace.FullName));
+        }
+        finally
+        {
+            if (Directory.Exists(workspace.FullName)) workspace.Delete(recursive: true);
+        }
     }
 
     [Theory]
@@ -100,7 +137,7 @@ public sealed class UpdateInstallerTests : IDisposable
     {
         var download = CreatePackage(entries);
         await Assert.ThrowsAsync<InvalidDataException>(() =>
-            UpdateInstaller.PrepareUpdateAsync(download, false, _workspace.FullName, TestContext.Current.CancellationToken));
+            UpdateInstaller.PrepareUpdateAsync(download, false, TestContext.Current.CancellationToken));
         Assert.Single(_workspace.GetFiles());
     }
 

@@ -26,17 +26,23 @@ internal static class UpdateInstaller
         // Keep at most one completed setup in TEMP. It must outlive this process.
         var workspace = installed
             ? Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "KeyASIO"))
-            : Directory.CreateTempSubdirectory("KeyAsioUpdate_");
+            : PortableUpdate.CreateWorkspace();
         var download = Path.Combine(workspace.FullName, Path.GetRandomFileName());
         try
         {
             await DownloadAsync(asset, download, progress, cancellationToken).ConfigureAwait(false);
             if (!installed) progress.Report((SR.Update_Extracting, 100));
-            var startInfo = await PrepareUpdateAsync(download, installed, AppContext.BaseDirectory, cancellationToken)
+            var startInfo = await PrepareUpdateAsync(download, installed, cancellationToken)
                 .ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            if (!installed) progress.Report((SR.Update_Restarting, 100));
-            using var updater = Process.Start(startInfo) ?? throw new InvalidOperationException("Update could not start.");
+            if (installed)
+            {
+                using var setup = Process.Start(startInfo) ?? throw new InvalidOperationException("Setup could not start.");
+                return;
+            }
+
+            progress.Report((SR.Update_Restarting, 100));
+            await PortableUpdate.StartAsync(startInfo, cancellationToken).ConfigureAwait(false);
         }
         catch
         {
@@ -87,7 +93,7 @@ internal static class UpdateInstaller
         progress.Report((SR.Update_Downloading, 100));
     }
 
-    internal static async Task<ProcessStartInfo> PrepareUpdateAsync(string download, bool installed, string appDirectory,
+    internal static async Task<ProcessStartInfo> PrepareUpdateAsync(string download, bool installed,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -99,57 +105,15 @@ internal static class UpdateInstaller
             return new ProcessStartInfo(setup) { WorkingDirectory = workspace, UseShellExecute = false };
         }
 
+        var executable = Path.Combine(workspace, "KeyASIO.exe");
         using (var archive = ZipFile.OpenRead(download))
         {
             if (archive.Entries is not [{ FullName: "KeyASIO.exe", Length: > 0 } entry])
                 throw new InvalidDataException(SR.Update_NoSuitableDownload);
-            await entry.ExtractToFileAsync(Path.Combine(workspace, "KeyASIO.exe"), cancellationToken)
-                .ConfigureAwait(false);
+            await entry.ExtractToFileAsync(executable, cancellationToken).ConfigureAwait(false);
         }
 
         File.Delete(download);
-        var scriptPath = Path.Combine(workspace, "install.ps1");
-        const string script = """
-            param([int]$ProcessId, [string]$Destination)
-            $ErrorActionPreference = 'Stop'
-            try {
-                $process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
-                if ($process) { $process.WaitForExit() }
-                $target = Join-Path $Destination 'KeyASIO.exe'
-                $staged = Join-Path $Destination ([IO.Path]::GetRandomFileName())
-                $backup = "$staged.bak"
-                [IO.File]::Copy((Join-Path $PSScriptRoot 'KeyASIO.exe'), $staged)
-                [IO.File]::Replace($staged, $target, $backup)
-                try {
-                    $start = [Diagnostics.ProcessStartInfo]::new($target)
-                    $start.WorkingDirectory = $Destination
-                    $start.UseShellExecute = $false
-                    [Diagnostics.Process]::Start($start).Dispose()
-                } catch {
-                    [IO.File]::Replace($backup, $target, $staged)
-                    throw
-                }
-                [IO.File]::Delete($backup)
-            } finally {
-                if ($staged) { [IO.File]::Delete($staged) }
-                if ((Split-Path $PSScriptRoot -Parent) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
-                    (Split-Path $PSScriptRoot -Leaf) -like 'KeyAsioUpdate_*') {
-                    Remove-Item -LiteralPath $PSScriptRoot -Recurse -Force
-                }
-            }
-            """;
-        await File.WriteAllTextAsync(scriptPath, script, cancellationToken).ConfigureAwait(false);
-
-        return new ProcessStartInfo
-        {
-            FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
-            ArgumentList =
-            {
-                "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scriptPath,
-                Environment.ProcessId.ToString(), Path.TrimEndingDirectorySeparator(appDirectory)
-            },
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
+        return PortableUpdate.CreateStartInfo(executable);
     }
 }
