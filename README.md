@@ -173,7 +173,8 @@ CI publishes a separate `KeyAsio.PublishTests` project with the same runtime and
 settings. It checks the package layout and exercises the referenced application’s GC,
 JIT, settings, release metadata, beatmap parser, localization, audio controls and device
 enumeration without opening a playback stream. CI checks stereo panning with the host's
-native SIMD support, with AVX-512 disabled and with all AVX extensions disabled.
+native SIMD support and with AVX disabled. On 512-bit hosts the test also switches off
+the panning provider's AVX-512 path to exercise its 256-bit loop.
 To run the stock check locally, use
 
 ```powershell

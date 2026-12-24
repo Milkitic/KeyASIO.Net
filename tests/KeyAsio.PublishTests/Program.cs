@@ -56,6 +56,19 @@ internal static class PublishChecks
             (Avx.IsSupported || Vector256.IsHardwareAccelerated || !Sse2.IsSupported))
             throw new InvalidOperationException("Expected the SSE2 fallback without AVX.");
         CheckStereoBalance();
+        // A 512-bit host would otherwise skip the provider's 256-bit loop.
+        if (Vector512.IsHardwareAccelerated && ProfessionalBalanceProvider.EnableAvx512)
+        {
+            try
+            {
+                ProfessionalBalanceProvider.EnableAvx512 = false;
+                CheckStereoBalance();
+            }
+            finally
+            {
+                ProfessionalBalanceProvider.EnableAvx512 = true;
+            }
+        }
         if (requireSignature && !Secrets.VerifyUtils.VerifyFile(executable))
             throw new InvalidDataException("The published executable did not pass signature verification.");
         if (MemoryProfile.Parse(MemoryRules.Read()).Values.Count == 0)
@@ -125,6 +138,8 @@ internal static class PublishChecks
             if (output[i] != mid * 0.75f + side || output[i + 1] != mid * 1.25f - side)
                 throw new InvalidDataException($"Incorrect stereo balance at frame {i / 2}.");
         }
+        Console.WriteLine($"Stereo balance passed. EnableAvx512={ProfessionalBalanceProvider.EnableAvx512}, " +
+                          $"Vector512={Vector512.IsHardwareAccelerated}, Vector256={Vector256.IsHardwareAccelerated}.");
     }
 
     private sealed class StereoSamples(float[] samples) : ISampleProvider
