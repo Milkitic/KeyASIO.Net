@@ -172,7 +172,9 @@ When the signing key is present, `src/Signer.ps1` signs the finished executable.
 CI publishes a separate `KeyAsio.PublishTests` project with the same runtime and trim
 settings. It checks the package layout and exercises the referenced application’s GC,
 JIT, settings, release metadata, beatmap parser, localization, audio controls and device
-enumeration without opening a playback stream. To run the stock check locally, use
+enumeration without opening a playback stream. CI checks stereo panning with the host's
+native SIMD support, with AVX-512 disabled and with all AVX extensions disabled.
+To run the stock check locally, use
 
 ```powershell
 dotnet publish tests/KeyAsio.PublishTests -c Release -r win-x64 --self-contained true -p:UseSatoriGC=false -o tests/KeyAsio.PublishTests/bin/win64-stock

@@ -7,10 +7,12 @@ using KeyAsio.Common;
 using KeyAsio.Configuration;
 using KeyAsio.Configuration.Serialization;
 using KeyAsio.Core.Audio;
+using KeyAsio.Core.Audio.SampleProviders.BalancePans;
 using KeyAsio.Core.Memory.Configuration;
 using KeyAsio.Sync.Sources;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NAudio.Wave;
 
 namespace KeyAsio.PublishTests;
 
@@ -50,8 +52,10 @@ internal static class PublishChecks
 
         if (!RuntimeFeature.IsDynamicCodeCompiled || RuntimeInfo.IsSatori != expectSatori)
             throw new InvalidOperationException($"Unexpected runtime. JIT={RuntimeFeature.IsDynamicCodeCompiled}, Satori={RuntimeInfo.IsSatori}.");
-        if (Environment.GetEnvironmentVariable("DOTNET_EnableAVX2") == "0" && Avx2.IsSupported)
-            throw new InvalidOperationException("The AVX2 override was not honored.");
+        if (Environment.GetEnvironmentVariable("DOTNET_EnableAVX") == "0" &&
+            (Avx.IsSupported || Vector256.IsHardwareAccelerated || !Sse2.IsSupported))
+            throw new InvalidOperationException("Expected the SSE2 fallback without AVX.");
+        CheckStereoBalance();
         if (requireSignature && !Secrets.VerifyUtils.VerifyFile(executable))
             throw new InvalidDataException("The published executable did not pass signature verification.");
         if (MemoryProfile.Parse(MemoryRules.Read()).Values.Count == 0)
@@ -96,6 +100,41 @@ internal static class PublishChecks
         var devices = host.Services.GetRequiredService<IAudioDeviceManager>();
         var outputs = devices.GetCachedAvailableDevicesAsync().GetAwaiter().GetResult();
         Console.WriteLine($"Publish smoke test passed. Satori={RuntimeInfo.IsSatori}, JIT enabled, {outputs.Count} output entries. " +
-                          $"SSE2={Sse2.IsSupported}, AVX2={Avx2.IsSupported}, Vector512={Vector512.IsHardwareAccelerated}.");
+                          $"SSE2={Sse2.IsSupported}, AVX2={Avx2.IsSupported}, Vector256={Vector256.IsHardwareAccelerated}, Vector512={Vector512.IsHardwareAccelerated}.");
+    }
+
+    private static void CheckStereoBalance()
+    {
+        // 15 frames exercise the widest available loop, the 128-bit loop and a scalar tail.
+        // Binary fractions keep the reference calculation exact at every width.
+        var input = new float[30];
+        for (int i = 0; i < input.Length; i++) input[i] = (i % 7 - 3) / 8f;
+        var pan = new ProfessionalBalanceProvider
+        {
+            Source = new StereoSamples(input),
+            Mode = BalanceMode.CenterFocus,
+            Balance = 0.5f
+        };
+        Span<float> output = stackalloc float[input.Length];
+        if (pan.Read(output) != input.Length)
+            throw new InvalidDataException("Incomplete stereo buffer.");
+        for (int i = 0; i < input.Length; i += 2)
+        {
+            float mid = (input[i] + input[i + 1]) * 0.5f;
+            float side = (input[i] - input[i + 1]) * 0.25f;
+            if (output[i] != mid * 0.75f + side || output[i + 1] != mid * 1.25f - side)
+                throw new InvalidDataException($"Incorrect stereo balance at frame {i / 2}.");
+        }
+    }
+
+    private sealed class StereoSamples(float[] samples) : ISampleProvider
+    {
+        public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(48000, 2);
+
+        public int Read(Span<float> buffer)
+        {
+            samples.CopyTo(buffer);
+            return samples.Length;
+        }
     }
 }
