@@ -30,6 +30,7 @@
     <StyleInclude Source="/Styles/Controls.axaml" />
     <StyleInclude Source="/Styles/SettingItemStyles.axaml" />
     <StyleInclude Source="/Styles/StatBadgeStyles.axaml" />
+    <StyleInclude Source="/Styles/TagBadgeStyles.axaml" />
     <smoothScroll:ScrollViewerSmoothTheme />
   </Application.Styles>
 </Application>

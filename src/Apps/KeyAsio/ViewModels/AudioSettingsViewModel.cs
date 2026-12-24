@@ -54,6 +54,8 @@ public partial class AudioSettingsViewModel : ObservableObject
         PlaybackEngine = playbackEngine;
 
         PlaybackEngine.DeviceError += PlaybackEngine_DeviceError;
+        PlaybackEngine.DeviceStarted += _ => RefreshSampleRate();
+        PlaybackEngine.DeviceStopped += RefreshSampleRate;
 
         _ = InitializeAudioSettingsAsync();
     }
@@ -78,6 +80,8 @@ public partial class AudioSettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsDirectSound))]
     [NotifyPropertyChangedFor(nameof(SupportsMinimumLatency))]
     [NotifyPropertyChangedFor(nameof(UsesMixRate))]
+    [NotifyPropertyChangedFor(nameof(MixRateDisplay))]
+    [NotifyPropertyChangedFor(nameof(FallbackMixRateDisplay))]
     public partial DeviceDescription? SelectedAudioDevice { get; set; }
 
     [ObservableProperty]
@@ -93,13 +97,37 @@ public partial class AudioSettingsViewModel : ObservableObject
     public bool IsDirectSound => SelectedDriverType == WavePlayerType.DirectSound && SelectedAudioDevice != null;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsesMixRate))]
     public partial double TargetBufferSize { get; set; }
 
     [ObservableProperty]
     public partial int ForceAsioBufferSize { get; set; }
 
     public bool SupportsMinimumLatency => IsAsio || IsWasapi;
-    public bool UsesMixRate => IsWasapi && !IsExclusiveMode && (UseMinimumLatency || TargetBufferSize == 0);
+    private int TargetLatencyMs => (int)TargetBufferSize;
+    private DeviceDescription? ActiveSelection =>
+        PlaybackEngine?.CurrentDeviceDescription is { } active && DeviceComparer.Instance.Equals(active, SelectedAudioDevice)
+            ? active : null;
+
+    public bool UsesMixRate => IsWasapi && !IsExclusiveMode && (UseMinimumLatency || TargetLatencyMs == 0) &&
+        ActiveSelection is not { WasapiLowLatencyActive: false, WasapiLowLatencyUnavailableReason: not null };
+
+    public string MixRateDisplay => ActiveSelection is { WasapiLowLatencyActive: true }
+        ? $"Windows ({PlaybackEngine.EngineWaveFormat.SampleRate} Hz)"
+        : "Windows";
+
+    // A driver can decline the minimum period after the graph has already switched to the mix rate.
+    public string? FallbackMixRateDisplay =>
+        ActiveSelection is { WasapiLowLatencyUnavailableReason: not null } &&
+        PlaybackEngine.EngineWaveFormat is { } format && PlaybackEngine.SourceWaveFormat.SampleRate != format.SampleRate
+            ? $"Windows ({format.SampleRate} Hz)" : null;
+
+    private void RefreshSampleRate()
+    {
+        OnPropertyChanged(nameof(UsesMixRate));
+        OnPropertyChanged(nameof(MixRateDisplay));
+        OnPropertyChanged(nameof(FallbackMixRateDisplay));
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UsesMixRate))]
@@ -372,7 +400,7 @@ public partial class AudioSettingsViewModel : ObservableObject
     private DeviceDescription? GetRequestedDevice() => SelectedAudioDevice is { } selected
         ? selected with
         {
-            Latency = (int)TargetBufferSize,
+            Latency = TargetLatencyMs,
             IsExclusive = IsExclusiveMode,
             ForceASIOBufferSize = (ushort)ForceAsioBufferSize,
             UseMinimumLatency = SupportsMinimumLatency && UseMinimumLatency,

@@ -106,6 +106,31 @@ public sealed class ProviderMigrationTests
     }
 
     [Fact]
+    public async Task PcmCacheReusesMatchingRatesOnlyForBothPathsAndContent()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var path = Path.Combine(AppContext.BaseDirectory, "files", "normal-hitnormal.wav");
+        var cache = new AudioCacheManager(NullLogger<AudioCacheManager>.Instance);
+        try
+        {
+            var original = await cache.GetOrCreateOrEmptyFromFileAsync(path, new WaveFormat(44100, 2));
+            await using var sameFile = File.OpenRead(path);
+            var alias = await cache.TryGetOrCreateAsync("alias", sameFile, Format);
+            var switched = await cache.GetOrCreateOrEmptyFromFileAsync(path, Format);
+
+            Assert.Equal(44100, original.CachedAudio!.WaveFormat.SampleRate);
+            Assert.Equal(48000, alias.CachedAudio!.WaveFormat.SampleRate);
+            Assert.Same(alias.CachedAudio, switched.CachedAudio);
+            Assert.True(switched.CachedAudio!.Length > 0);
+            Assert.Equal(CacheGetStatus.Hit, switched.Status);
+        }
+        finally
+        {
+            cache.ClearAll();
+        }
+    }
+
+    [Fact]
     public void SteadyStateOutputAdapterAndMixerDoNotAllocate()
     {
         var mixer = new QueueMixingSampleProvider(Format) { ReadFully = true };

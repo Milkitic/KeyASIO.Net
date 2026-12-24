@@ -10,13 +10,15 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NAudio.Core" />
-    <!-- Compile the unmodified release sources. The alias only changes converter selection. -->
+    <!-- Keep upstream sources intact. AsioDevice uses our converter and buffer selection. -->
     <Compile Include="$(NAudioRoot)\src\NAudio.Asio\*.cs" Link="Upstream\%(Filename)%(Extension)" />
+    <Using Include="KeyAsio.Asio.PlaybackDriver" Alias="AsioDriverExt" />
     <Using Include="KeyAsio.Asio.StereoSampleConverter" Alias="AsioSampleConvertor" />
     <None Include="$(NAudioRoot)\LICENSE" Link="NAudio.LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
       <_Parameter1>windows</_Parameter1>
     </AssemblyAttribute>
+    <InternalsVisibleTo Include="KeyAsio.Core.Audio" />
     <InternalsVisibleTo Include="AudioTests" />
     <InternalsVisibleTo Include="SimdBenchmarks" />
   </ItemGroup>

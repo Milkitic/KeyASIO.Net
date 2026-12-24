@@ -52,13 +52,22 @@
                 </ComboBox>
               </controls:SettingItem>
 
-              <controls:SettingItem Header="{I18N {x:Static lang:SRKeys.Audio_SampleRate}}" Icon="Waveform">
-                <ComboBox
-                  MinWidth="{StaticResource SettingControlWidthSmall}"
-                  Classes="SettingItem"
-                  IsEnabled="{Binding !AudioSettings.UsesMixRate}"
-                  ItemsSource="{Binding AudioSettings.SupportedSampleRates}"
-                  SelectedItem="{Binding AudioSettings.SelectedSampleRate}" />
+              <controls:SettingItem
+                Header="{I18N {x:Static lang:SRKeys.Audio_SampleRate}}"
+                Description="{Binding AudioSettings.FallbackMixRateDisplay}"
+                Icon="Waveform">
+                <Grid>
+                  <ComboBox
+                    MinWidth="{StaticResource SettingControlWidthSmall}"
+                    Classes="SettingItem"
+                    IsVisible="{Binding !AudioSettings.UsesMixRate}"
+                    ItemsSource="{Binding AudioSettings.SupportedSampleRates}"
+                    SelectedItem="{Binding AudioSettings.SelectedSampleRate}" />
+                  <TextBlock
+                    Classes="Value"
+                    IsVisible="{Binding AudioSettings.UsesMixRate}"
+                    Text="{Binding AudioSettings.MixRateDisplay}" />
+                </Grid>
               </controls:SettingItem>
             </StackPanel>
           </suki:GroupBox>
@@ -68,9 +77,24 @@
           <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Audio_LatencyAndBuffer}}">
             <StackPanel Spacing="{StaticResource SpacingLarge}">
               <controls:SettingItem
+                Header="{I18N {x:Static lang:SRKeys.Audio_ExclusiveMode}}"
+                Icon="Lock"
+                IsVisible="{Binding AudioSettings.IsWasapi}">
+                <CheckBox IsChecked="{Binding AudioSettings.IsExclusiveMode}" />
+              </controls:SettingItem>
+
+              <controls:SettingItem
+                Header="{I18N {x:Static lang:SRKeys.Audio_WasapiRaw}}"
+                Description="{I18N {x:Static lang:SRKeys.Audio_WasapiRawDescription}}"
+                Icon="Waveform"
+                IsVisible="{Binding AudioSettings.IsWasapi}">
+                <CheckBox IsChecked="{Binding AudioSettings.WasapiRawMode}" />
+              </controls:SettingItem>
+
+              <controls:SettingItem
                 Header="{I18N {x:Static lang:SRKeys.Audio_MinimumLatency}}"
                 Description="{I18N {x:Static lang:SRKeys.Audio_MinimumLatencyDescription}}"
-                Icon="TimerSand"
+                Icon="ArrowCollapseVertical"
                 IsVisible="{Binding AudioSettings.SupportsMinimumLatency}">
                 <CheckBox IsChecked="{Binding AudioSettings.UseMinimumLatency}" />
               </controls:SettingItem>
@@ -96,23 +120,6 @@
                   Minimum="0"
                   Value="{Binding AudioSettings.ForceAsioBufferSize}" />
               </StackPanel>
-
-              <Separator Classes="Section" IsVisible="{Binding AudioSettings.IsWasapi}" />
-
-              <controls:SettingItem
-                Header="{I18N {x:Static lang:SRKeys.Audio_ExclusiveMode}}"
-                Icon="Lock"
-                IsVisible="{Binding AudioSettings.IsWasapi}">
-                <CheckBox IsChecked="{Binding AudioSettings.IsExclusiveMode}" />
-              </controls:SettingItem>
-
-              <controls:SettingItem
-                Header="{I18N {x:Static lang:SRKeys.Audio_WasapiRaw}}"
-                Description="{I18N {x:Static lang:SRKeys.Audio_WasapiRawDescription}}"
-                Icon="Waveform"
-                IsVisible="{Binding AudioSettings.IsWasapi}">
-                <CheckBox IsChecked="{Binding AudioSettings.WasapiRawMode}" />
-              </controls:SettingItem>
             </StackPanel>
           </suki:GroupBox>
         </suki:GlassCard>

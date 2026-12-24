@@ -193,7 +193,7 @@
     <value>低遅延システムの準備ができました。デバイスの起動失敗やノイズが出る場合は「目標遅延」を上げてください。</value>
   </data>
   <data name="Audio_InfoBar_Message_WasapiNonExclusive" xml:space="preserve">
-    <value>共有モードの遅延を抑えるには、最小バッファーを使うか、目標を 0 ms に設定して Windows のサンプルレートに合わせてください。</value>
+    <value>低遅延を要求するには、最小バッファーを使うか、目標を 0 ms に設定してください。共有モードで低遅延が有効になると、Windows のミックスサンプルレートが自動的に適用されます。</value>
   </data>
   <data name="Audio_InfoBar_Title_Attention" xml:space="preserve">
     <value>注意</value>
@@ -211,10 +211,10 @@
     <value>最小バッファーを使う</value>
   </data>
   <data name="Audio_MinimumLatencyDescription" xml:space="preserve">
-    <value>デバイスの最小バッファーを要求します。WASAPI 共有モードでは、対応していれば Windows のサンプルレートに合わせます。音が途切れる場合は無効にしてください。</value>
+    <value>デバイスの最小バッファーを要求します。音が途切れる場合は無効にしてください。</value>
   </data>
   <data name="Audio_WasapiRaw" xml:space="preserve">
-    <value>WASAPI RAW モード</value>
+    <value>RAW モード</value>
   </data>
   <data name="Audio_WasapiRawDescription" xml:space="preserve">
     <value>Windows のオプションの音声効果をバイパスします。対応機器では処理の遅延を軽減できる場合があります。</value>

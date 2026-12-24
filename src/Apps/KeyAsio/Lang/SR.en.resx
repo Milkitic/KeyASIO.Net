@@ -193,7 +193,7 @@
     <value>Low latency system is ready. If playback fails or crackles, try increasing 'Target Latency'.</value>
   </data>
   <data name="Audio_InfoBar_Message_WasapiNonExclusive" xml:space="preserve">
-    <value>For lower latency in shared mode, use the minimum buffer or set the target to 0 ms and match the Windows sample rate.</value>
+    <value>Use the minimum buffer or set the target to 0 ms to request low latency. When active, shared mode uses the Windows mix rate automatically.</value>
   </data>
   <data name="Audio_InfoBar_Title_Attention" xml:space="preserve">
     <value>Attention</value>
@@ -211,10 +211,10 @@
     <value>Use minimum buffer</value>
   </data>
   <data name="Audio_MinimumLatencyDescription" xml:space="preserve">
-    <value>Use the smallest buffer reported by the device. Shared WASAPI also matches the Windows sample rate when supported. Turn this off if audio crackles.</value>
+    <value>Use the smallest buffer reported by the device. Turn this off if audio crackles.</value>
   </data>
   <data name="Audio_WasapiRaw" xml:space="preserve">
-    <value>WASAPI raw mode</value>
+    <value>Raw mode</value>
   </data>
   <data name="Audio_WasapiRawDescription" xml:space="preserve">
     <value>Bypass optional Windows audio enhancements. This may reduce processing delay on supported devices.</value>

@@ -16,6 +16,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
     private readonly ILogger<AudioEngine> _logger;
     private readonly Lock _deviceLock = new();
     private SingleSynchronizationContext? _ownedContext;
+    private bool _disposed;
 
     private readonly EnhancedVolumeSampleProvider _effectVolumeSampleProvider = new(null) { ExcludeFromPool = true };
     private readonly EnhancedVolumeSampleProvider _musicVolumeSampleProvider = new(null) { ExcludeFromPool = true };
@@ -117,6 +118,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
             StopDeviceCore();
         }
 
+        ObjectDisposedException.ThrowIf(_disposed, this);
         var creationDeviceDescription = PrepareDeviceDescriptionForCreation(deviceDescription, waveFormat);
         var (outputDevice, actualDescription) = OpenAndPlay(creationDeviceDescription, waveFormat);
         CurrentDevice = outputDevice;
@@ -211,13 +213,14 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         var (player, actual) = _audioDeviceManager.CreateDevice(description, SynchronizationContext.Current);
         try
         {
-            ConfigureMixer(waveFormat, GetEngineFormat(player, actual, waveFormat));
+            var output = OperatingSystem.IsWindows() && player is WasapiWavePlayer owned ? owned.Player : player;
+            ConfigureMixer(waveFormat, GetEngineFormat(output, actual, waveFormat));
             player.Init(RootSampleProvider);
             PrepareRealtimeBuffers(player);
             player.Play();
             if (OperatingSystem.IsWindows() && player is AsioWavePlayer asio)
                 actual = asio.GetDescription(actual);
-            else if (OperatingSystem.IsWindows() && player is WasapiPlayer wasapi)
+            else if (OperatingSystem.IsWindows() && output is WasapiPlayer wasapi)
             {
                 actual = actual with
                 {
@@ -242,7 +245,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
     {
         int frames = player switch
         {
-            AsioWavePlayer asio => asio.FramesPerBuffer,
+            AsioWavePlayer asio when OperatingSystem.IsWindows() => asio.FramesPerBuffer,
             IWaveLatency latency => AudioBufferPolicy.RealtimePreallocationFrames(
                 latency.AverageLatency, EngineWaveFormat.SampleRate),
             _ => 0
@@ -259,6 +262,16 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
             music.PrepareForPlayback(samples);
     }
 
+    private static bool IsRawModeRejection(Exception error)
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        if (error is CoreAudioException core) return core.ErrorCode == AudioClientErrorCode.RawModeUnsupported;
+
+        // NAudio 3.4 reports a missing IAudioClient2 without a dedicated HRESULT.
+        return error is InvalidOperationException &&
+               error.Message.Contains("requires IAudioClient2", StringComparison.Ordinal);
+    }
+
     private (IWavePlayer, DeviceDescription) OpenAndPlay(DeviceDescription? description, WaveFormat waveFormat)
     {
         (IWavePlayer, DeviceDescription) Start()
@@ -267,8 +280,8 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
             {
                 return InitializeOutput(description, waveFormat);
             }
-            catch (CoreAudioException ex) when (description is { WavePlayerType: WavePlayerType.WASAPI, WasapiRawMode: true } &&
-                                                ex.ErrorCode == AudioClientErrorCode.RawModeUnsupported)
+            catch (Exception ex) when (description is { WavePlayerType: WavePlayerType.WASAPI, WasapiRawMode: true } &&
+                                       IsRawModeRejection(ex))
             {
                 // SetClientProperties rejected RAW. Retry on a fresh client, keeping the requested settings.
                 _logger.LogWarning("The WASAPI endpoint rejected raw mode. Retrying with system processing.");
@@ -370,8 +383,14 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         // Let that work run first and discard requests from devices that have since closed.
         if (!_deviceLock.TryEnter())
         {
-            SynchronizationContext.Current?.Post(_ => UpdateAsioDevice(sender, reset), null);
-            return;
+            if (SynchronizationContext.Current is { } context)
+            {
+                context.Post(_ => UpdateAsioDevice(sender, reset), null);
+                return;
+            }
+
+            // Without a captured context NAudio dispatches on the thread pool, which can wait.
+            _deviceLock.Enter();
         }
 
         try
@@ -383,9 +402,10 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
             {
                 if (reset)
                 {
-                    asio.Device.Stop();
-                    asio.Device.Reinitialize();
-                    asio.Device.Start();
+                    bool restart = asio.PlaybackState == PlaybackState.Playing;
+                    asio.Reinitialize();
+                    PrepareRealtimeBuffers(asio);
+                    if (restart) asio.Play();
                     _logger.LogInformation("ASIO driver reset completed successfully.");
                 }
 
@@ -422,14 +442,29 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
 
     public void Dispose()
     {
-        StopDevice();
-        var context = Interlocked.Exchange(ref _ownedContext, null);
-        if (context == null) return;
-        // SingleSynchronizationContext.Dispose joins its thread.
-        if (SynchronizationContext.Current == context)
-            ThreadPool.QueueUserWorkItem(static owner => owner.Dispose(), context, preferLocal: false);
-        else
-            context.Dispose();
+        SingleSynchronizationContext? context = null;
+        try
+        {
+            lock (_deviceLock)
+            {
+                if (_disposed) return;
+                _disposed = true;
+                context = _ownedContext;
+                _ownedContext = null;
+                StopDeviceCore();
+            }
+        }
+        finally
+        {
+            // Joining the STA must happen outside the device lock and off the STA itself.
+            if (context != null)
+            {
+                if (SynchronizationContext.Current == context)
+                    ThreadPool.QueueUserWorkItem(static owner => owner.Dispose(), context, preferLocal: false);
+                else
+                    context.Dispose();
+            }
+        }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

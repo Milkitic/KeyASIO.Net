@@ -340,7 +340,7 @@ namespace KeyAsio.Lang {
         }
 
         /// <summary>
-        ///   Use the smallest buffer reported by the device. Shared WASAPI also matches the Windows sample rate when supported. Turn this off if audio crackles.
+        ///   Use the smallest buffer reported by the device. Turn this off if audio crackles.
         /// </summary>
         internal static string Audio_MinimumLatencyDescription {
             get {

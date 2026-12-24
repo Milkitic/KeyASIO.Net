@@ -75,26 +75,56 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
             ? DeviceDescription.WasapiDefault
             : DeviceDescription.DirectSoundDefault;
 
-        IWavePlayer wavePlayer = description.WavePlayerType switch
+        return description.WavePlayerType switch
         {
-            WavePlayerType.ASIO => new AsioWavePlayer(description),
-            WavePlayerType.DirectSound => CreateDirectSound(description),
-            WavePlayerType.WASAPI => CreateWasapi(description),
+            WavePlayerType.ASIO => CreateAsio(description),
+            WavePlayerType.DirectSound => CreateDirectSoundDevice(description),
+            WavePlayerType.WASAPI => CreateWasapiDevice(description),
             _ => throw new ArgumentOutOfRangeException()
         };
-        return (wavePlayer, description);
     }
 
-    private DirectSoundOut CreateDirectSound(DeviceDescription description)
+    private (IWavePlayer Player, DeviceDescription ActualDescription) CreateAsio(DeviceDescription description)
+    {
+        var actual = description with
+        {
+            FriendlyName = string.IsNullOrEmpty(description.FriendlyName) ? description.DeviceId : description.FriendlyName
+        };
+        return (new AsioWavePlayer(description), actual);
+    }
+
+    private (IWavePlayer Player, DeviceDescription ActualDescription) CreateDirectSoundDevice(DeviceDescription description)
     {
         var device = DeviceComparer.Instance.Equals(description, DeviceDescription.DirectSoundDefault)
             ? new DirectSoundOut(description.Latency)
             : new DirectSoundOut(Guid.Parse(description.DeviceId!), description.Latency);
 
-        return device;
+        var friendlyName = description.FriendlyName;
+        if (string.IsNullOrEmpty(friendlyName))
+        {
+            if (DeviceComparer.Instance.Equals(description, DeviceDescription.DirectSoundDefault))
+            {
+                friendlyName = DeviceDescription.DirectSoundDefault.FriendlyName;
+            }
+            else
+            {
+                try
+                {
+                    var deviceId = Guid.Parse(description.DeviceId!);
+                    friendlyName = DirectSoundOut.Devices.FirstOrDefault(d => d.Guid == deviceId)?.Description;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Could not query the friendly name of DirectSound device {DeviceId}.",
+                        description.DeviceId);
+                }
+            }
+        }
+
+        return (device, description with { FriendlyName = friendlyName });
     }
 
-    private WasapiPlayer CreateWasapi(DeviceDescription description)
+    private (IWavePlayer Player, DeviceDescription ActualDescription) CreateWasapiDevice(DeviceDescription description)
     {
         MMDevice? endpoint = null;
         try
@@ -102,6 +132,11 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
             endpoint = description.DeviceId is null
                 ? _mmDeviceEnumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Console)
                 : _mmDeviceEnumerator.GetDevice(description.DeviceId);
+            var friendlyName = !string.IsNullOrEmpty(description.FriendlyName)
+                ? description.FriendlyName
+                : description.DeviceId is null
+                    ? DeviceDescription.WasapiDefault.FriendlyName
+                    : endpoint.FriendlyName;
             var builder = new WasapiPlayerBuilder().WithDevice(endpoint).WithEventSync().WithMmcssThreadPriority()
                 .WithCategory(AudioStreamCategory.GameMedia);
             if (description.WasapiRawMode) builder.WithRawMode();
@@ -118,7 +153,9 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
                 builder.WithLowLatency();
             }
 
-            return builder.WithLatency(AudioBufferPolicy.WasapiMilliseconds(description, minimumPeriod)).Build();
+            var actual = description with { FriendlyName = friendlyName };
+            var player = builder.WithLatency(AudioBufferPolicy.WasapiMilliseconds(description, minimumPeriod)).Build();
+            return (new WasapiWavePlayer(player, endpoint), actual);
         }
         catch (Exception ex)
         {
@@ -126,7 +163,7 @@ public sealed class AudioDeviceManager : IAudioDeviceManager
             if (description.DeviceId == null) throw;
             _logger.LogError(ex, "Error opening WASAPI device {DeviceId}. Falling back to default.",
                 description.DeviceId);
-            return CreateWasapi(description with { DeviceId = null });
+            return CreateWasapiDevice(description with { DeviceId = null, FriendlyName = null });
         }
     }
 

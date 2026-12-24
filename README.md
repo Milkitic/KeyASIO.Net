@@ -130,8 +130,8 @@ In Exclusive mode osu! can lose control of the audio device and its internal clo
 - **.NET 10 SDK** (net10.0, x64). The solution file is `KeyAsio.Net.slnx`.
 - Package versions are centralized in `Directory.Packages.props`.
 - NAudio 3.4.0 comes from NuGet except for ASIO. `KeyAsio.Asio` compiles the matching
-  [upstream release](https://github.com/naudio/NAudio/tree/v3.4.0/src/NAudio.Asio) with a small
-  stereo conversion patch. When updating NAudio, move the submodule and `NAudioVersion` together.
+  [upstream release](https://github.com/naudio/NAudio/tree/v3.4.0/src/NAudio.Asio) with local
+  stereo conversion and buffer selection. When updating NAudio, move the submodule and `NAudioVersion` together.
   Existing checkouts switching from the old fork can run `git submodule sync -- dependencies/NAudio`.
 - `Milki.Extensions.*`, `ManagedSoundTouch` and `OverlayAPI.LazerProtocol` are also built from submodules.
 - The regular win-x64 publish uses Satori CoreCLR and runs `Signer.ps1` when a private key is present.

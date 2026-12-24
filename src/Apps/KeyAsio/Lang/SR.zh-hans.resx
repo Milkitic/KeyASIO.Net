@@ -193,7 +193,7 @@
     <value>低延迟系统已就绪。若设备启动失败或出现爆音，请尝试调高“目标延迟”。</value>
   </data>
   <data name="Audio_InfoBar_Message_WasapiNonExclusive" xml:space="preserve">
-    <value>共享模式下可启用最小缓冲区，或将目标设为 0 ms 并手动匹配 Windows 混音采样率。</value>
+    <value>启用最小缓冲区或将目标延迟设为 0 ms 可请求低延迟。共享模式下，低延迟生效时将自动使用 Windows 混音采样率。</value>
   </data>
   <data name="Audio_InfoBar_Title_Attention" xml:space="preserve">
     <value>注意</value>
@@ -211,10 +211,10 @@
     <value>使用最小缓冲区</value>
   </data>
   <data name="Audio_MinimumLatencyDescription" xml:space="preserve">
-    <value>请求设备支持的最小缓冲区。WASAPI 共享模式会在支持时匹配 Windows 混音采样率。如果有爆音，请关闭此项并增大缓冲区。</value>
+    <value>请求设备支持的最小缓冲区。如果有爆音，请关闭此项并增大缓冲区。</value>
   </data>
   <data name="Audio_WasapiRaw" xml:space="preserve">
-    <value>WASAPI 原始模式</value>
+    <value>原始模式</value>
   </data>
   <data name="Audio_WasapiRawDescription" xml:space="preserve">
     <value>跳过可选的 Windows 音效处理，在支持的设备上可能减少处理延迟。</value>

@@ -6,20 +6,20 @@ using KeyAsio.Services;
 using KeyAsio.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using NAudio.Wave;
 
 namespace KeyAsio.UnitTests;
 
 public sealed class AudioBufferPolicyTests
 {
     [Theory]
-    [InlineData(32, 2048, -1, 32)]
-    [InlineData(48, 512, -1, 64)]
-    [InlineData(48, 512, 16, 48)]
-    [InlineData(96, 96, 0, 96)]
-    [InlineData(48, 50, -1, null)]
-    [InlineData(0, 256, 32, null)]
-    [InlineData(256, 128, 1, null)]
-    public void MinimumAsioBufferHonorsDriverLimits(int min, int max, int step, int? expected)
+    [InlineData(32, 2048, 32)]
+    [InlineData(48, 512, 48)]
+    [InlineData(96, 96, 96)]
+    [InlineData(48, 50, 48)]
+    [InlineData(0, 256, null)]
+    [InlineData(256, 128, null)]
+    public void MinimumAsioBufferHonorsDriverLimits(int min, int max, int? expected)
     {
         var device = new DeviceDescription
         {
@@ -27,9 +27,9 @@ public sealed class AudioBufferPolicyTests
             UseMinimumLatency = true,
             ForceASIOBufferSize = 128
         };
-        Assert.Equal(expected, AudioBufferPolicy.AsioFrames(device, min, max, step));
-        Assert.Equal(128, AudioBufferPolicy.AsioFrames(device with { UseMinimumLatency = false }, min, max, step));
-        Assert.Null(AudioBufferPolicy.AsioFrames(new DeviceDescription(), min, max, step));
+        Assert.Equal(expected, AudioBufferPolicy.AsioFrames(device, min, max));
+        Assert.Equal(128, AudioBufferPolicy.AsioFrames(device with { UseMinimumLatency = false }, min, max));
+        Assert.Null(AudioBufferPolicy.AsioFrames(new DeviceDescription(), min, max));
     }
 
     [Theory]
@@ -101,6 +101,61 @@ public sealed class AudioBufferPolicyTests
         Assert.True(saved.Audio.PlaybackDevice is { UseMinimumLatency: true, WasapiRawMode: true, Latency: 17 });
         Assert.Equal(48000, saved.Audio.SampleRate);
         Assert.True(yamlBeforeRuntime.Contains("useMinimumLatency", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public async Task SampleRateSelectionFollowsWholeMillisecondsAndTheActiveDevice()
+    {
+        var device = DeviceDescription.WasapiDefault;
+        var other = device with { DeviceId = "other" };
+        var settings = new AppSettings();
+        settings.Audio.PlaybackDevice = device with { Latency = 15 };
+        settings.Audio.SampleRate = 44100;
+        var manager = new Mock<IAudioDeviceManager>();
+        manager.Setup(m => m.GetCachedAvailableDevicesAsync()).ReturnsAsync([device, other]);
+        var engine = new Mock<IPlaybackEngine>();
+        var operations = new Mock<IAudioDeviceOperationCoordinator>();
+        var fallback = device with { WasapiLowLatencyUnavailableReason = "IAudioClient3 unavailable" };
+        operations.Setup(m => m.ApplyAsync(device, 44100, It.IsAny<CancellationToken>()))
+            .Callback(() =>
+            {
+                engine.SetupGet(e => e.CurrentDeviceDescription).Returns(fallback);
+                engine.Raise(e => e.DeviceStarted += null, fallback);
+            })
+            .ReturnsAsync(new AudioDeviceOperationResult(true, fallback));
+        var vm = new AudioSettingsViewModel(NullLogger<AudioSettingsViewModel>.Instance, settings,
+            manager.Object, engine.Object, operations.Object);
+        var states = new List<bool>();
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(vm.UsesMixRate)) states.Add(vm.UsesMixRate);
+        };
+
+        vm.TargetBufferSize = 0.5;
+        vm.TargetBufferSize = 1;
+        vm.TargetBufferSize = 0;
+        Assert.Equal([true, false, true], states);
+        await vm.ApplyAudioSettings();
+        Assert.False(vm.UsesMixRate);
+        Assert.False(states[^1]);
+        Assert.False(vm.HasUnsavedAudioChanges);
+        Assert.Null(vm.FallbackMixRateDisplay);
+
+        engine.SetupGet(e => e.SourceWaveFormat).Returns(new WaveFormat(44100, 2));
+        engine.SetupGet(e => e.EngineWaveFormat).Returns(WaveFormat.CreateIeeeFloatWaveFormat(48000, 2));
+        Assert.Contains("48000 Hz", vm.FallbackMixRateDisplay);
+        Assert.False(vm.UsesMixRate);
+
+        var active = device with { WasapiLowLatencyActive = true };
+        engine.SetupGet(e => e.CurrentDeviceDescription).Returns(active);
+        engine.Raise(e => e.DeviceStarted += null, active);
+        Assert.True(states[^1]);
+        Assert.Null(vm.FallbackMixRateDisplay);
+        Assert.Contains("48000 Hz", vm.MixRateDisplay);
+        vm.SelectedAudioDevice = other;
+        Assert.True(vm.UsesMixRate);
+        Assert.DoesNotContain("48000 Hz", vm.MixRateDisplay);
+        Assert.Equal(44100, vm.SelectedSampleRate);
     }
 
     [AvaloniaFact]
