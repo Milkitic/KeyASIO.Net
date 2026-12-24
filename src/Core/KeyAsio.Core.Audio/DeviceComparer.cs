@@ -28,12 +28,13 @@ public class DeviceComparer : IEqualityComparer<DeviceDescription>
 
         if (d1.WavePlayerType == WavePlayerType.ASIO)
         {
-            return d1.ForceASIOBufferSize == d2.ForceASIOBufferSize;
+            return d1.UseMinimumLatency == d2.UseMinimumLatency && d1.ForceASIOBufferSize == d2.ForceASIOBufferSize;
         }
 
         if (d1.WavePlayerType == WavePlayerType.WASAPI)
         {
-            return d1.Latency == d2.Latency && d1.IsExclusive == d2.IsExclusive;
+            return d1.Latency == d2.Latency && d1.IsExclusive == d2.IsExclusive &&
+                   d1.UseMinimumLatency == d2.UseMinimumLatency && d1.WasapiRawMode == d2.WasapiRawMode;
         }
 
         return d1.Latency == d2.Latency;

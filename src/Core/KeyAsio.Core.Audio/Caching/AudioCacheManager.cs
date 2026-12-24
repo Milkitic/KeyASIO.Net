@@ -30,18 +30,18 @@ public class AudioCacheManager
         _useAutomaticMp3GaplessCorrection = useAutomaticMp3GaplessCorrection;
     }
 
-    public bool TryGet(string cacheKey, [NotNullWhen(true)] out CachedAudio? cachedAudio, string? category = null)
+    public bool TryGet(string cacheKey, [NotNullWhen(true)] out CachedAudio? cachedAudio, string? category = null) =>
+        TryGet(cacheKey, null, out cachedAudio, category);
+
+    public bool TryGet(string cacheKey, WaveFormat? waveFormat, [NotNullWhen(true)] out CachedAudio? cachedAudio,
+        string? category = null)
     {
         cachedAudio = null;
 
         if (!_categoryDictionary.TryGetValue(category ?? DefaultCategory, out var categoryCache))
             return false;
-        if (!categoryCache.PathHashCaches.TryGetValue(cacheKey, out var hash))
-            return false;
-        if (!categoryCache.AudioCachesByHash.TryGetValue(hash, out var lazyTask))
-            return false;
-        if (!lazyTask.IsValueCreated)
-            return false;
+        var lazyTask = categoryCache.Find(cacheKey, waveFormat?.SampleRate);
+        if (lazyTask is not { IsValueCreated: true }) return false;
 
         var task = lazyTask.Value;
 
@@ -54,17 +54,14 @@ public class AudioCacheManager
         return false;
     }
 
-    public async ValueTask<CachedAudio?> TryGetAsync(string cacheKey, string? category = null)
-    {
-        var categoryCache = _categoryDictionary.GetOrAdd(category ?? DefaultCategory, _ => new CategoryCache());
-        var pathCache = categoryCache.PathHashCaches;
-        var soundCache = categoryCache.AudioCachesByHash;
-        if (pathCache.TryGetValue(cacheKey, out var hash) && soundCache.TryGetValue(hash, out var lazyTask))
-        {
-            return await lazyTask.Value;
-        }
+    public ValueTask<CachedAudio?> TryGetAsync(string cacheKey, string? category = null) =>
+        TryGetAsync(cacheKey, category, null);
 
-        return null;
+    private async ValueTask<CachedAudio?> TryGetAsync(string cacheKey, string? category, int? sampleRate)
+    {
+        if (!_categoryDictionary.TryGetValue(category ?? DefaultCategory, out var categoryCache)) return null;
+        var lazyTask = categoryCache.Find(cacheKey, sampleRate);
+        return lazyTask == null ? null : await lazyTask.Value;
     }
 
     public async Task<CacheResult> GetOrCreateOrEmptyFromFileAsync(string filePath, WaveFormat waveFormat,
@@ -73,7 +70,7 @@ public class AudioCacheManager
         if (!File.Exists(filePath))
             return await GetOrCreateEmptyAsync(filePath, waveFormat, category);
 
-        var exist = await TryGetAsync(filePath, category);
+        var exist = await TryGetAsync(filePath, category, waveFormat.SampleRate);
         if (exist != null) return new CacheResult(exist, CacheGetStatus.Hit);
 
         await using var fs = File.OpenRead(filePath);
@@ -95,7 +92,7 @@ public class AudioCacheManager
     public async Task<CacheResult> GetOrCreateEmptyAsync(string cacheKey, WaveFormat waveFormat,
         string? category = null)
     {
-        var exist = await TryGetAsync(cacheKey, category);
+        var exist = await TryGetAsync(cacheKey, category, waveFormat.SampleRate);
         if (exist != null) return new CacheResult(exist, CacheGetStatus.Hit);
 
         using var fs = new MemoryStream(s_emptyWaveFile);
@@ -118,10 +115,8 @@ public class AudioCacheManager
         ArgumentNullException.ThrowIfNull(cacheKey, nameof(cacheKey));
 
         var categoryCache = _categoryDictionary.GetOrAdd(category ?? DefaultCategory, _ => new CategoryCache());
-        var pathCache = categoryCache.PathHashCaches;
-        var soundCache = categoryCache.AudioCachesByHash;
-
-        if (pathCache.TryGetValue(cacheKey, out var hash) && soundCache.TryGetValue(hash, out var lazyTask))
+        var lazyTask = categoryCache.Find(cacheKey, waveFormat.SampleRate);
+        if (lazyTask != null)
         {
             try
             {
@@ -135,37 +130,29 @@ public class AudioCacheManager
             }
         }
 
-        byte[] rentBuffer;
+        byte[]? rentBuffer = null;
+        PcmCacheKey key;
         int bytesRead;
         try
         {
-            rentBuffer = ArrayPool<byte>.Shared.Rent((int)fileStream.Length);
-            bytesRead = await fileStream.ReadAsync(rentBuffer.AsMemory(0, (int)fileStream.Length));
+            bytesRead = checked((int)(fileStream.Length - fileStream.Position));
+            rentBuffer = ArrayPool<byte>.Shared.Rent(bytesRead);
+            await fileStream.ReadExactlyAsync(rentBuffer.AsMemory(0, bytesRead));
             var fileData = rentBuffer.AsMemory(0, bytesRead);
-            hash = ComputeHash(fileData);
+            key = new PcmCacheKey(ComputeHash(fileData), waveFormat.SampleRate);
         }
         catch (Exception ex)
         {
+            if (rentBuffer != null) ArrayPool<byte>.Shared.Return(rentBuffer);
             _logger.LogError(ex, "Failed to read stream or compute hash for {CacheKey}", cacheKey);
             return CacheResult.Failed;
         }
 
-        pathCache[cacheKey] = hash;
+        categoryCache.KeysByPath[cacheKey] = key;
 
         var newLazyTask = new Lazy<Task<CachedAudio>>(() =>
-        {
-            try
-            {
-                return CreateAudioCacheAsync(cacheKey, hash, rentBuffer, bytesRead, waveFormat);
-                //return CreateAudioAsync(cacheKey, hash, rentBuffer, bytesRead, waveFormat);
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(rentBuffer);
-            }
-        });
-
-        lazyTask = soundCache.GetOrAdd(hash, newLazyTask);
+            CreateAudioCacheAsync(cacheKey, key.SourceHash, rentBuffer, bytesRead, waveFormat));
+        lazyTask = categoryCache.AudioByKey.GetOrAdd(key, newLazyTask);
 
         try
         {
@@ -176,8 +163,13 @@ public class AudioCacheManager
         catch (Exception ex)
         {
             _logger?.LogError(ex, "Error while creating cached sound: {Path}", cacheKey);
-            soundCache.TryRemove(hash, out _);
+            categoryCache.AudioByKey.TryRemove(key, out _);
             return CacheResult.Failed;
+        }
+        finally
+        {
+            // Also return buffers when another cache key already supplied the same content.
+            ArrayPool<byte>.Shared.Return(rentBuffer);
         }
     }
 
@@ -193,7 +185,7 @@ public class AudioCacheManager
     {
         if (!_categoryDictionary.TryGetValue(category ?? DefaultCategory, out var categoryCache)) return;
 
-        foreach (var lazy in categoryCache.AudioCachesByHash.Values)
+        foreach (var lazy in categoryCache.AudioByKey.Values)
         {
             if (!lazy.IsValueCreated) continue;
             var task = lazy.Value;
@@ -213,8 +205,8 @@ public class AudioCacheManager
             }, TaskScheduler.Default);
         }
 
-        categoryCache.PathHashCaches.Clear();
-        categoryCache.AudioCachesByHash.Clear();
+        categoryCache.KeysByPath.Clear();
+        categoryCache.AudioByKey.Clear();
     }
 
     private static string ComputeHash(ReadOnlyMemory<byte> data)
@@ -225,78 +217,81 @@ public class AudioCacheManager
     private async Task<CachedAudio> CreateAudioCacheAsync(string cacheKey, string hash, byte[] rentBuffer,
         int bytesRead, WaveFormat waveFormat)
     {
-        await using var audioFileReader = new AudioFileReader(rentBuffer, 0, bytesRead);
-        var (waveProvider, estimatedShortSamples) =
-            GetWaveProvider(audioFileReader, cacheKey, waveFormat.SampleRate);
-        var cachedWaveFormat = waveProvider.WaveFormat;
-
-        var sw = HighPrecisionTimer.StartNew();
-
-        int estimatedBytes = Math.Max(estimatedShortSamples > 0
-            ? (int)(estimatedShortSamples * 2) // 16-bit = 2 bytes
-            : (int)(audioFileReader.Length), 4096);
-
-        var owner = UnmanagedByteMemoryOwner.Allocate(estimatedBytes);
-
-        int totalBytes = 0;
-        int currentCapacity = estimatedBytes;
-
-        var bufferSize = Math.Min(cachedWaveFormat.AverageBytesPerSecond, 64 * 1024);
-        var readBuffer = ArrayPool<byte>.Shared.Rent(bufferSize);
-
+        UnmanagedByteMemoryOwner? owner = null;
         try
         {
-            int read;
-            while ((read = waveProvider.Read(readBuffer, 0, readBuffer.Length)) > 0)
-            {
-                // 检查容量是否足够
-                if (totalBytes + read > currentCapacity)
-                {
-                    int newCapacity = Math.Max(currentCapacity * 2, totalBytes + read);
-                    owner.Resize(newCapacity);
-                    currentCapacity = newCapacity;
-                }
+            await using var audioFileReader = new AudioFileReader(rentBuffer, 0, bytesRead);
+            var (waveProvider, estimatedShortSamples) =
+                GetWaveProvider(audioFileReader, cacheKey, waveFormat.SampleRate);
+            using var resampler = ReferenceEquals(waveProvider, audioFileReader.ReaderStream)
+                ? null : waveProvider as IDisposable;
+            var cachedWaveFormat = waveProvider.WaveFormat;
 
-                new Span<byte>(readBuffer, 0, read).CopyTo(owner.Memory.Span.Slice(totalBytes));
-                totalBytes += read;
+            var sw = HighPrecisionTimer.StartNew();
+
+            int estimatedBytes = Math.Max(estimatedShortSamples > 0
+                ? (int)(estimatedShortSamples * 2) // 16-bit = 2 bytes
+                : (int)(audioFileReader.Length), 4096);
+
+            owner = UnmanagedByteMemoryOwner.Allocate(estimatedBytes);
+            int totalBytes = ReadPcm(waveProvider, owner);
+
+            if (_useAutomaticMp3GaplessCorrection &&
+                Mp3GaplessInfo.TryRead(rentBuffer.AsSpan(0, bytesRead), out var mp3GaplessInfo))
+            {
+                var correction = Mp3GaplessAudioTrimmer.Apply(
+                    owner.Memory.Span.Slice(0, totalBytes),
+                    cachedWaveFormat,
+                    mp3GaplessInfo);
+
+                if (correction.Applied)
+                {
+                    owner.Dispose();
+                    owner = correction.Owner!;
+                    totalBytes = correction.Length;
+                    _logger?.LogDebug(
+                        "Applied MP3 gapless correction for {CacheKey}: startSkip={StartSkipFrames} frames, " +
+                        "totalDiscard={TotalDiscardFrames} frames",
+                        cacheKey,
+                        correction.StartSkipFrames,
+                        correction.TotalDiscardFrames);
+                }
             }
+
+            owner.Resize(totalBytes);
+
+            _logger?.LogDebug("Cached {CacheKey} (Unmanaged) in {Elapsed:N2}ms", cacheKey, sw.Elapsed.TotalMilliseconds);
+            return new CachedAudio(hash, owner, totalBytes, cachedWaveFormat);
+        }
+        catch
+        {
+            owner?.Dispose();
+            throw;
+        }
+    }
+
+    private static int ReadPcm(IWaveProvider waveProvider, UnmanagedByteMemoryOwner owner)
+    {
+        var bufferSize = Math.Min(waveProvider.WaveFormat.AverageBytesPerSecond, 64 * 1024);
+        var readBuffer = ArrayPool<byte>.Shared.Rent(bufferSize);
+        try
+        {
+            int totalBytes = 0;
+            int read;
+            while ((read = waveProvider.Read(readBuffer.AsSpan(0, bufferSize))) > 0)
+            {
+                int required = checked(totalBytes + read);
+                if (required > owner.Length) owner.Resize(Math.Max(owner.Length * 2, required));
+                readBuffer.AsSpan(0, read).CopyTo(owner.Memory.Span[totalBytes..]);
+                totalBytes = required;
+            }
+
+            return totalBytes;
         }
         finally
         {
             ArrayPool<byte>.Shared.Return(readBuffer);
-            if (waveProvider is IDisposable d) d.Dispose();
         }
-
-        if (_useAutomaticMp3GaplessCorrection &&
-            Mp3GaplessInfo.TryRead(rentBuffer.AsSpan(0, bytesRead), out var mp3GaplessInfo))
-        {
-            var correction = Mp3GaplessAudioTrimmer.Apply(
-                owner.Memory.Span.Slice(0, totalBytes),
-                cachedWaveFormat,
-                mp3GaplessInfo);
-
-            if (correction.Applied)
-            {
-                owner.Dispose();
-                owner = correction.Owner!;
-                totalBytes = correction.Length;
-                currentCapacity = totalBytes;
-                _logger?.LogDebug(
-                    "Applied MP3 gapless correction for {CacheKey}: startSkip={StartSkipFrames} frames, " +
-                    "totalDiscard={TotalDiscardFrames} frames",
-                    cacheKey,
-                    correction.StartSkipFrames,
-                    correction.TotalDiscardFrames);
-            }
-        }
-
-        if (totalBytes < currentCapacity)
-        {
-            owner.Resize(totalBytes);
-        }
-
-        _logger?.LogDebug("Cached {CacheKey} (Unmanaged) in {Elapsed:N2}ms", cacheKey, sw.Elapsed.TotalMilliseconds);
-        return new CachedAudio(hash, owner, totalBytes, cachedWaveFormat);
     }
 
     private (IWaveProvider waveProvider, long estimatedShortSamples) GetWaveProvider(
@@ -307,8 +302,10 @@ public class AudioCacheManager
         IWaveProvider provider;
         long estimatedSamples = -1;
 
-        bool formatMatches = audioFileReader.WaveFormat.SampleRate == targetSampleRate &&
-                             audioFileReader.WaveFormat is
+        // The outer reader always exposes float samples. A matching decoder can feed the cache directly.
+        var decoded = audioFileReader.ReaderStream;
+        bool formatMatches = decoded.WaveFormat.SampleRate == targetSampleRate &&
+                             decoded.WaveFormat is
                              {
                                  Channels: 2,
                                  Encoding: WaveFormatEncoding.Pcm,
@@ -317,14 +314,14 @@ public class AudioCacheManager
 
         if (formatMatches)
         {
-            provider = audioFileReader;
-            if (audioFileReader.Length > 0)
-            {
-                estimatedSamples = audioFileReader.Length / 2;
-            }
+            provider = decoded;
+            estimatedSamples = decoded.Length / sizeof(short);
         }
         else
         {
+            if (!OperatingSystem.IsWindows())
+                throw new PlatformNotSupportedException("Media Foundation resampling requires Windows.");
+
             try
             {
                 var resampler = new MediaFoundationResampler(audioFileReader, targetFormat)
@@ -342,7 +339,6 @@ public class AudioCacheManager
             catch (Exception ex)
             {
                 _logger?.LogError(ex, "Error initializing resampler for {File}", cacheKey);
-                audioFileReader.Dispose();
                 throw;
             }
         }

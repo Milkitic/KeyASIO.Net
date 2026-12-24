@@ -142,14 +142,14 @@ public sealed class MusicStateTests : IDisposable
         foreach (var input in _mixer.Inputs)
         {
             Array.Clear(buffer);
-            input.Read(buffer, 0, buffer.Length);
+            input.Read(buffer);
             Assert.Equal(0, buffer.Count(sample => Math.Abs(sample) > 1e-5f));
         }
 
         await TickAsync(gameTime, 250);
         Array.Clear(buffer);
         var track = Assert.Single(_mixer.Inputs);
-        Assert.True(track.Read(buffer, 0, buffer.Length) > 0);
+        Assert.True(track.Read(buffer) > 0);
         Assert.Contains(buffer, sample => Math.Abs(sample) > 1e-5f);
     }
 

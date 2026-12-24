@@ -6,7 +6,8 @@ namespace SimdBenchmarks
     {
         static void Main(string[] args)
         {
-            var _ = BenchmarkRunner.Run(typeof(Program).Assembly);
+            var benchmarks = BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly);
+            benchmarks.Run(args.Length == 0 ? ["--filter", "*"] : args);
         }
     }
 }

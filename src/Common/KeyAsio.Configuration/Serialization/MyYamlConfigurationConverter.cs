@@ -98,6 +98,22 @@ public class MyYamlConfigurationConverter : YamlConfigurationConverter
         if (obj is AppSettings yamlModel)
         {
             var builder = new SerializerBuilder()
+                .WithAttributeOverride(typeof(DeviceDescription), nameof(DeviceDescription.FriendlyName),
+                    new YamlIgnoreAttribute())
+                .WithAttributeOverride(typeof(DeviceDescription), nameof(DeviceDescription.WasapiLatencyMs),
+                    new YamlIgnoreAttribute())
+                .WithAttributeOverride(typeof(DeviceDescription), nameof(DeviceDescription.WasapiRawModeUnavailable),
+                    new YamlIgnoreAttribute())
+                .WithAttributeOverride(typeof(DeviceDescription), nameof(DeviceDescription.WasapiLowLatencyActive),
+                    new YamlIgnoreAttribute())
+                .WithAttributeOverride(typeof(DeviceDescription), nameof(DeviceDescription.WasapiLowLatencyUnavailableReason),
+                    new YamlIgnoreAttribute())
+                .WithAttributeOverride(typeof(DeviceDescription), nameof(DeviceDescription.AsioFramesPerBuffer),
+                    new YamlIgnoreAttribute())
+                .WithAttributeOverride(typeof(DeviceDescription), nameof(DeviceDescription.AsioLatencyMs),
+                    new YamlIgnoreAttribute())
+                .WithAttributeOverride(typeof(DeviceDescription), nameof(DeviceDescription.AsioActualSamples),
+                    new YamlIgnoreAttribute())
                 .WithNamingConvention(CamelCaseNamingConvention.Instance)
                 .WithEmissionPhaseObjectGraphVisitor(args => new DescriptionCommentsObjectGraphVisitor(args.InnerVisitor))
                 .DisableAliases()

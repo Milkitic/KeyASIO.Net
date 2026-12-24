@@ -8,7 +8,6 @@ using KeyAsio.Core.Audio.SampleProviders.BalancePans;
 using KeyAsio.Lang;
 using KeyAsio.Services;
 using Microsoft.Extensions.Logging;
-using NAudio.Wave;
 using SukiUI.Toasts;
 using System.Collections.ObjectModel;
 
@@ -55,6 +54,8 @@ public partial class AudioSettingsViewModel : ObservableObject
         PlaybackEngine = playbackEngine;
 
         PlaybackEngine.DeviceError += PlaybackEngine_DeviceError;
+        PlaybackEngine.DeviceStarted += _ => RefreshSampleRate();
+        PlaybackEngine.DeviceStopped += RefreshSampleRate;
 
         _ = InitializeAudioSettingsAsync();
     }
@@ -77,12 +78,18 @@ public partial class AudioSettingsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsAsio))]
     [NotifyPropertyChangedFor(nameof(IsWasapi))]
     [NotifyPropertyChangedFor(nameof(IsDirectSound))]
+    [NotifyPropertyChangedFor(nameof(SupportsMinimumLatency))]
+    [NotifyPropertyChangedFor(nameof(UsesMixRate))]
+    [NotifyPropertyChangedFor(nameof(MixRateDisplay))]
+    [NotifyPropertyChangedFor(nameof(FallbackMixRateDisplay))]
     public partial DeviceDescription? SelectedAudioDevice { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAsio))]
     [NotifyPropertyChangedFor(nameof(IsWasapi))]
     [NotifyPropertyChangedFor(nameof(IsDirectSound))]
+    [NotifyPropertyChangedFor(nameof(SupportsMinimumLatency))]
+    [NotifyPropertyChangedFor(nameof(UsesMixRate))]
     public partial WavePlayerType SelectedDriverType { get; set; }
 
     public bool IsAsio => SelectedDriverType == WavePlayerType.ASIO && SelectedAudioDevice != null;
@@ -90,22 +97,51 @@ public partial class AudioSettingsViewModel : ObservableObject
     public bool IsDirectSound => SelectedDriverType == WavePlayerType.DirectSound && SelectedAudioDevice != null;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsesMixRate))]
     public partial double TargetBufferSize { get; set; }
 
     [ObservableProperty]
     public partial int ForceAsioBufferSize { get; set; }
 
+    public bool SupportsMinimumLatency => IsAsio || IsWasapi;
+    private int TargetLatencyMs => (int)TargetBufferSize;
+    private DeviceDescription? ActiveSelection =>
+        PlaybackEngine?.CurrentDeviceDescription is { } active && DeviceComparer.Instance.Equals(active, SelectedAudioDevice)
+            ? active : null;
+
+    public bool UsesMixRate => IsWasapi && !IsExclusiveMode && (UseMinimumLatency || TargetLatencyMs == 0) &&
+        ActiveSelection is not { WasapiLowLatencyActive: false, WasapiLowLatencyUnavailableReason: not null };
+
+    public string MixRateDisplay => ActiveSelection is { WasapiLowLatencyActive: true }
+        ? $"Windows ({PlaybackEngine.EngineWaveFormat.SampleRate} Hz)"
+        : "Windows";
+
+    // A driver can decline the minimum period after the graph has already switched to the mix rate.
+    public string? FallbackMixRateDisplay =>
+        ActiveSelection is { WasapiLowLatencyUnavailableReason: not null } &&
+        PlaybackEngine.EngineWaveFormat is { } format && PlaybackEngine.SourceWaveFormat.SampleRate != format.SampleRate
+            ? $"Windows ({format.SampleRate} Hz)" : null;
+
+    private void RefreshSampleRate()
+    {
+        OnPropertyChanged(nameof(UsesMixRate));
+        OnPropertyChanged(nameof(MixRateDisplay));
+        OnPropertyChanged(nameof(FallbackMixRateDisplay));
+    }
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsesMixRate))]
     public partial bool IsExclusiveMode { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsesMixRate))]
+    public partial bool UseMinimumLatency { get; set; }
+
+    [ObservableProperty]
+    public partial bool WasapiRawMode { get; set; }
+
+    [ObservableProperty]
     public partial int SelectedSampleRate { get; set; }
-
-    [ObservableProperty]
-    public partial string FramesPerBuffer { get; set; }
-
-    [ObservableProperty]
-    public partial double AsioLatencyMs { get; set; }
 
     [ObservableProperty]
     public partial string? DeviceErrorMessage { get; set; }
@@ -161,8 +197,8 @@ public partial class AudioSettingsViewModel : ObservableObject
             {
                 if (!IsExclusiveMode)
                 {
-                    InfoBarSeverity = NotificationType.Warning;
-                    InfoBarTitle = SRKeys.Audio_InfoBar_Title_Attention;
+                    InfoBarSeverity = NotificationType.Information;
+                    InfoBarTitle = SRKeys.Audio_InfoBar_Title_Suggestion;
                     InfoBarMessage = SRKeys.Audio_InfoBar_Message_WasapiNonExclusive;
                 }
                 else
@@ -186,17 +222,7 @@ public partial class AudioSettingsViewModel : ObservableObject
     {
         DeviceErrorMessage = null;
         DeviceFullErrorMessage = null;
-        DeviceDescription? requestedDevice = null;
-        if (SelectedAudioDevice != null)
-        {
-            requestedDevice = SelectedAudioDevice with
-            {
-                Latency = (int)TargetBufferSize,
-                IsExclusive = IsExclusiveMode,
-                ForceASIOBufferSize = (ushort)ForceAsioBufferSize
-            };
-        }
-
+        var requestedDevice = GetRequestedDevice();
         var result = await _deviceOperations.ApplyAsync(requestedDevice, SelectedSampleRate);
         ApplyOperationResult(result);
         if (!result.IsSuccess)
@@ -225,9 +251,9 @@ public partial class AudioSettingsViewModel : ObservableObject
     [RelayCommand]
     public void OpenAsioPanel()
     {
-        if (PlaybackEngine.CurrentDevice is AsioOut asioOut)
+        if (OperatingSystem.IsWindows() && PlaybackEngine.CurrentDevice is AsioWavePlayer asio)
         {
-            asioOut.ShowControlPanel();
+            asio.ShowControlPanel();
         }
     }
 
@@ -297,15 +323,23 @@ public partial class AudioSettingsViewModel : ObservableObject
 
     partial void OnSelectedAudioDeviceChanged(DeviceDescription? value)
     {
-        if (value != null && !_isInitializing)
-        {
-            TargetBufferSize = value.Latency;
-            IsExclusiveMode = value.IsExclusive;
-            ForceAsioBufferSize = value.ForceASIOBufferSize;
-        }
+        if (!_isInitializing) LoadDeviceSettings(value);
 
         CheckAudioChanges();
     }
+
+    private void LoadDeviceSettings(DeviceDescription? device)
+    {
+        TargetBufferSize = device?.Latency ?? 0;
+        IsExclusiveMode = device?.IsExclusive ?? false;
+        ForceAsioBufferSize = device?.ForceASIOBufferSize ?? 0;
+        UseMinimumLatency = device?.UseMinimumLatency ?? false;
+        WasapiRawMode = device?.WasapiRawMode ?? false;
+    }
+
+    partial void OnUseMinimumLatencyChanged(bool value) => CheckAudioChanges();
+
+    partial void OnWasapiRawModeChanged(bool value) => CheckAudioChanges();
 
     partial void OnSelectedSampleRateChanged(int value) => CheckAudioChanges();
 
@@ -339,10 +373,6 @@ public partial class AudioSettingsViewModel : ObservableObject
 
                 var match = filtered.FirstOrDefault(d => d.DeviceId == _appSettings.Audio.PlaybackDevice.DeviceId);
                 SelectedAudioDevice = match ?? filtered.FirstOrDefault();
-
-                TargetBufferSize = _appSettings.Audio.PlaybackDevice.Latency;
-                IsExclusiveMode = _appSettings.Audio.PlaybackDevice.IsExclusive;
-                ForceAsioBufferSize = _appSettings.Audio.PlaybackDevice.ForceASIOBufferSize;
             }
             else
             {
@@ -355,6 +385,7 @@ public partial class AudioSettingsViewModel : ObservableObject
                 SelectedAudioDevice = null;
             }
 
+            LoadDeviceSettings(_appSettings.Audio.PlaybackDevice);
             SelectedSampleRate = _appSettings.Audio.SampleRate;
         }
         finally
@@ -366,24 +397,23 @@ public partial class AudioSettingsViewModel : ObservableObject
         }
     }
 
+    private DeviceDescription? GetRequestedDevice() => SelectedAudioDevice is { } selected
+        ? selected with
+        {
+            Latency = TargetLatencyMs,
+            IsExclusive = IsExclusiveMode,
+            ForceASIOBufferSize = (ushort)ForceAsioBufferSize,
+            UseMinimumLatency = SupportsMinimumLatency && UseMinimumLatency,
+            WasapiRawMode = IsWasapi && WasapiRawMode
+        }
+        : null;
+
     private void CheckAudioChanges()
     {
         if (_isInitializing) return;
 
-        // Construct potential new device description to compare
-        DeviceDescription? potentialDevice = null;
-        if (SelectedAudioDevice != null)
-        {
-            potentialDevice = SelectedAudioDevice with
-            {
-                Latency = (int)TargetBufferSize,
-                IsExclusive = IsExclusiveMode,
-                ForceASIOBufferSize = (ushort)ForceAsioBufferSize
-            };
-        }
-
         HasUnsavedAudioChanges =
-            !DeviceComparer.AreSettingsEqual(potentialDevice, _originalAudioSettings.PlaybackDevice) ||
+            !DeviceComparer.AreSettingsEqual(GetRequestedDevice(), _originalAudioSettings.PlaybackDevice) ||
             SelectedSampleRate != _originalAudioSettings.SampleRate;
     }
 
@@ -402,13 +432,6 @@ public partial class AudioSettingsViewModel : ObservableObject
             DeviceFullErrorMessage = result.RollbackError is null
                 ? result.Error?.ToString()
                 : $"{result.Error}\n\nRollback failure:\n{result.RollbackError}";
-        }
-
-        if (PlaybackEngine.CurrentDevice is AsioOut asioOut &&
-            PlaybackEngine.CurrentDeviceDescription is { } actualDevice)
-        {
-            FramesPerBuffer = $"{asioOut.FramesPerBuffer}→{actualDevice.AsioActualSamples} samples";
-            AsioLatencyMs = actualDevice.AsioLatencyMs;
         }
 
         OnDeviceChanged?.Invoke(result.ActiveDevice);

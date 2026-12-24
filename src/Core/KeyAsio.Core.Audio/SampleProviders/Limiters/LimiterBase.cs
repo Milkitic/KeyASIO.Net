@@ -17,12 +17,12 @@ public abstract class LimiterBase : ISampleProvider
 
     public WaveFormat WaveFormat => Source.WaveFormat;
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        int samplesRead = Source.Read(buffer, offset, count);
-        if (samplesRead == 0) return 0;
+        int samplesRead = Source.Read(buffer);
+        if (samplesRead <= 0) return samplesRead;
 
-        Process(buffer, offset, samplesRead);
+        Process(buffer[..samplesRead]);
         return samplesRead;
     }
 
@@ -30,7 +30,5 @@ public abstract class LimiterBase : ISampleProvider
     /// Processes the audio buffer in-place.
     /// </summary>
     /// <param name="buffer">The buffer containing audio samples.</param>
-    /// <param name="offset">The offset to start processing.</param>
-    /// <param name="count">The number of samples to process.</param>
-    protected abstract void Process(float[] buffer, int offset, int count);
+    protected abstract void Process(Span<float> buffer);
 }

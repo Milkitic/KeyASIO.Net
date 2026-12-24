@@ -286,7 +286,7 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 Exclusive mode is disabled, which may result in higher latency. 的本地化字符串。
+        ///   查找类似 For lower latency in shared mode, use the minimum buffer or set the target to 0 ms and match the Windows sample rate. 的本地化字符串。
         /// </summary>
         internal static string Audio_InfoBar_Message_WasapiNonExclusive {
             get {
@@ -330,6 +330,60 @@ namespace KeyAsio.Lang {
             }
         }
         
+        /// <summary>
+        ///   Use minimum buffer
+        /// </summary>
+        internal static string Audio_MinimumLatency {
+            get {
+                return ResourceManager.GetString("Audio_MinimumLatency", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Use the smallest buffer reported by the device. Turn this off if audio crackles.
+        /// </summary>
+        internal static string Audio_MinimumLatencyDescription {
+            get {
+                return ResourceManager.GetString("Audio_MinimumLatencyDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   WASAPI raw mode
+        /// </summary>
+        internal static string Audio_WasapiRaw {
+            get {
+                return ResourceManager.GetString("Audio_WasapiRaw", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Bypass optional Windows audio enhancements. This may reduce processing delay on supported devices.
+        /// </summary>
+        internal static string Audio_WasapiRawDescription {
+            get {
+                return ResourceManager.GetString("Audio_WasapiRawDescription", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Estimated latency
+        /// </summary>
+        internal static string Audio_EstimatedLatency {
+            get {
+                return ResourceManager.GetString("Audio_EstimatedLatency", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Standard shared mode
+        /// </summary>
+        internal static string Audio_WasapiFallback {
+            get {
+                return ResourceManager.GetString("Audio_WasapiFallback", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   查找类似 Latency 的本地化字符串。
         /// </summary>

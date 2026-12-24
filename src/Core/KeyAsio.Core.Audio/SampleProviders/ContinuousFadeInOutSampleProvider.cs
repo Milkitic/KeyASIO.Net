@@ -35,10 +35,11 @@ public sealed class ContinuousFadeInOutSampleProvider : ISampleProvider
         BeginFade(0f, fadeDurationInMilliseconds);
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        var samplesRead = _source.Read(buffer, offset, count);
-        lock (_stateLock) ApplyGain(buffer, offset, samplesRead);
+        var samplesRead = _source.Read(buffer);
+        if (samplesRead <= 0) return samplesRead;
+        lock (_stateLock) ApplyGain(buffer[..samplesRead]);
         return samplesRead;
     }
 
@@ -62,33 +63,35 @@ public sealed class ContinuousFadeInOutSampleProvider : ISampleProvider
         }
     }
 
-    private void ApplyGain(float[] buffer, int offset, int samplesRead)
+    private void ApplyGain(Span<float> buffer)
     {
         int channels = WaveFormat.Channels;
         int sample = 0;
-        while (sample < samplesRead)
+        while (sample < buffer.Length)
         {
-            if (_isFading)
+            if (!_isFading)
             {
-                float progress = _fadeFramePosition / (float)_fadeFrameCount;
-                _currentGain = _fadeStartGain + (_fadeTargetGain - _fadeStartGain) * progress;
+                if (_currentGain == 0f) buffer[sample..].Clear();
+                return;
             }
 
-            int frameSamples = Math.Min(channels, samplesRead - sample);
+            float progress = _fadeFramePosition / (float)_fadeFrameCount;
+            _currentGain = _fadeStartGain + (_fadeTargetGain - _fadeStartGain) * progress;
+
+            int frameSamples = Math.Min(channels, buffer.Length - sample);
             if (_currentGain == 0f)
             {
-                Array.Clear(buffer, offset + sample, frameSamples);
+                buffer.Slice(sample, frameSamples).Clear();
             }
             else if (_currentGain != 1f)
             {
                 for (int channel = 0; channel < frameSamples; channel++)
                 {
-                    buffer[offset + sample + channel] *= _currentGain;
+                    buffer[sample + channel] *= _currentGain;
                 }
             }
 
             sample += frameSamples;
-            if (!_isFading) continue;
 
             _fadeFramePosition++;
             if (_fadeFramePosition < _fadeFrameCount) continue;

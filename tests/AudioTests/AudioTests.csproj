@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -29,6 +30,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../../dependencies/NAudio/tests/NAudioAsioFakeDriverTest/FakeAsioDriver*.cs" Link="Upstream/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

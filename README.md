@@ -129,11 +129,18 @@ In Exclusive mode osu! can lose control of the audio device and its internal clo
 
 - **.NET 10 SDK** (net10.0, x64). The solution file is `KeyAsio.Net.slnx`.
 - Package versions are centralized in `Directory.Packages.props`.
-- Some dependencies are vendored as projects under `dependencies/` (a trimmed `NAudio.Asio`,
-  `Milki.Extensions.*`, `ManagedSoundTouch`, and `OverlayAPI.LazerProtocol` for lazer IPC).
-- Native AOT is supported via the `Satori.targets` import; assembly signing runs through `Signer.ps1`
-  when a private key is present.
+- NAudio 3.4.0 comes from NuGet except for ASIO. `KeyAsio.Asio` compiles the matching
+  [upstream release](https://github.com/naudio/NAudio/tree/v3.4.0/src/NAudio.Asio) with local
+  stereo conversion and buffer selection. When updating NAudio, move the submodule and `NAudioVersion` together.
+  Existing checkouts switching from the old fork can run `git submodule sync -- dependencies/NAudio`.
+- `Milki.Extensions.*`, `ManagedSoundTouch` and `OverlayAPI.LazerProtocol` are also built from submodules.
+- The regular win-x64 publish uses Satori CoreCLR. Native AOT requires a separate publish path.
+  Assembly signing runs through `Signer.ps1` when a private key is present.
+- 低延迟设置与实测记录见 [`docs/audio-latency.md`](docs/audio-latency.md)。
 - SIMD benchmarks live in `benchmarks/SimdBenchmarks/` (BenchmarkDotNet).
+  Run `dotnet run -c Release --project benchmarks/SimdBenchmarks -- --filter "*AsioStereoBenchmark*"`
+  to compare NAudio and the selected converter at 128 stereo frames per call. The test
+  measures the conversion alone. Hardware and driver latency are outside its scope.
 
 ```
 git submodule update --init --recursive
@@ -199,7 +206,7 @@ EffectMixer ──┐
 MusicMixer  ──┘
 ```
 
-- **Backends:** ASIO (vendored `NAudio.Asio`), WASAPI (exclusive or shared, event-driven), DirectSound.
+- **Backends:** ASIO (`AsioDevice`), WASAPI (`WasapiPlayer`, exclusive or shared, event-driven), DirectSound.
 - **Caching:** audio is decoded once to 16-bit PCM in native memory (`UnmanagedByteMemoryOwner`),
   keyed by a Blake3 hash of the file content, and converted to float on playback via tiered SIMD
   (`SimdAudioConverter`: AVX-512 → AVX2 → `Vector<short>` → scalar).

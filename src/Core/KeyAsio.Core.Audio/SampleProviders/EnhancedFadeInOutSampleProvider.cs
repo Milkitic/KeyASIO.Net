@@ -66,71 +66,63 @@ public sealed class EnhancedFadeInOutSampleProvider : ISampleProvider
     /// Reads samples from this sample provider
     /// </summary>
     /// <param name="buffer">Buffer to read into</param>
-    /// <param name="offset">Offset within buffer to write to</param>
-    /// <param name="count">Number of samples desired</param>
     /// <returns>Number of samples read</returns>
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        int sourceSamplesRead = _source.Read(buffer, offset, count);
+        int sourceSamplesRead = _source.Read(buffer);
+        if (sourceSamplesRead <= 0) return sourceSamplesRead;
+        buffer = buffer[..sourceSamplesRead];
         lock (_lockObject)
         {
             if (_fadeState == FadeState.FadingIn)
             {
-                FadeIn(buffer, offset, sourceSamplesRead);
+                FadeIn(buffer);
             }
             else if (_fadeState == FadeState.FadingOut)
             {
-                FadeOut(buffer, offset, sourceSamplesRead);
+                FadeOut(buffer);
             }
             else if (_fadeState == FadeState.Silence)
             {
-                ClearBuffer(buffer, offset, count);
+                buffer.Clear();
             }
         }
 
         return sourceSamplesRead;
     }
 
-    private static void ClearBuffer(float[] buffer, int offset, int count)
-    {
-        for (int n = 0; n < count; n++)
-        {
-            buffer[n + offset] = 0;
-        }
-    }
-
-    private void FadeOut(float[] buffer, int offset, int sourceSamplesRead)
+    private void FadeOut(Span<float> buffer)
     {
         int sample = 0;
-        while (sample < sourceSamplesRead)
+        while (sample < buffer.Length)
         {
             float multiplier = 1.0f - (_fadeSamplePosition / (float)_fadeSampleCount);
             _currentMultiplier = 1f - multiplier;
-            for (int ch = 0; ch < _source.WaveFormat.Channels; ch++)
+            for (int ch = 0; ch < _source.WaveFormat.Channels && sample < buffer.Length; ch++)
             {
-                buffer[offset + sample++] *= multiplier;
+                buffer[sample++] *= multiplier;
             }
             _fadeSamplePosition++;
             if (_fadeSamplePosition > _fadeSampleCount)
             {
                 _fadeState = FadeState.Silence;
                 // clear out the end
-                ClearBuffer(buffer, sample + offset, sourceSamplesRead - sample);
+                buffer[sample..].Clear();
                 break;
             }
         }
     }
 
-    private void FadeIn(float[] buffer, int offset, int sourceSamplesRead)
+    private void FadeIn(Span<float> buffer)
     {
         int sample = 0;
-        while (sample < sourceSamplesRead)
+        while (sample < buffer.Length)
         {
             float multiplier = (_fadeSamplePosition / (float)_fadeSampleCount);
             _currentMultiplier = multiplier;
-            for (int ch = 0; ch < _source.WaveFormat.Channels; ch++)
+            for (int ch = 0; ch < _source.WaveFormat.Channels && sample < buffer.Length; ch++)
             {
-                buffer[offset + sample++] *= multiplier;
+                buffer[sample++] *= multiplier;
             }
             _fadeSamplePosition++;
             if (_fadeSamplePosition > _fadeSampleCount)

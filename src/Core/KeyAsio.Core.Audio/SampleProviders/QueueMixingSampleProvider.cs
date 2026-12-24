@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Numerics.Tensors;
 using KeyAsio.Core.Audio.Utils;
 using NAudio.Utils;
 using NAudio.Wave;
@@ -23,7 +22,7 @@ public sealed class QueueMixingSampleProvider : IMixingSampleProvider, IDisposab
 
     private int _estimatedSourceCount;
 
-    private bool _clearRequested;
+    private volatile bool _clearRequested;
     private float[] _mixerBuffer = new float[1024];
     private bool _isDisposed;
 
@@ -91,58 +90,40 @@ public sealed class QueueMixingSampleProvider : IMixingSampleProvider, IDisposab
         _clearRequested = true;
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    /// <summary>
+    /// Allocates the scratch buffer before the device callback starts. This keeps the first
+    /// low-latency render callback from growing the buffer on the real-time thread.
+    /// </summary>
+    internal void PrepareForPlayback(int sampleCount)
+    {
+        if (_isDisposed || sampleCount <= _mixerBuffer.Length) return;
+        _mixerBuffer = BufferHelpers.Ensure(_mixerBuffer, sampleCount);
+    }
+
+    public int Read(Span<float> buffer)
     {
         ProcessPendingChanges();
 
-        if (_sources.Count == 0)
-        {
-            if (WantsKeep) return SignalKeepAlive;
+        if (_sources.Count == 0 && WantsKeep) return SignalKeepAlive;
 
-            if (ReadFully)
-            {
-                buffer.AsSpan(offset, count).Clear();
-                return count;
-            }
-
-            return 0;
-        }
-
-        var maxSamplesRead = 0;
-
-        _mixerBuffer = BufferHelpers.Ensure(_mixerBuffer, count);
-
-        var outSpan = buffer.AsSpan(offset, count);
-        outSpan.Clear();
-
+        int maxSamplesRead = 0;
+        var scratch = MixerBuffer.Prepare(ref _mixerBuffer, _sources.Count, buffer.Length);
         for (var index = _sources.Count - 1; index >= 0; index--)
         {
             var source = _sources[index];
-
-            var samplesRead = source.Read(_mixerBuffer, 0, count);
-            if (samplesRead > 0)
-            {
-                var srcSpan = _mixerBuffer.AsSpan(0, samplesRead);
-                var dstSpan = outSpan.Slice(0, samplesRead);
-
-                TensorPrimitives.Add(dstSpan, srcSpan, dstSpan);
-
-                if (samplesRead > maxSamplesRead)
-                {
-                    maxSamplesRead = samplesRead;
-                }
-            }
-
+            int samplesRead = MixerBuffer.Mix(source, buffer, scratch, ref maxSamplesRead);
             if (samplesRead == SignalKeepAlive) continue;
 
-            if (samplesRead < count)
+            if (samplesRead < buffer.Length)
             {
                 RemoveSourceAt(index);
                 AudioRecycling.QueueForRecycle(source);
             }
         }
 
-        return ReadFully ? count : maxSamplesRead;
+        if (!ReadFully) return maxSamplesRead;
+        buffer[maxSamplesRead..].Clear();
+        return buffer.Length;
     }
 
     private void ProcessPendingChanges()

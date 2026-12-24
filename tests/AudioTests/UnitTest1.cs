@@ -38,7 +38,7 @@ public class UnitTest1
 
         while (writer.Length < totalBytes)
         {
-            int samplesRead = snare.Read(buffer, 0, buffer.Length);
+            int samplesRead = snare.Read(buffer);
             
             // SnareDrumOneShotProvider returns 0 (or partial) when finished, but zeroes the rest of the buffer.
             // We force writing the full buffer to ensure the output file has the desired duration (silence padding).

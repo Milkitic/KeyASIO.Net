@@ -3,12 +3,12 @@
     <Project Path="benchmarks\SimdBenchmarks\SimdBenchmarks.csproj" />
   </Folder>
   <Folder Name="/Dependencies/">
+    <Project Path="src/Core/KeyAsio.Asio/KeyAsio.Asio.csproj" />
     <Project Path="dependencies/ManagedSoundTouch/ManagedSoundTouch/ManagedSoundTouch.csproj" />
     <Project Path="dependencies/osu.Game.Rulesets.OverlayAPI/OverlayAPI.LazerProtocol/OverlayAPI.LazerProtocol.csproj" />
     <Project Path="dependencies\Milki.Extensions\src\Milki.Extensions.Configuration\Milki.Extensions.Configuration.csproj" />
     <Project Path="dependencies\Milki.Extensions\src\Milki.Extensions.MouseKeyHook\Milki.Extensions.MouseKeyHook.csproj" />
     <Project Path="dependencies\Milki.Extensions\src\Milki.Extensions.Threading\Milki.Extensions.Threading.csproj" />
-    <Project Path="dependencies\NAudio\NAudio.Asio\NAudio.Asio.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/KeyAsio.UnitTests/KeyAsio.UnitTests.csproj" />

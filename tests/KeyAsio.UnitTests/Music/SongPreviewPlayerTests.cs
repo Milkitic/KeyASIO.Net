@@ -27,7 +27,7 @@ public sealed class SongPreviewPlayerTests : IDisposable
 
         for (int i = 0; i < 2; i++)
         {
-            Assert.Equal(buffer.Length, mixer.Read(buffer, 0, buffer.Length));
+            Assert.Equal(buffer.Length, mixer.Read(buffer));
             Assert.True(buffer[^1] > 0);
         }
     }
@@ -44,9 +44,9 @@ public sealed class SongPreviewPlayerTests : IDisposable
         await player.SelectAsync(new BeatmapIdentifier(second.Beatmap), null);
 
         var buffer = new float[512];
-        Assert.Equal(0, oldInput.Read(buffer, 0, buffer.Length));
+        Assert.Equal(0, oldInput.Read(buffer));
         var input = Assert.Single(_mixer.Inputs);
-        Assert.True(input.Read(buffer, 0, buffer.Length) > 0);
+        Assert.True(input.Read(buffer) > 0);
         Assert.Contains(buffer, sample => sample != 0);
     }
 

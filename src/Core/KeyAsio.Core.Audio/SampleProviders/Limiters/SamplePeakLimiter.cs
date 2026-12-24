@@ -129,10 +129,10 @@ public sealed class SamplePeakLimiter : LimiterBase
         }
     }
 
-    protected override void Process(float[] buffer, int offset, int count)
+    protected override void Process(Span<float> buffer)
     {
         int channels = _channels;
-        int frameCount = count / _channels;
+        int frameCount = buffer.Length / _channels;
 
         float gainReduction = _currentGain;
         int writePos = _writePos;
@@ -150,7 +150,7 @@ public sealed class SamplePeakLimiter : LimiterBase
 
         for (int frame = 0; frame < frameCount; frame++)
         {
-            int bufferIndex = offset + (frame * channels);
+            int bufferIndex = frame * channels;
 
             // 计算输入帧的峰值
             float inputPeak = 0f;

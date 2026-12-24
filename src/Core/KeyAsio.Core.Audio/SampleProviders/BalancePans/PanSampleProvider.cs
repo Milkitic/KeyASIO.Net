@@ -28,15 +28,15 @@ public sealed class PanSampleProvider : ISampleProvider
 
     public WaveFormat WaveFormat => _sourceProvider.WaveFormat;
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(Span<float> buffer)
     {
-        if (count == 0) return 0;
-        int samplesRead = _sourceProvider.Read(buffer, offset, count);
-        if (_channels != 2) return samplesRead;
+        if (buffer.IsEmpty) return 0;
+        int samplesRead = _sourceProvider.Read(buffer);
+        if (samplesRead < 2 || _channels != 2) return samplesRead;
         if (_balanceValue == 0) return samplesRead;
-        for (int n = 0; n < count; n += 2)
+        for (int n = 0; n + 1 < samplesRead; n += 2)
         {
-            var leftIndex = offset + n;
+            var leftIndex = n;
             var rightIndex = leftIndex + 1;
             var left = buffer[leftIndex];
             var right = buffer[rightIndex];

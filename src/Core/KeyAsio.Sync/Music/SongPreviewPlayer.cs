@@ -145,7 +145,7 @@ public sealed class SongPreviewPlayer(ILogger<SongPreviewPlayer> logger, IMusicP
                 _file.CurrentTime = start;
                 _loop = new PreviewLoop(_file, start);
                 ISampleProvider source = _loop;
-                if (source.WaveFormat.Channels == 1) source = new MonoToStereoSampleProvider(source);
+                if (source.WaveFormat.Channels == 1) source = source.ToStereo();
                 if (source.WaveFormat.SampleRate != outputFormat.SampleRate)
                     source = new WdlResamplingSampleProvider(source, outputFormat.SampleRate);
 
@@ -160,13 +160,13 @@ public sealed class SongPreviewPlayer(ILogger<SongPreviewPlayer> logger, IMusicP
             }
         }
 
-        public int Read(float[] buffer, int offset, int count)
+        public int Read(Span<float> buffer)
         {
             lock (_readLock)
             {
                 // Removals may still be queued on the audio thread after the reader closes.
                 if (_disposed) return 0;
-                return _fade.Read(buffer, offset, count);
+                return _fade.Read(buffer);
             }
         }
 
@@ -197,13 +197,13 @@ public sealed class SongPreviewPlayer(ILogger<SongPreviewPlayer> logger, IMusicP
         public WaveFormat WaveFormat => file.WaveFormat;
         public bool EnableLooping { get; set; } = true;
 
-        public int Read(float[] buffer, int offset, int count)
+        public int Read(Span<float> buffer)
         {
-            int total = file.Read(buffer, offset, count);
-            while (EnableLooping && total < count)
+            int total = file.Read(buffer);
+            while (EnableLooping && total < buffer.Length)
             {
                 file.CurrentTime = start;
-                int read = file.Read(buffer, offset + total, count - total);
+                int read = file.Read(buffer[total..]);
                 if (read == 0) break;
                 total += read;
             }

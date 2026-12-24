@@ -203,40 +203,41 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
         _rightCrossGain = 0f;
     }
 
-    public int Read(float[] buffer, int offset, int sampleCount)
+    public int Read(Span<float> buffer)
     {
         if (Source == null)
         {
-            Array.Clear(buffer, offset, sampleCount);
-            return sampleCount;
+            buffer.Clear();
+            return buffer.Length;
         }
 
-        if (sampleCount == 0) return 0;
-        int samplesRead = Source.Read(buffer, offset, sampleCount);
+        if (buffer.IsEmpty) return 0;
+        int samplesRead = Source.Read(buffer);
 
-        if (_balanceValue == 0 || _mode == BalanceMode.Off)
+        if (samplesRead < 2 || _balanceValue == 0 || _mode == BalanceMode.Off)
         {
             return samplesRead;
         }
 
+        buffer = buffer[..(samplesRead & ~1)];
         if (_mode == BalanceMode.CenterFocus)
         {
             if (s_canUseVectorization)
             {
-                ProcessCenterFocusVectorized(buffer.AsSpan(offset, samplesRead));
+                ProcessCenterFocusVectorized(buffer);
             }
             else
             {
-                ProcessCenterFocusSafe(buffer, offset, samplesRead);
+                ProcessCenterFocusSafe(buffer);
             }
         }
         else if (s_canUseVectorization)
         {
-            ProcessStandardVectorized(buffer.AsSpan(offset, samplesRead));
+            ProcessStandardVectorized(buffer);
         }
         else
         {
-            ProcessStandardSafe(buffer, offset, samplesRead);
+            ProcessStandardSafe(buffer);
         }
 
         return samplesRead;
@@ -327,10 +328,9 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
         }
     }
 
-    private void ProcessStandardSafe(float[] buffer, int offset, int count)
+    private void ProcessStandardSafe(Span<float> buffer)
     {
-        int endIndex = offset + count;
-        for (int i = offset; i < endIndex; i += 2)
+        for (int i = 0; i < buffer.Length; i += 2)
         {
             float left = buffer[i];
             float right = buffer[i + 1];
@@ -339,14 +339,13 @@ public sealed class ProfessionalBalanceProvider : IRecyclableProvider, IPoolable
         }
     }
 
-    private void ProcessCenterFocusSafe(float[] buffer, int offset, int count)
+    private void ProcessCenterFocusSafe(Span<float> buffer)
     {
-        int endIndex = offset + count;
         float sideGain = 1f - Math.Abs(_balanceValue);
         float midGainL = 1f - _balanceValue * 0.5f;
         float midGainR = 1f + _balanceValue * 0.5f;
 
-        for (int i = offset; i < endIndex; i += 2)
+        for (int i = 0; i < buffer.Length; i += 2)
         {
             float left = buffer[i];
             float right = buffer[i + 1];
