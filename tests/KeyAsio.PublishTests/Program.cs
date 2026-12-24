@@ -123,9 +123,12 @@ internal static class PublishChecks
             throw new InvalidDataException("Missing NLog file target.");
         RuntimeInfo.CheckCoreClr(host.Services.GetRequiredService<ILogger<RuntimeInfo>>());
         Program.BuildAvaloniaApp().SetupWithoutStarting();
+        _ = new Views.Pages.DashboardPage();
         _ = new Views.Pages.AudioEnginePage();
         _ = new Views.Pages.SettingsPage();
         _ = new Views.Pages.SyncModePage();
+        _ = new Views.Dialogs.PresetSelectionDialog();
+        _ = new Views.Dialogs.UpdateDialogView();
         _ = new Views.Controls.VolumeMixerControl();
         _ = new Views.Controls.WizardAudioConfigView();
         Application.Localization.LocalizationService.Instance.NotifyLanguageChanged();

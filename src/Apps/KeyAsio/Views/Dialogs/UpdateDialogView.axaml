@@ -46,14 +46,13 @@
     </Panel>
 
     <!--  Buttons  -->
-    <StackPanel
-      Grid.Row="2"
-      Margin="0,10,0,0"
-      HorizontalAlignment="Right"
-      Orientation="Horizontal"
-      Spacing="10">
-      <!--  Pre-update buttons  -->
-      <WrapPanel IsVisible="{Binding !IsUpdateStarted}" ItemSpacing="10" LineSpacing="10">
+    <Panel Grid.Row="2" Margin="0,10,0,0">
+      <FlexPanel
+        ColumnSpacing="10"
+        IsVisible="{Binding !IsUpdateStarted}"
+        JustifyContent="FlexEnd"
+        RowSpacing="10"
+        Wrap="Wrap">
         <Button
           Classes="Flat"
           Command="{Binding ManualUpdateCommand}"
@@ -71,18 +70,14 @@
           Classes="Flat Primary"
           Command="{Binding StartUpdateCommand}"
           Content="{Binding UpdateNowText}" />
-      </WrapPanel>
+      </FlexPanel>
 
-      <!--  Update buttons  -->
-      <StackPanel
-        IsVisible="{Binding IsUpdateStarted}"
-        Orientation="Horizontal"
-        Spacing="10">
-        <Button
-          Classes="Flat"
-          Command="{Binding CancelCommand}"
-          Content="{Binding CancelText}" />
-      </StackPanel>
-    </StackPanel>
+      <Button
+        HorizontalAlignment="Right"
+        Classes="Flat"
+        Command="{Binding CancelCommand}"
+        Content="{Binding CancelText}"
+        IsVisible="{Binding IsUpdateStarted}" />
+    </Panel>
   </Grid>
 </UserControl>
