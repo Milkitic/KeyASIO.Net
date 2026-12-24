@@ -337,7 +337,7 @@ public class SupporterSphere : UserControl
         float textX = paddingH;
         float textY = paddingV - metrics.Ascent;
 
-        surface.Canvas.DrawText(text, textX, textY, font, textPaint); // +1 for padding
+        surface.Canvas.DrawText(text, textX, textY, SKTextAlign.Left, font, textPaint);
 
         var image = surface.Snapshot();
 
