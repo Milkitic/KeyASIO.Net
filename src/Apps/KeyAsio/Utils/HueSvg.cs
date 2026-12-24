@@ -3,16 +3,11 @@ using Avalonia.Media;
 
 namespace KeyAsio.Utils;
 
-public class HueSvg : Avalonia.Svg.Skia.Svg
+public partial class HueSvg : Avalonia.Svg.Skia.Svg
 {
-    public static readonly StyledProperty<float> HueProperty =
-        AvaloniaProperty.Register<HueSvg, float>(nameof(Hue), 0f);
+    [GeneratedStyledProperty]
+    public partial float Hue { get; set; }
 
-    public float Hue
-    {
-        get => GetValue(HueProperty);
-        set => SetValue(HueProperty, value);
-    }
     static HueSvg()
     {
         AffectsRender<HueSvg>(HueProperty);

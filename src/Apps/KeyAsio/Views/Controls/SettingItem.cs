@@ -1,63 +1,28 @@
 ﻿using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Material.Icons;
 
 namespace KeyAsio.Views.Controls;
 
-public class SettingItem : ContentControl
+public partial class SettingItem : ContentControl
 {
-    public static readonly StyledProperty<MaterialIconKind> IconProperty =
-        AvaloniaProperty.Register<SettingItem, MaterialIconKind>(nameof(Icon));
+    [GeneratedStyledProperty]
+    public partial MaterialIconKind Icon { get; set; }
 
-    public MaterialIconKind Icon
-    {
-        get => GetValue(IconProperty);
-        set => SetValue(IconProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial string Header { get; set; }
 
-    public static readonly StyledProperty<string> HeaderProperty =
-        AvaloniaProperty.Register<SettingItem, string>(nameof(Header));
+    [GeneratedStyledProperty]
+    public partial string Description { get; set; }
 
-    public string Header
-    {
-        get => GetValue(HeaderProperty);
-        set => SetValue(HeaderProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
+    public partial bool? IsChecked { get; set; }
 
-    public static readonly StyledProperty<string> DescriptionProperty =
-        AvaloniaProperty.Register<SettingItem, string>(nameof(Description));
+    [GeneratedStyledProperty]
+    public partial ICommand Command { get; set; }
 
-    public string Description
-    {
-        get => GetValue(DescriptionProperty);
-        set => SetValue(DescriptionProperty, value);
-    }
-
-    public static readonly StyledProperty<bool?> IsCheckedProperty =
-        AvaloniaProperty.Register<SettingItem, bool?>(nameof(IsChecked), defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
-
-    public bool? IsChecked
-    {
-        get => GetValue(IsCheckedProperty);
-        set => SetValue(IsCheckedProperty, value);
-    }
-
-    public static readonly StyledProperty<ICommand> CommandProperty =
-        AvaloniaProperty.Register<SettingItem, ICommand>(nameof(Command));
-
-    public ICommand Command
-    {
-        get => GetValue(CommandProperty);
-        set => SetValue(CommandProperty, value);
-    }
-
-    public static readonly StyledProperty<object> CommandParameterProperty =
-        AvaloniaProperty.Register<SettingItem, object>(nameof(CommandParameter));
-
-    public object CommandParameter
-    {
-        get => GetValue(CommandParameterProperty);
-        set => SetValue(CommandParameterProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial object CommandParameter { get; set; }
 }

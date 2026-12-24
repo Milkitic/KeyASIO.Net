@@ -12,7 +12,7 @@ using System.Collections.Specialized;
 
 namespace KeyAsio.Views.Controls;
 
-public class SupporterSphere : UserControl
+public partial class SupporterSphere : UserControl
 {
     private static readonly Comparison<SphereTag> s_zOrderComparer = (a, b) => a.Z.CompareTo(b.Z);
 
@@ -48,14 +48,8 @@ public class SupporterSphere : UserControl
     private TimeSpan _lastFrameTime = TimeSpan.Zero;
     private bool _isRunning;
 
-    public static readonly StyledProperty<System.Collections.IEnumerable?> ItemsSourceProperty =
-        AvaloniaProperty.Register<SupporterSphere, System.Collections.IEnumerable?>(nameof(ItemsSource));
-
-    public System.Collections.IEnumerable? ItemsSource
-    {
-        get => GetValue(ItemsSourceProperty);
-        set => SetValue(ItemsSourceProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial System.Collections.IEnumerable? ItemsSource { get; set; }
 
     public SupporterSphere()
     {
