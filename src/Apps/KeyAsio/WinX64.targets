@@ -31,16 +31,14 @@
     <Import Project="Sdk.targets" Sdk="PublishWithSatoriGC" />
   </ImportGroup>
 
-  <!-- These resources are embedded. Folder-only helpers and debug symbols stay out of the bundle. -->
+  <!-- Keep the embedded resources and debug symbols out of the publish directory. -->
   <Target Name="PrepareKeyAsioSingleFile" BeforeTargets="_ComputeFilesToBundle" Condition="'$(PublishSingleFile)' == 'true'">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
         Condition="'%(ResolvedFileToPublish.Extension)' == '.pdb'
                 or '%(ResolvedFileToPublish.RelativePath)' == 'NAudio.LICENSE'
                 or '%(ResolvedFileToPublish.RelativePath)' == 'nlog.config'
-                or '%(ResolvedFileToPublish.RelativePath)' == 'osu_memory_rules.json'
-                or '%(ResolvedFileToPublish.RelativePath)' == 'CompatibleRun.bat'
-                or '%(ResolvedFileToPublish.RelativePath)' == 'Create-Shortcut.bat'" />
+                or '%(ResolvedFileToPublish.RelativePath)' == 'osu_memory_rules.json'" />
     </ItemGroup>
   </Target>
 </Project>
