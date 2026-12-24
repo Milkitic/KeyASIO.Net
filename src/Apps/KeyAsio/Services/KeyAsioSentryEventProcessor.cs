@@ -23,12 +23,25 @@ public class KeyAsioSentryEventProcessor : ISentryEventProcessor
         _appSettings = appSettings;
     }
 
-    public SentryEvent? Process(SentryEvent @event)
+    internal static void ConfigureReporting(SentryOptions options, AppSettingsLogging settings)
+    {
+        // Structured logs bypass event processors. Check the live setting for both pipelines, even during startup.
+        options.SetBeforeSendLog(log => IsEnabled(settings) ? log : null);
+        options.SetBeforeSend(e => IsEnabled(settings) ? e : null);
+    }
+
+    private static bool IsEnabled(AppSettingsLogging settings)
     {
 #if DEBUG
-        return null;
+        return false;
+#else
+        return settings.EnableErrorReporting == true;
 #endif
-        if (_appSettings.Logging.EnableErrorReporting != true)
+    }
+
+    public SentryEvent? Process(SentryEvent @event)
+    {
+        if (!IsEnabled(_appSettings.Logging))
         {
             return null;
         }

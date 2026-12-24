@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
@@ -11,4 +11,12 @@
     <ProjectReference Include="..\..\src\Apps\KeyAsio\KeyAsio.csproj" />
   </ItemGroup>
   <Import Project="..\..\src\Apps\KeyAsio\WinX64.targets" />
+
+  <!-- Only the test host's runtime configuration belongs in its single-file bundle. -->
+  <Target Name="ExcludeKeyAsioRuntimeConfig" BeforeTargets="_ComputeFilesToBundle" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(ResolvedFileToPublish.RelativePath)' == 'KeyASIO.runtimeconfig.json'" />
+    </ItemGroup>
+  </Target>
 </Project>

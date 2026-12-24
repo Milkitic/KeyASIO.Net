@@ -366,7 +366,7 @@
 您稍后可以在选项中更改。</value>
   </data>
   <data name="MainWindow_ErrorReporting_Title" xml:space="preserve">
-    <value>启用错误报告</value>
+    <value>启用日志和错误上报</value>
   </data>
   <data name="MainWindow_LoadSkins_Content" xml:space="preserve">
     <value>您想从 osu! 文件夹加载皮肤吗？</value>
@@ -459,7 +459,7 @@
     <value>环境</value>
   </data>
   <data name="Settings_ErrorReporting" xml:space="preserve">
-    <value>错误上报</value>
+    <value>日志和错误上报</value>
   </data>
   <data name="Settings_ExtendedVolume" xml:space="preserve">
     <value>扩展音量</value>
@@ -675,7 +675,7 @@
     <value>自动检查更新</value>
   </data>
   <data name="Wizard_Privacy_CrashReport" xml:space="preserve">
-    <value>发送匿名崩溃报告</value>
+    <value>发送诊断日志和错误报告</value>
   </data>
   <data name="Wizard_Privacy_Title" xml:space="preserve">
     <value>隐私与更新</value>

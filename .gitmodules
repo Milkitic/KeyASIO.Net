@@ -6,7 +6,7 @@
 	url = https://github.com/Milkitic/Milki.Extensions.git
 [submodule "dependencies/osu.Game.Rulesets.OverlayAPI"]
 	path = dependencies/osu.Game.Rulesets.OverlayAPI
-	url = https://github.com/Milkitic/osu.Game.Rulesets.OverlayAPI.git
+	url = https://github.com/YureruMiira/osu.Game.Rulesets.OverlayAPI.git
 [submodule "dependencies/ManagedSoundTouch"]
 	path = dependencies/ManagedSoundTouch
 	url = https://github.com/Milkitic/ManagedSoundTouch.git

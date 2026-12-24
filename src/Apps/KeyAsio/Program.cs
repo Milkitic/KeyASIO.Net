@@ -109,6 +109,20 @@ internal sealed class Program
             ConsoleManager.Show();
         }
 
+#if !RELEASE
+        using var diagnosticLoggerFactory = LoggerFactory.Create(builder =>
+        {
+            builder.AddNLog();
+            builder.SetMinimumLevel(LogLevel.Debug);
+        });
+#endif
+        using var sentry = new EmbeddedSentryConfiguration(options =>
+        {
+            KeyAsioSentryEventProcessor.ConfigureReporting(options, appSettings.Logging);
+#if !RELEASE
+            options.DiagnosticLogger = new MicrosoftDiagnosticLogger(diagnosticLoggerFactory.CreateLogger("SentryDiagnostic"));
+#endif
+        });
         Host = CreateHostBuilder(appSettings).ConfigureLogging(AddSentryLogging).Build();
 
         var processors = Host.Services.GetServices<ISentryEventProcessor>();
@@ -171,25 +185,8 @@ internal sealed class Program
                 .AddGuiModule()
                 .AddSingleton(appSettings));
 
-    private static void AddSentryLogging(ILoggingBuilder logging)
-    {
-        logging.AddSentry(options =>
-        {
-            EmbeddedSentryConfiguration.Configure(options);
-            options.MinimumEventLevel = LogLevel.Error;
-            options.HttpProxy = HttpClient.DefaultProxy;
-            options.ShutdownTimeout = TimeSpan.FromSeconds(5);
-#if !RELEASE
-            var diagnosticLoggerFactory = LoggerFactory.Create(builder =>
-            {
-                builder.AddNLog();
-                builder.SetMinimumLevel(LogLevel.Debug);
-            });
-            options.DiagnosticLogger =
-                new MicrosoftDiagnosticLogger(diagnosticLoggerFactory.CreateLogger("SentryDiagnostic"));
-#endif
-        });
-    }
+    internal static void AddSentryLogging(ILoggingBuilder logging) =>
+        logging.AddSentry(options => options.MinimumEventLevel = LogLevel.Error);
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()

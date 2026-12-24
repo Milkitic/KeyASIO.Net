@@ -3,6 +3,7 @@ using KeyAsio.Core.Audio.Caching;
 using KeyAsio.Core.Audio.SampleProviders;
 using KeyAsio.Core.Audio.SampleProviders.BalancePans;
 using KeyAsio.Core.Audio.SampleProviders.Limiters;
+using KeyAsio.Core.Audio.Utils;
 using Microsoft.Extensions.Logging.Abstractions;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
@@ -13,6 +14,18 @@ namespace AudioTests;
 public sealed class ProviderMigrationTests
 {
     private static readonly WaveFormat Format = WaveFormat.CreateIeeeFloatWaveFormat(48000, 2);
+
+    [Fact]
+    public void DetectsFlacAfterId3TagAndRestoresStreamPosition()
+    {
+        // A leading ID3v2 tag forces detection through ATL instead of the fast header check.
+        var data = new byte[64];
+        "ID3\x03\0\0\0\0\0\0fLaC"u8.CopyTo(data);
+        using var stream = new MemoryStream(data) { Position = 7 };
+
+        Assert.Equal(FileFormat.Flac, FileFormatHelper.DetermineFileFormatFromStream(stream));
+        Assert.Equal(7, stream.Position);
+    }
 
     [Theory]
     [InlineData(true, true)]

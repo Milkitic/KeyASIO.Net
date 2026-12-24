@@ -800,7 +800,7 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 Enable Error Reporting 的本地化字符串。
+        ///   查找类似 Enable Log and Error Reporting 的本地化字符串。
         /// </summary>
         internal static string MainWindow_ErrorReporting_Title {
             get {
@@ -1079,7 +1079,7 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 Error Reporting 的本地化字符串。
+        ///   查找类似 Log and Error Reporting 的本地化字符串。
         /// </summary>
         internal static string Settings_ErrorReporting {
             get {
@@ -1763,7 +1763,7 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 Send anonymous crash reports 的本地化字符串。
+        ///   查找类似 Send diagnostic logs and error reports 的本地化字符串。
         /// </summary>
         internal static string Wizard_Privacy_CrashReport {
             get {

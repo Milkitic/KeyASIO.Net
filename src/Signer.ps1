@@ -2,8 +2,8 @@
 # 文件名: Signer.ps1
 # 运行方式: 
 #    ./Signer.ps1 generate
-#    ./Signer.ps1 sign ./bin/Release/net10.0/KeyAsio.dll ./private.key
-#    ./Signer.ps1 verify ./bin/Release/net10.0/KeyAsio.dll ./public.key
+#    ./Signer.ps1 sign ./bin/Release/net11.0/KeyAsio.dll ./private.key
+#    ./Signer.ps1 verify ./bin/Release/net11.0/KeyAsio.dll ./public.key
 
 # 将参数映射到变量，模拟 args 数组
 $Command = $args[0]

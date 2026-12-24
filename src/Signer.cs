@@ -2,8 +2,8 @@
 // 文件名: Signer.cs
 // 运行方式: 
 //    dotnet run Signer.cs -- generate
-//    dotnet run Signer.cs -- sign ./bin/Release/net10.0/KeyAsio.dll ./private.key
-//    dotnet run Signer.cs -- verify ./bin/Release/net10.0/KeyAsio.dll ./public.key
+//    dotnet run Signer.cs -- sign ./bin/Release/net11.0/KeyAsio.dll ./private.key
+//    dotnet run Signer.cs -- verify ./bin/Release/net11.0/KeyAsio.dll ./public.key
 
 using System;
 using System.IO;

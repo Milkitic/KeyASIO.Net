@@ -14,6 +14,8 @@
     public static void Configure(SentryOptions options)
     {
         options.Dsn = Secrets.Dsn;
+        options.HttpProxy = HttpClient.DefaultProxy;
+        options.ShutdownTimeout = TimeSpan.FromSeconds(5);
 #if !RELEASE
         options.Debug = true;
         options.Environment = "debug";

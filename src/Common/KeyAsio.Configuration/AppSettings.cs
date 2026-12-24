@@ -106,7 +106,7 @@ public partial class AppSettingsLogging : INotifyPropertyChanged
     [Description("Enable console window for logs.")]
     public bool EnableDebugConsole { get; set; }
 
-    [Description("Enable error/bug reporting to developer.")]
+    [Description("Send diagnostic logs and error reports to the developer.")]
     public bool? EnableErrorReporting { get; set; }
 
     public string? PlayerBase64 { get; set; }

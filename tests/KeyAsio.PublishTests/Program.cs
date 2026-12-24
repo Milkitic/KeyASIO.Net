@@ -11,6 +11,7 @@ using KeyAsio.Core.Audio.SampleProviders.BalancePans;
 using KeyAsio.Core.Memory.Configuration;
 using KeyAsio.Sync.Sources;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NAudio.Wave;
 
@@ -118,7 +119,12 @@ internal static class PublishChecks
             { WavePlayerType: WavePlayerType.ASIO, DeviceId: "smoke", ForceASIOBufferSize: 128 })
             throw new InvalidDataException("Audio settings did not survive YAML serialization.");
 
-        using var host = Program.CreateHostBuilder(restored).Build();
+        using var sentry = new EmbeddedSentryConfiguration(options =>
+        {
+            options.Dsn = string.Empty;
+            Services.KeyAsioSentryEventProcessor.ConfigureReporting(options, restored.Logging);
+        });
+        using var host = Program.CreateHostBuilder(restored).ConfigureLogging(Program.AddSentryLogging).Build();
         if (NLog.LogManager.Configuration?.FindTargetByName("logfile") == null)
             throw new InvalidDataException("Missing NLog file target.");
         RuntimeInfo.CheckCoreClr(host.Services.GetRequiredService<ILogger<RuntimeInfo>>());

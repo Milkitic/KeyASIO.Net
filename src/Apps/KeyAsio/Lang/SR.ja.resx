@@ -366,7 +366,7 @@
 後で設定から変更できます。</value>
   </data>
   <data name="MainWindow_ErrorReporting_Title" xml:space="preserve">
-    <value>エラー報告を有効化</value>
+    <value>ログとエラーの報告を有効化</value>
   </data>
   <data name="MainWindow_LoadSkins_Content" xml:space="preserve">
     <value>osu! フォルダーからスキンを読み込みますか？</value>
@@ -453,7 +453,7 @@
     <value>環境</value>
   </data>
   <data name="Settings_ErrorReporting" xml:space="preserve">
-    <value>エラー報告</value>
+    <value>ログとエラーの報告</value>
   </data>
   <data name="Settings_ExtendedVolume" xml:space="preserve">
     <value>拡張音量</value>
@@ -669,7 +669,7 @@
     <value>更新を自動的に確認する</value>
   </data>
   <data name="Wizard_Privacy_CrashReport" xml:space="preserve">
-    <value>匿名のクラッシュレポートを送信する</value>
+    <value>診断ログとエラーレポートを送信する</value>
   </data>
   <data name="Wizard_Privacy_Title" xml:space="preserve">
     <value>プライバシーと更新</value>

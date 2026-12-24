@@ -365,7 +365,7 @@
 You can change option later.</value>
   </data>
   <data name="MainWindow_ErrorReporting_Title" xml:space="preserve">
-    <value>Enable Error Reporting</value>
+    <value>Enable Log and Error Reporting</value>
   </data>
   <data name="MainWindow_LoadSkins_Content" xml:space="preserve">
     <value>Do you want to load skins from osu! folder?</value>
@@ -458,7 +458,7 @@ You can change option later.</value>
     <value>Environment</value>
   </data>
   <data name="Settings_ErrorReporting" xml:space="preserve">
-    <value>Error Reporting</value>
+    <value>Log and Error Reporting</value>
   </data>
   <data name="Settings_ExtendedVolume" xml:space="preserve">
     <value>Extended Volume</value>
@@ -674,7 +674,7 @@ You can change option later.</value>
     <value>Check for updates automatically</value>
   </data>
   <data name="Wizard_Privacy_CrashReport" xml:space="preserve">
-    <value>Send anonymous crash reports</value>
+    <value>Send diagnostic logs and error reports</value>
   </data>
   <data name="Wizard_Privacy_Title" xml:space="preserve">
     <value>Privacy &amp; Updates</value>

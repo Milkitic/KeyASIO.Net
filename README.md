@@ -127,7 +127,7 @@ In Exclusive mode osu! can lose control of the audio device and its internal clo
 
 ### Build
 
-- **.NET 10 SDK** (net10.0, x64). The solution file is `KeyAsio.Net.slnx`.
+- **.NET 11 SDK** (net11.0, x64). The solution file is `KeyAsio.Net.slnx`.
 - Package versions are centralized in `Directory.Packages.props`.
 - NAudio 3.4.0 comes from NuGet except for ASIO. `KeyAsio.Asio` compiles the matching
   [upstream release](https://github.com/naudio/NAudio/tree/v3.4.0/src/NAudio.Asio) with local

@@ -87,7 +87,7 @@ public static class FileFormatHelper
             var reader = AudioDataIOFactory.GetInstance().GetFromStream(sourceStream);
             var format = reader.AudioFormat;
             var containerId = format.ContainerId;
-            var dataFormatId = format.DataFormat.ID;
+            var dataFormatId = format.DataFormat.MainID;
 
             if (containerId == AudioDataIOFactory.CID_MPEG ||
                 dataFormatId == AudioDataIOFactory.CID_MPEG)
