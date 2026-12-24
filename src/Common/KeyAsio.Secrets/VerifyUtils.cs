@@ -1,4 +1,6 @@
-﻿using System.Reflection;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.IO.MemoryMappedFiles;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -6,73 +8,45 @@ namespace KeyAsio.Secrets;
 
 public static class VerifyUtils
 {
-    private static bool? _isOfficialBuildCache;
+    private static readonly Lazy<bool> OfficialBuild = new(VerifyEntryPoint);
 
-    /// <summary>
-    /// Verifies if the current entry assembly is an official build signed by the official private key.
-    /// </summary>
-    public static bool IsOfficialBuildUnsafe()
+    public static bool IsOfficialBuildUnsafe() => OfficialBuild.Value;
+
+    [UnconditionalSuppressMessage("SingleFile", "IL3000",
+        Justification = "A bundled entry assembly has an empty Location. The signature is on the executable in that case.")]
+    private static bool VerifyEntryPoint()
     {
-        if (_isOfficialBuildCache.HasValue) return _isOfficialBuildCache.Value;
+        var path = Assembly.GetEntryAssembly()?.Location;
+        if (string.IsNullOrEmpty(path)) path = Environment.ProcessPath;
+        return !string.IsNullOrEmpty(path) && VerifyFile(path);
+    }
 
-        // If the public key is empty (Dev environment), it's not an official build.
-        if (string.IsNullOrEmpty(global::Secrets.OfficialPublicKey))
-        {
-            return false;
-        }
-
+    public static bool VerifyFile(string path)
+    {
+        if (string.IsNullOrEmpty(global::Secrets.OfficialPublicKey)) return false;
         try
         {
-            var entryAssembly = Assembly.GetEntryAssembly();
-            var dllPath = entryAssembly?.Location;
-            if (string.IsNullOrEmpty(dllPath) || !File.Exists(dllPath))
-            {
-                _isOfficialBuildCache = false;
-                return false;
-            }
-
-            byte[] fileBytes = File.ReadAllBytes(dllPath);
-            ReadOnlySpan<byte> fileSpan = fileBytes;
-
-            // The signature marker
-            var marker = "KEYASIO-SIG-FD452153-5573-41BD-AB59-B4F324297128:"u8;
-
-            // Search for marker from the end
-            int markerPos = fileSpan.LastIndexOf(marker);
-            if (markerPos == -1)
-            {
-                _isOfficialBuildCache = false;
-                return false;
-            }
-
-            // originalContent 指向 marker 之前的所有内容
-            var originalContent = fileSpan.Slice(0, markerPos);
-
-            // signaturePart 指向 marker 之后的所有内容
-            var signatureOffset = markerPos + marker.Length;
-            var signatureSpan = fileSpan.Slice(signatureOffset);
-
-            if (signatureSpan.IsEmpty)
-            {
-                _isOfficialBuildCache = false;
-                return false;
-            }
-
-            string signatureBase64 = Encoding.UTF8.GetString(signatureSpan);
-            byte[] signatureBytes = Convert.FromBase64String(signatureBase64);
-
-            // Verify using RSA
             using var rsa = RSA.Create();
             rsa.ImportFromPem(global::Secrets.OfficialPublicKey);
+            using var file = File.OpenRead(path);
 
-            bool isValid = rsa.VerifyData(
-                originalContent,
-                signatureBytes,
-                HashAlgorithmName.SHA256,
-                RSASignaturePadding.Pkcs1);
+            // Signer.ps1 appends a fixed marker and one Base64-encoded RSA signature.
+            var marker = "KEYASIO-SIG-FD452153-5573-41BD-AB59-B4F324297128:"u8;
+            int signatureLength = ((rsa.KeySize / 8 + 2) / 3) * 4;
+            long contentLength = file.Length - marker.Length - signatureLength;
+            if (contentLength <= 0) return false;
 
-            _isOfficialBuildCache = isValid;
-            return isValid;
+            file.Position = contentLength;
+            var tail = new byte[marker.Length + signatureLength];
+            file.ReadExactly(tail);
+            if (!tail.AsSpan().StartsWith(marker)) return false;
+            var signature = Convert.FromBase64String(Encoding.ASCII.GetString(tail, marker.Length, signatureLength));
+
+            // Verify just the signed prefix without allocating a copy of the whole bundle.
+            using var mapping = MemoryMappedFile.CreateFromFile(file, null, 0, MemoryMappedFileAccess.Read,
+                HandleInheritability.None, leaveOpen: true);
+            using var content = mapping.CreateViewStream(0, contentLength, MemoryMappedFileAccess.Read);
+            return rsa.VerifyData(content, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         }
         catch
         {

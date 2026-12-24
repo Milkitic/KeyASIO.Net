@@ -1,0 +1,9 @@
+{
+  "sdk": {
+    "version": "10.0.405",
+    "rollForward": "latestFeature"
+  },
+  "msbuild-sdks": {
+    "PublishWithSatoriGC": "10.0.16-satori.44643582528.1"
+  }
+}

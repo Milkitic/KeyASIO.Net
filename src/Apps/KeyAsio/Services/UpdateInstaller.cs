@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using KeyAsio.Common;
 using KeyAsio.Lang;
 using Octokit;
 using SharpCompress.Common;
@@ -13,10 +14,8 @@ internal static class UpdateInstaller
         IProgress<(string Status, double Percent)> progress, CancellationToken cancellationToken)
     {
         var architecture = Environment.Is64BitOperatingSystem ? "win64" : "win32";
-        var asset = release.Assets
-            .Where(a => a.Name.Contains(architecture, StringComparison.OrdinalIgnoreCase) && IsArchive(a.Name))
-            .OrderByDescending(a => a.Name.EndsWith($"-{architecture}.zip", StringComparison.OrdinalIgnoreCase))
-            .FirstOrDefault() ?? throw new InvalidOperationException(SR.Update_NoSuitableDownload);
+        var asset = SelectAsset(release.Assets, architecture, RuntimeInfo.IsSatori)
+            ?? throw new InvalidOperationException(SR.Update_NoSuitableDownload);
 
         var workspace = Directory.CreateTempSubdirectory("KeyAsioUpdate_");
         try
@@ -43,6 +42,16 @@ internal static class UpdateInstaller
             workspace.Delete(recursive: true);
             throw;
         }
+    }
+
+    internal static ReleaseAsset? SelectAsset(IReadOnlyList<ReleaseAsset> assets, string architecture, bool isSatori)
+    {
+        var runtime = isSatori ? "satori" : "stock";
+        ReleaseAsset? Find(string suffix) => assets.FirstOrDefault(a => IsArchive(a.Name) &&
+            Path.GetFileNameWithoutExtension(a.Name).EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
+        // Older releases shipped a single unqualified win64 archive.
+        return Find($"-{architecture}-{runtime}") ?? Find($"-{architecture}");
     }
 
     private static async Task DownloadAsync(string url, string archive,

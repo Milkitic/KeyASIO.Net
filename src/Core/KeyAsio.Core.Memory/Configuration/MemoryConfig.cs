@@ -19,9 +19,10 @@ public class MemoryProfile
     [JsonPropertyName("values")]
     public Dictionary<string, ValueDefinition> Values { get; set; } = new();
 
-    public static MemoryProfile Load(string path)
+    public static MemoryProfile Load(string path) => Parse(File.ReadAllText(path));
+
+    public static MemoryProfile Parse(string json)
     {
-        var json = File.ReadAllText(path);
         var profile = JsonSerializer.Deserialize<MemoryProfile>(json, SourceGenerationContext.Default.MemoryProfile) ?? new MemoryProfile();
         profile.Link();
         return profile;

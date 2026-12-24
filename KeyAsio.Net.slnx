@@ -11,6 +11,7 @@
     <Project Path="dependencies\Milki.Extensions\src\Milki.Extensions.Threading\Milki.Extensions.Threading.csproj" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="tests/KeyAsio.PublishTests/KeyAsio.PublishTests.csproj" />
     <Project Path="tests/KeyAsio.UnitTests/KeyAsio.UnitTests.csproj" />
     <Project Path="tests/StressTest/StressTest.csproj">
       <Platform Project="x64" />

@@ -134,8 +134,8 @@ In Exclusive mode osu! can lose control of the audio device and its internal clo
   stereo conversion and buffer selection. When updating NAudio, move the submodule and `NAudioVersion` together.
   Existing checkouts switching from the old fork can run `git submodule sync -- dependencies/NAudio`.
 - `Milki.Extensions.*`, `ManagedSoundTouch` and `OverlayAPI.LazerProtocol` are also built from submodules.
-- The regular win-x64 publish uses Satori CoreCLR. Native AOT requires a separate publish path.
-  Assembly signing runs through `Signer.ps1` when a private key is present.
+- Debug and normal development builds use the installed .NET runtime. Satori is only
+  selected for a self-contained, single-file Windows x64 Release publish.
 - 低延迟设置与实测记录见 [`docs/audio-latency.md`](docs/audio-latency.md)。
 - SIMD benchmarks live in `benchmarks/SimdBenchmarks/` (BenchmarkDotNet).
   Run `dotnet run -c Release --project benchmarks/SimdBenchmarks -- --filter "*AsioStereoBenchmark*"`
@@ -148,6 +148,35 @@ dotnet build KeyAsio.Net.slnx -c Release
 dotnet test tests/KeyAsio.UnitTests -c Release
 dotnet test tests/AudioTests -c Release
 dotnet run --project src/Apps/KeyAsio -c Release
+```
+
+### Windows x64 packages
+
+CI builds two self-contained, trimmed ReadyToRun executables. Choose **win64-stock** for
+standard .NET or **win64-satori** for the experimental Satori GC. Both keep the JIT
+available for CPU-specific SIMD paths. The updater selects the matching runtime.
+
+Run these commands sequentially from the repository root with the SDK in `global.json`.
+The win-x64 Release publish defaults to Satori. Set `UseSatoriGC=false` for stock .NET.
+
+```powershell
+dotnet publish src/Apps/KeyAsio -c Release -r win-x64 -p:UseSatoriGC=true -o src/Apps/KeyAsio/bin/win64-satori
+dotnet publish src/Apps/KeyAsio -c Release -r win-x64 -p:UseSatoriGC=false -o src/Apps/KeyAsio/bin/win64-stock
+```
+
+Distribute only `KeyASIO.exe`. Native libraries extract on first launch. The executable
+includes the NAudio license, default logging configuration and memory rules. External
+`nlog.config` and `osu_memory_rules.json` next to the executable override the defaults.
+When the signing key is present, `src/Signer.ps1` signs the finished executable.
+
+CI publishes a separate `KeyAsio.PublishTests` project with the same runtime and trim
+settings. It checks the package layout and exercises the referenced application’s GC,
+JIT, settings, release metadata, beatmap parser, localization, audio controls and device
+enumeration without opening a playback stream. To run the stock check locally, use
+
+```powershell
+dotnet publish tests/KeyAsio.PublishTests -c Release -r win-x64 --self-contained true -p:UseSatoriGC=false -o tests/KeyAsio.PublishTests/bin/win64-stock
+./tests/KeyAsio.PublishTests/bin/win64-stock/KeyAsio.PublishTests.exe src/Apps/KeyAsio/bin/win64-stock stock
 ```
 
 ### Solution layout

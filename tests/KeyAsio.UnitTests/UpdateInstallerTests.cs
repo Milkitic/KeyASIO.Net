@@ -7,6 +7,26 @@ public sealed class UpdateInstallerTests : IDisposable
 {
     private readonly DirectoryInfo _workspace = Directory.CreateTempSubdirectory("KeyAsioInstallerTests_");
 
+    [Theory]
+    [InlineData(true, "KeyAsio.Net-v1-win64-satori.zip")]
+    [InlineData(false, "KeyAsio.Net-v1-win64-stock.zip")]
+    public void SelectAsset_PreservesRuntimeAcrossUpdates(bool satori, string expected)
+    {
+        var release = new Octokit.Internal.SimpleJsonSerializer().Deserialize<Octokit.Release>("""
+            {"assets":[
+                {"name":"KeyAsio.Net-v1-win64.zip"},
+                {"name":"KeyAsio.Net-v1-win64-stock.zip"},
+                {"name":"KeyAsio.Net-v1-win64-satori.zip"}
+            ]}
+            """);
+
+        Assert.Equal(expected, UpdateInstaller.SelectAsset(release.Assets, "win64", satori)?.Name);
+        Assert.Equal("KeyAsio.Net-v1-win64.zip",
+            UpdateInstaller.SelectAsset([release.Assets[0]], "win64", satori)?.Name);
+        Assert.Null(UpdateInstaller.SelectAsset([release.Assets[satori ? 1 : 2]], "win64", satori));
+        Assert.Null(UpdateInstaller.SelectAsset(release.Assets, "win32", satori));
+    }
+
     [Fact]
     public async Task ExtractAsync_PreservesPackageDirectories()
     {

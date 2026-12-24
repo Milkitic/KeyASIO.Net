@@ -107,39 +107,7 @@ internal sealed class Program
             ConsoleManager.Show();
         }
 
-        Host = Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()
-            .ConfigureLogging(logging =>
-            {
-                logging.ClearProviders();
-                logging.AddNLog("nlog.config");
-                logging.AddSentry(options =>
-                {
-                    EmbeddedSentryConfiguration.Configure(options);
-                    options.MinimumEventLevel = LogLevel.Error;
-                    options.HttpProxy = HttpClient.DefaultProxy;
-                    options.ShutdownTimeout = TimeSpan.FromSeconds(5);
-#if !RELEASE
-                    var diagnosticLoggerFactory = LoggerFactory.Create(builder =>
-                    {
-                        builder.AddNLog("nlog.config");
-                        builder.SetMinimumLevel(LogLevel.Debug);
-                    });
-                    options.DiagnosticLogger =
-                        new MicrosoftDiagnosticLogger(diagnosticLoggerFactory.CreateLogger("SentryDiagnostic"));
-#endif
-                });
-            })
-            .ConfigureServices(services => services
-                .AddSingleton<App>()
-                .AddSingleton<UpdateService>()
-                .AddSingleton<RtssMonitorService>()
-                .AddSingleton<ISentryEventProcessor, KeyAsioSentryEventProcessor>()
-                .AddAudioModule()
-                .AddSyncModule()
-                .AddApplicationModule()
-                .AddGuiModule()
-                .AddSingleton(appSettings))
-            .Build();
+        Host = CreateHostBuilder(appSettings).ConfigureLogging(AddSentryLogging).Build();
 
         var processors = Host.Services.GetServices<ISentryEventProcessor>();
         SentrySdk.ConfigureScope(scope =>
@@ -164,6 +132,61 @@ internal sealed class Program
             Host?.Dispose();
             mutex?.Dispose();
         }
+    }
+
+    private static void ConfigureNLog()
+    {
+        const string name = "nlog.config";
+        var path = Path.Combine(AppContext.BaseDirectory, name);
+        if (File.Exists(path))
+        {
+            NLog.LogManager.Configuration = new NLog.Config.XmlLoggingConfiguration(path);
+            return;
+        }
+
+        using var stream = typeof(Program).Assembly.GetManifestResourceStream(name)
+            ?? throw new FileNotFoundException("Missing embedded logging configuration.", name);
+        using var reader = new StreamReader(stream);
+        NLog.LogManager.Configuration = NLog.Config.XmlLoggingConfiguration.CreateFromXmlString(reader.ReadToEnd());
+    }
+
+    internal static IHostBuilder CreateHostBuilder(AppSettings appSettings) =>
+        Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging =>
+            {
+                logging.ClearProviders();
+                ConfigureNLog();
+                logging.AddNLog();
+            })
+            .ConfigureServices(services => services
+                .AddSingleton<App>()
+                .AddSingleton<UpdateService>()
+                .AddSingleton<RtssMonitorService>()
+                .AddSingleton<ISentryEventProcessor, KeyAsioSentryEventProcessor>()
+                .AddAudioModule()
+                .AddSyncModule()
+                .AddApplicationModule()
+                .AddGuiModule()
+                .AddSingleton(appSettings));
+
+    private static void AddSentryLogging(ILoggingBuilder logging)
+    {
+        logging.AddSentry(options =>
+        {
+            EmbeddedSentryConfiguration.Configure(options);
+            options.MinimumEventLevel = LogLevel.Error;
+            options.HttpProxy = HttpClient.DefaultProxy;
+            options.ShutdownTimeout = TimeSpan.FromSeconds(5);
+#if !RELEASE
+            var diagnosticLoggerFactory = LoggerFactory.Create(builder =>
+            {
+                builder.AddNLog();
+                builder.SetMinimumLevel(LogLevel.Debug);
+            });
+            options.DiagnosticLogger =
+                new MicrosoftDiagnosticLogger(diagnosticLoggerFactory.CreateLogger("SentryDiagnostic"));
+#endif
+        });
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

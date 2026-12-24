@@ -1,0 +1,46 @@
+<Project>
+  <!-- Keep publish properties local to the executable, including during restore. -->
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true' and '$(Configuration)' == 'Release' and '$(RuntimeIdentifier)' == 'win-x64' and '$(SelfContained)' != 'false'">
+    <PublishSingleFile Condition="'$(PublishSingleFile)' == ''">true</PublishSingleFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PublishSingleFile)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64' and '$(Configuration)' == 'Release'">
+    <SelfContained>true</SelfContained>
+    <UseSatoriGC Condition="'$(UseSatoriGC)' == ''">true</UseSatoriGC>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <!-- The single-file host, trimmed framework and R2R image must belong to the same runtime. -->
+    <_RuntimeFlavor Condition="'$(UseSatoriGC)' == 'true'">satori</_RuntimeFlavor>
+    <_RuntimeFlavor Condition="'$(UseSatoriGC)' != 'true'">stock</_RuntimeFlavor>
+    <IntermediateOutputPath>$(BaseIntermediateOutputPath)$(Configuration)\$(_RuntimeFlavor)\</IntermediateOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(PublishTrimmed)' == 'true'">
+    <!-- The YAML, beatmap and GitHub parsers populate models by reflection. -->
+    <TrimmerRootAssembly Include="KeyAsio.Configuration;Coosu.Beatmap;Octokit" />
+    <TrimmerRootDescriptor Include="$(MSBuildThisFileDirectory)TrimmerRoots.xml" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(_RuntimeFlavor)' == 'satori' and '$(OS)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">
+    <OS>Windows_NT</OS>
+  </PropertyGroup>
+  <ImportGroup Condition="'$(_RuntimeFlavor)' == 'satori'">
+    <Import Project="Sdk.props" Sdk="PublishWithSatoriGC" />
+    <Import Project="Sdk.targets" Sdk="PublishWithSatoriGC" />
+  </ImportGroup>
+
+  <!-- These resources are embedded. Folder-only helpers and debug symbols stay out of the bundle. -->
+  <Target Name="PrepareKeyAsioSingleFile" BeforeTargets="_ComputeFilesToBundle" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+        Condition="'%(ResolvedFileToPublish.Extension)' == '.pdb'
+                or '%(ResolvedFileToPublish.RelativePath)' == 'NAudio.LICENSE'
+                or '%(ResolvedFileToPublish.RelativePath)' == 'nlog.config'
+                or '%(ResolvedFileToPublish.RelativePath)' == 'osu_memory_rules.json'
+                or '%(ResolvedFileToPublish.RelativePath)' == 'CompatibleRun.bat'
+                or '%(ResolvedFileToPublish.RelativePath)' == 'Create-Shortcut.bat'" />
+    </ItemGroup>
+  </Target>
+</Project>
