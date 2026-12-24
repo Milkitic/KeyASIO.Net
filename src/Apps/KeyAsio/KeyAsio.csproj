@@ -74,7 +74,6 @@
     <PackageReference Include="Octokit" />
     <PackageReference Include="Semver" />
     <PackageReference Include="Sentry.Extensions.Logging" />
-    <PackageReference Include="SharpCompress" />
     <PackageReference Include="SmoothScroll.Avalonia" />
     <PackageReference Include="SukiUI" />
     <PackageReference Include="Svg.Controls.Skia.Avalonia" />

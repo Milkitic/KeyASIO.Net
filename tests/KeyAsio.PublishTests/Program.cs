@@ -76,9 +76,19 @@ internal static class PublishChecks
 
         // Exercise reflection-based deserialization in the trimmed assemblies without network access.
         var release = new Octokit.Internal.SimpleJsonSerializer().Deserialize<Octokit.Release>(
-            """{"tag_name":"v1.2.3","assets":[{"name":"test-win64-stock-portable.zip"},{"name":"test-win64-satori-portable.zip"}]}""");
-        var asset = Services.UpdateInstaller.SelectAsset(release.Assets, "win64", RuntimeInfo.IsSatori);
-        if (release.TagName != "v1.2.3" || asset?.Name != $"test-win64-{(expectSatori ? "satori" : "stock")}-portable.zip")
+            """
+            {"tag_name":"v1.2.3","assets":[
+                {"name":"KeyAsio.Net-v1.2.3-win64-stock-portable.zip","size":100},
+                {"name":"KeyAsio.Net-v1.2.3-win64-satori-portable.zip","size":100},
+                {"name":"KeyAsio.Net-v1.2.3-win64-stock-setup.exe","size":200},
+                {"name":"KeyAsio.Net-v1.2.3-win64-satori-setup.exe","size":200}
+            ]}
+            """);
+        var portable = Services.UpdateInstaller.SelectAsset(release, "win64", RuntimeInfo.IsSatori, installed: false);
+        var setup = Services.UpdateInstaller.SelectAsset(release, "win64", RuntimeInfo.IsSatori, installed: true);
+        var prefix = $"KeyAsio.Net-v1.2.3-win64-{(expectSatori ? "satori" : "stock")}";
+        if (portable?.Name != $"{prefix}-portable.zip" || portable.Size != 100 ||
+            setup?.Name != $"{prefix}-setup.exe" || setup.Size != 200)
             throw new InvalidDataException("Could not read release metadata.");
 
         using var map = new MemoryStream("osu file format v14\n\n[General]\nAudioFilename: test.wav\n"u8.ToArray());

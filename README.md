@@ -154,7 +154,7 @@ dotnet run --project src/Apps/KeyAsio -c Release
 
 CI builds two self-contained, trimmed ReadyToRun executables. Choose **win64-stock** for
 standard .NET or **win64-satori** for the experimental Satori GC. Both keep the JIT
-available for CPU-specific SIMD paths. The updater selects the matching portable ZIP.
+available for CPU-specific SIMD paths. Updates keep your current runtime.
 
 Each runtime has two downloads on the [Releases page](https://github.com/Milkitic/KeyASIO.Net/releases).
 

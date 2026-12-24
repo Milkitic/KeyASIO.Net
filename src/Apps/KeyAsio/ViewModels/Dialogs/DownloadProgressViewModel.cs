@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KeyAsio.Lang;
 using KeyAsio.Services;
+using KeyAsio.Utils;
 using Microsoft.Extensions.Logging;
 using Octokit;
 using SukiUI.Dialogs;
@@ -56,7 +57,10 @@ public partial class DownloadProgressViewModel(
 
         try
         {
+            if (AppExtensions.CurrentDesktop?.MainWindow?.DataContext is not MainWindowViewModel mainWindow)
+                throw new InvalidOperationException("The main window is unavailable.");
             await UpdateInstaller.InstallAsync(release, progress, cancellationToken);
+            mainWindow.ExitApplication();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
