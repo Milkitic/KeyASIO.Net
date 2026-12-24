@@ -20,6 +20,7 @@
     <ApplicationIcon>Assets\KeyAsio.ico</ApplicationIcon>
     <AssemblyName>KeyASIO</AssemblyName>
     <AssemblyTitle>KeyASIO Audio Backend</AssemblyTitle>
+    <KeyAsioSigningKey Condition="'$(KeyAsioSigningKey)' == ''">$(MSBuildProjectDirectory)\keyasio_private.key</KeyAsioSigningKey>
     <PackageProjectUrl>https://github.com/Milkitic/KeyASIO.Net</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Milkitic/KeyASIO.Net</RepositoryUrl>
     <Description>Exploring the limits of low-latency audio. An ASIO middleware optimization tool for rhythm gamers.</Description>
@@ -31,8 +32,10 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="KeyAsio.UnitTests" />
+    <InternalsVisibleTo Include="KeyAsio.PublishTests" />
     <AvaloniaResource Include="Assets\**" />
-    <RdXmlFile Include="rd.xml" />
+    <EmbeddedResource Include="nlog.config" LogicalName="nlog.config" />
+    <EmbeddedResource Include="..\..\..\dependencies\NAudio\LICENSE" LogicalName="NAudio.LICENSE" />
   </ItemGroup>
 
   <ItemGroup>
@@ -71,7 +74,6 @@
     <PackageReference Include="Octokit" />
     <PackageReference Include="Semver" />
     <PackageReference Include="Sentry.Extensions.Logging" />
-    <PackageReference Include="SharpCompress" />
     <PackageReference Include="SmoothScroll.Avalonia" />
     <PackageReference Include="SukiUI" />
     <PackageReference Include="Svg.Controls.Skia.Avalonia" />
@@ -102,26 +104,24 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="CompatibleRun.bat">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="Create-Shortcut.bat">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
     <None Update="nlog.config">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
 
-  <Import Project="Satori.targets" Condition="'$(RuntimeIdentifier)' == 'win-x64'" />
+  <Import Project="WinX64.targets" />
 
-  <Target Name="SignOutput" AfterTargets="PostBuildEvent" Condition="Exists('$(MSBuildProjectDirectory)\keyasio_private.key')">
+  <Target Name="SignOutput" AfterTargets="PostBuildEvent" Condition="'$(PublishSingleFile)' != 'true' and Exists('$(KeyAsioSigningKey)')">
     <Message Text="Signing the output assembly to $(MSBuildProjectDirectory)..." Importance="High" />
-    <Exec Command="pwsh -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\Signer.ps1&quot; sign &quot;$(TargetPath)&quot; &quot;$(MSBuildProjectDirectory)\keyasio_private.key&quot;" />
+    <Exec Command="pwsh -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\Signer.ps1&quot; sign &quot;$(TargetPath)&quot; &quot;$(KeyAsioSigningKey)&quot;" />
   </Target>
 
-  <Target Name="SignPublishOutput" AfterTargets="Publish" Condition="Exists('$(MSBuildProjectDirectory)\keyasio_private.key')">
-    <Message Text="Signing the published output assembly to $(PublishDir)..." Importance="High" />
-    <Exec Command="pwsh -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\Signer.ps1&quot; sign &quot;$(PublishDir)$(TargetFileName)&quot; &quot;$(MSBuildProjectDirectory)\keyasio_private.key&quot;" />
+  <Target Name="SignPublishOutput" AfterTargets="Publish" Condition="Exists('$(KeyAsioSigningKey)')">
+    <PropertyGroup>
+      <_SignFile Condition="'$(PublishSingleFile)' == 'true'">$(PublishedSingleFilePath)</_SignFile>
+      <_SignFile Condition="'$(PublishSingleFile)' != 'true'">$(PublishDir)$(TargetFileName)</_SignFile>
+    </PropertyGroup>
+    <Message Text="Signing $(_SignFile)..." Importance="High" />
+    <Exec Command="pwsh -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\Signer.ps1&quot; sign &quot;$(_SignFile)&quot; &quot;$(KeyAsioSigningKey)&quot;" />
   </Target>
 </Project>

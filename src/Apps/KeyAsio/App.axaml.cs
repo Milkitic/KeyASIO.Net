@@ -9,6 +9,7 @@ using KeyAsio.Application.Services;
 using KeyAsio.Sync;
 using KeyAsio.Views;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace KeyAsio;
 
@@ -46,14 +47,10 @@ public partial class App : Avalonia.Application
 
             var mainWindow = services.GetRequiredService<MainWindow>();
             desktop.MainWindow = mainWindow;
-            desktop.Exit += Desktop_Exit;
+            var lifetime = services.GetRequiredService<IHostApplicationLifetime>();
+            desktop.Exit += (_, _) => lifetime.StopApplication();
         }
 
         base.OnFrameworkInitializationCompleted();
-    }
-
-    private async void Desktop_Exit(object? sender, ControlledApplicationLifetimeExitEventArgs e)
-    {
-        await Program.Host.StopAsync();
     }
 }

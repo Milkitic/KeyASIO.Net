@@ -56,11 +56,8 @@ public partial class MainWindow : SukiWindow
 
     private void BindOptions()
     {
-        ConsoleManager.BindExitAction(() =>
-        {
-            Dispatcher.UIThread.Invoke(Close);
-            Thread.Sleep(1000);
-        });
+        // Close() only hides this window to the tray. Use the tray's explicit exit path.
+        ConsoleManager.BindExitAction(() => Dispatcher.UIThread.Invoke(_viewModel.ExitApplication));
 
         var appSettings = _viewModel.AppSettings;
         appSettings.Logging.PropertyChanged += (_, e) =>

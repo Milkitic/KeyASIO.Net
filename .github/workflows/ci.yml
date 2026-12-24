@@ -2,8 +2,17 @@ name: ci
 
 on:
   push:
-    branches: [master]
+    branches: [master, dev/singlefile-r2r-satori]
   pull_request:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      OFFICIAL_PUBLIC_KEY:
+        required: false
+      OFFICIAL_PRIVATE_KEY:
+        required: false
+      SENTRY_DSN:
+        required: false
 
 permissions:
   contents: read
@@ -35,3 +44,58 @@ jobs:
 
       - name: Test audio primitives
         run: dotnet test tests/AudioTests/AudioTests.csproj --configuration Release --no-build
+
+  publish:
+    name: Windows x64 (${{ matrix.runtime }})
+    needs: build-and-test
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [satori, stock]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up release signing
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          OFFICIAL_PUBLIC_KEY: ${{ secrets.OFFICIAL_PUBLIC_KEY }}
+          OFFICIAL_PRIVATE_KEY: ${{ secrets.OFFICIAL_PRIVATE_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: |
+          $source = 'public partial class Secrets { internal static readonly string Dsn = @"' + $env:SENTRY_DSN + '"; internal static readonly string OfficialPublicKey = @"' + $env:OFFICIAL_PUBLIC_KEY + '"; }'
+          Set-Content -LiteralPath src/Common/KeyAsio.Secrets/Secrets.cs -Value $source
+          if ($env:OFFICIAL_PRIVATE_KEY) {
+            Set-Content -LiteralPath src/Apps/KeyAsio/keyasio_private.key -Value $env:OFFICIAL_PRIVATE_KEY
+          }
+
+      - name: Publish and verify the standalone executable
+        shell: pwsh
+        env:
+          USE_SATORI: ${{ matrix.runtime == 'satori' }}
+        run: |
+          dotnet publish src/Apps/KeyAsio -c Release -r win-x64 -p:UseSatoriGC=$env:USE_SATORI -o ci-publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish tests/KeyAsio.PublishTests -c Release -r win-x64 --self-contained true -p:UseSatoriGC=$env:USE_SATORI -o ci-tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $checks = @('ci-publish', '${{ matrix.runtime }}')
+          if (Test-Path -LiteralPath src/Apps/KeyAsio/keyasio_private.key) { $checks += '--require-signature' }
+          ./ci-tests/KeyAsio.PublishTests.exe @checks
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:DOTNET_EnableAVX = '0'
+          ./ci-tests/KeyAsio.PublishTests.exe @checks
+
+      - name: Upload verified executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyAsio.Net-win64-${{ matrix.runtime }}-portable
+          path: ci-publish/KeyASIO.exe
+          if-no-files-found: error

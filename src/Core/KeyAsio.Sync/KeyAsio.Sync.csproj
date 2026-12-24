@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\..\osu_memory_rules.json" LogicalName="osu_memory_rules.json" />
     <None Include="..\..\..\osu_memory_rules.json">
       <Link>osu_memory_rules.json</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

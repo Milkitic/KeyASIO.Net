@@ -1,0 +1,5 @@
+<linker>
+  <assembly fullname="KeyAsio.Core.Audio">
+    <type fullname="KeyAsio.Core.Audio.DeviceDescription" preserve="all" />
+  </assembly>
+</linker>

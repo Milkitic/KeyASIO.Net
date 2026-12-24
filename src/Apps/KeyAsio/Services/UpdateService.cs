@@ -176,19 +176,9 @@ public partial class UpdateService : ObservableObject
 #endif
         try
         {
-            var rulesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "osu_memory_rules.json");
             var remoteRules = await _httpClient.GetStringAsync(RulesUrl);
 
-            if (!File.Exists(rulesPath))
-            {
-                _newRulesContent = remoteRules;
-                IsRulesUpdateAvailable = true;
-                return true;
-            }
-
-            var localRules = await File.ReadAllTextAsync(rulesPath);
-
-            var localNode = JsonNode.Parse(localRules);
+            var localNode = JsonNode.Parse(MemoryRules.Read());
             var remoteNode = JsonNode.Parse(remoteRules);
 
             if (!JsonNode.DeepEquals(localNode, remoteNode))
@@ -213,8 +203,7 @@ public partial class UpdateService : ObservableObject
         if (_newRulesContent == null) return;
         try
         {
-            var rulesPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "osu_memory_rules.json");
-            await File.WriteAllTextAsync(rulesPath, _newRulesContent);
+            await File.WriteAllTextAsync(MemoryRules.FilePath, _newRulesContent);
             IsRulesUpdateAvailable = false;
             _newRulesContent = null;
 

@@ -134,8 +134,8 @@ In Exclusive mode osu! can lose control of the audio device and its internal clo
   stereo conversion and buffer selection. When updating NAudio, move the submodule and `NAudioVersion` together.
   Existing checkouts switching from the old fork can run `git submodule sync -- dependencies/NAudio`.
 - `Milki.Extensions.*`, `ManagedSoundTouch` and `OverlayAPI.LazerProtocol` are also built from submodules.
-- The regular win-x64 publish uses Satori CoreCLR. Native AOT requires a separate publish path.
-  Assembly signing runs through `Signer.ps1` when a private key is present.
+- Debug and normal development builds use the installed .NET runtime. Satori is only
+  selected for a self-contained, single-file Windows x64 Release publish.
 - 低延迟设置与实测记录见 [`docs/audio-latency.md`](docs/audio-latency.md)。
 - SIMD benchmarks live in `benchmarks/SimdBenchmarks/` (BenchmarkDotNet).
   Run `dotnet run -c Release --project benchmarks/SimdBenchmarks -- --filter "*AsioStereoBenchmark*"`
@@ -149,6 +149,70 @@ dotnet test tests/KeyAsio.UnitTests -c Release
 dotnet test tests/AudioTests -c Release
 dotnet run --project src/Apps/KeyAsio -c Release
 ```
+
+### Windows x64 packages
+
+CI builds two self-contained, trimmed ReadyToRun executables. Choose **win64-stock** for
+standard .NET or **win64-satori** for the experimental Satori GC. Both keep the JIT
+available for CPU-specific SIMD paths. Updates keep your current runtime.
+
+Each runtime has two downloads on the [Releases page](https://github.com/Milkitic/KeyASIO.Net/releases).
+
+- **`-setup.exe`** installs KeyASIO for the current user, adds a Start menu entry and
+  offers a desktop shortcut. Both installers share the same installation and shortcuts.
+  Running the other installer switches runtimes in place and keeps your settings.
+- **`-portable.zip`** contains only `KeyASIO.exe`. Extract it to a writable directory and run it.
+
+Run these commands sequentially from the repository root with the SDK in `global.json`.
+The win-x64 Release publish defaults to Satori. Set `UseSatoriGC=false` for stock .NET.
+
+```powershell
+dotnet publish src/Apps/KeyAsio -c Release -r win-x64 -p:UseSatoriGC=true -o src/Apps/KeyAsio/bin/win64-satori
+dotnet publish src/Apps/KeyAsio -c Release -r win-x64 -p:UseSatoriGC=false -o src/Apps/KeyAsio/bin/win64-stock
+```
+
+Native libraries extract on first launch. The executable
+includes the NAudio license, default logging configuration and memory rules. External
+`nlog.config` and `osu_memory_rules.json` next to the executable override the defaults.
+When the signing key is present, `src/Signer.ps1` signs the finished executable.
+
+CI publishes a separate `KeyAsio.PublishTests` project with the same runtime and trim
+settings. It checks the package layout and exercises the referenced application’s GC,
+JIT, settings, release metadata, beatmap parser, localization, audio controls and device
+enumeration without opening a playback stream. CI checks stereo panning with the host's
+native SIMD support and with AVX disabled. On 512-bit hosts the test also switches off
+the panning provider's AVX-512 path to exercise its 256-bit loop.
+To run the stock check locally, use
+
+```powershell
+dotnet publish tests/KeyAsio.PublishTests -c Release -r win-x64 --self-contained true -p:UseSatoriGC=false -o tests/KeyAsio.PublishTests/bin/win64-stock
+./tests/KeyAsio.PublishTests/bin/win64-stock/KeyAsio.PublishTests.exe src/Apps/KeyAsio/bin/win64-stock stock
+```
+
+### Publishing a version
+
+Pushing a version tag such as `v4.0.0-beta.1` runs the Windows tests and builds both
+installers and portable ZIPs from the verified executables. Alpha tags keep the packages
+in Actions. Beta and RC tags create GitHub pre-releases. Stable tags create releases.
+
+Write release notes in `docs/Updates/changelog-v<previous>...v<current>.md` using the
+[Markdown template](docs/Updates/template.md), or use a single JSON file with the same
+base name and the [release notes schema](docs/Updates/changelog.schema.json). When
+neither exists, the workflow lists up to 40 recent commits since the previous tag.
+The notes appear in the release body alongside a comparison link.
+
+Preview the notes locally with PowerShell 7. To test packaging, first publish both
+executables as above and install Inno Setup 7 or 6.3+. The local packaging command
+uses those executables as-is and writes to `artifacts/release/<tag>/`.
+
+```powershell
+./eng/tag-release.ps1 -Tag v4.0.0-beta.1 -DryRun
+./eng/build-release.ps1 -Tag v4.0.0-beta.1
+```
+
+After committing the release changes, run `./eng/tag-release.ps1 -Tag <tag> -Push`
+to create an annotated tag on HEAD and push only that tag. Pushing the tag directly
+with Git triggers the same workflow.
 
 ### Solution layout
 
