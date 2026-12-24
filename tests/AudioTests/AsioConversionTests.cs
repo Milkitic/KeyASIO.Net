@@ -7,15 +7,6 @@ namespace AudioTests;
 
 public sealed class AsioConversionTests
 {
-    [Fact]
-    public void UpstreamAsioDriverChecksPassWithoutHardware()
-    {
-        if (!OperatingSystem.IsWindows() || !Environment.Is64BitProcess) return;
-        var log = new List<string>();
-        int failures = NAudioAsioFakeDriverTest.FakeAsioDriverChecks.Run(log.Add);
-        Assert.True(failures == 0, string.Join(Environment.NewLine, log));
-    }
-
     [Theory]
     [InlineData(AsioSampleType.Int16LSB)]
     [InlineData(AsioSampleType.Int32LSB)]

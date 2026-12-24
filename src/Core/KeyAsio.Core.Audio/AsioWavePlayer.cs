@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using KeyAsio.Asio;
 using NAudio.Wave;
 
 namespace KeyAsio.Core.Audio;
@@ -27,13 +28,17 @@ public sealed class AsioWavePlayer : IWavePlayer
 
     public void Init(IWaveProvider waveProvider)
     {
-        var caps = Device.Capabilities;
-        Device.InitPlayback(new AsioPlaybackOptions
-        {
-            Source = waveProvider,
-            BufferSize = AudioBufferPolicy.AsioFrames(_settings, caps.BufferMinSize, caps.BufferMaxSize)
-        });
+        Device.InitPlayback(CreatePlaybackOptions(Device.UnderlyingDriver, _settings, waveProvider));
         OutputWaveFormat = waveProvider.WaveFormat;
+    }
+
+    internal static AsioPlaybackOptions CreatePlaybackOptions(
+        PlaybackDriver driver, DeviceDescription settings, IWaveProvider source)
+    {
+        // NAudio snapshots BufferSize for every reset. Leave it unset so the driver selects it each time.
+        driver.SelectBufferSize = caps =>
+            AudioBufferPolicy.AsioFrames(settings, caps.BufferMinSize, caps.BufferMaxSize);
+        return new AsioPlaybackOptions { Source = source };
     }
 
     internal DeviceDescription GetDescription(DeviceDescription description)
