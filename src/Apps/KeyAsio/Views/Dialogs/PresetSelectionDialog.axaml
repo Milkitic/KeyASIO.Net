@@ -16,7 +16,6 @@
   mc:Ignorable="d">
   <UserControl.Resources>
     <converters:StringColorToBrushConverter x:Key="StringColorToBrushConverter" />
-    <converters:EnumEqualityConverter x:Key="EnumEqualityConverter" />
   </UserControl.Resources>
 
   <UserControl.Styles>
@@ -75,13 +74,13 @@
             Command="{Binding $parent[UserControl].((vm:PresetSelectionDialogViewModel)DataContext).SelectPresetCommand}"
             CommandParameter="{Binding}">
             <Classes.Accent>
-              <MultiBinding Converter="{StaticResource EnumEqualityConverter}">
+              <MultiBinding Converter="{x:Static ObjectConverters.AreAllEqual}">
                 <Binding Path="Mode" />
                 <Binding Path="$parent[UserControl].((vm:PresetSelectionDialogViewModel)DataContext).CurrentPresetMode" TargetNullValue="{x:Null}" />
               </MultiBinding>
             </Classes.Accent>
             <Classes.Active>
-              <MultiBinding Converter="{StaticResource EnumEqualityConverter}">
+              <MultiBinding Converter="{x:Static ObjectConverters.AreAllEqual}">
                 <Binding Path="Mode" />
                 <Binding Path="$parent[UserControl].((vm:PresetSelectionDialogViewModel)DataContext).CurrentPresetMode" TargetNullValue="{x:Null}" />
               </MultiBinding>

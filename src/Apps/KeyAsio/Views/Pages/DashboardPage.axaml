@@ -15,7 +15,6 @@
   mc:Ignorable="d">
 
   <UserControl.Resources>
-    <converters:EnumEqualityConverter x:Key="EnumEqualityConverter" />
     <converters:AudioEngineTagConverter x:Key="AudioEngineTagConverter" />
     <converters:IntMillisecond2TimeSpanConverter x:Key="IntMillisecond2TimeSpanConverter" />
     <converters:HookKeyToDisplayConverter x:Key="HookKeyToDisplayConverter" />

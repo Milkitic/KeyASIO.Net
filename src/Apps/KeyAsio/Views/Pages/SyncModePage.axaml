@@ -125,7 +125,7 @@
               </ComboBox>
             </controls:SettingItem>
 
-            <StackPanel IsVisible="{Binding AppSettings.Sync.Playback.BalanceMode, Converter={x:Static converters:EnumInequalityConverter.Instance}, ConverterParameter={x:Static pans:BalanceMode.Off}}">
+            <StackPanel IsVisible="{Binding AppSettings.Sync.Playback.BalanceMode, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static pans:BalanceMode.Off}}">
               <controls:SettingItem
                 Margin="0,8,0,0"
                 Header="{I18N {x:Static lang:SRKeys.Sync_StereoWidth}}"
