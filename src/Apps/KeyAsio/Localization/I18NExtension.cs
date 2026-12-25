@@ -21,7 +21,8 @@ public sealed class I18NExtension : MarkupExtension
     public string? Key { get; set; }
 
     private static readonly CompiledBindingPath VersionPath =
-        CompiledBinding.Create<LocalizationService, long>(service => service.Version).Path;
+        CompiledBinding.Create<LocalizationService, long>(service => service.Version).Path
+        ?? throw new InvalidOperationException("Failed to build LocalizationService.Version binding path.");
 
     public override object ProvideValue(IServiceProvider serviceProvider)
     {

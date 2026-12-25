@@ -53,7 +53,13 @@ public class HueRotationDrawOperation : ICustomDrawOperation
 
     public bool HitTest(Point p) => _bounds.Contains(p);
 
-    public bool Equals(ICustomDrawOperation? other) => false;
+    public bool Equals(ICustomDrawOperation? other)
+    {
+        return other is HueRotationDrawOperation op
+               && _bounds == op._bounds
+               && ReferenceEquals(_picture, op._picture)
+               && _hueAngle.Equals(op._hueAngle);
+    }
 
     public void Render(ImmediateDrawingContext context)
     {
@@ -69,7 +75,8 @@ public class HueRotationDrawOperation : ICustomDrawOperation
         try
         {
             using var paint = new SKPaint();
-            paint.ColorFilter = SkiaColorMatrixUtils.CreateHueFilter(_hueAngle);
+            using var colorFilter = SkiaColorMatrixUtils.CreateHueFilter(_hueAngle);
+            paint.ColorFilter = colorFilter;
             //paint.IsAntialias = true;
 
             canvas.DrawPicture(_picture, paint);

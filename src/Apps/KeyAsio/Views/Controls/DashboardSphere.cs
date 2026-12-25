@@ -1,4 +1,6 @@
 ﻿using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
@@ -24,6 +26,17 @@ public partial class DashboardSphere : TemplatedControl
         if (change.Property == IsActiveProperty)
         {
             PseudoClasses.Set(":active", change.GetNewValue<bool>());
+        }
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new DashboardSphereAutomationPeer(this);
+
+    private sealed class DashboardSphereAutomationPeer(DashboardSphere owner) : ControlAutomationPeer(owner)
+    {
+        protected override string GetNameCore()
+        {
+            var explicitName = AutomationProperties.GetName(owner);
+            return !string.IsNullOrEmpty(explicitName) ? explicitName : owner.StatusText ?? string.Empty;
         }
     }
 }

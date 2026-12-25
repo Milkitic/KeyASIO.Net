@@ -2,7 +2,7 @@
   xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:controls="using:KeyAsio.Views.Controls"
-  xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+  xmlns:materialIcons="using:Material.Icons.Avalonia"
   xmlns:suki="https://github.com/kikipoulet/SukiUI">
   <Design.PreviewWith>
     <Border Padding="100">
@@ -110,8 +110,9 @@
                 <TextBlock
                   HorizontalAlignment="Center"
                   Classes="Caption"
-                  Opacity="0.6"
-                  Text="{Binding ProcessId, RelativeSource={RelativeSource TemplatedParent}, StringFormat='PID: {0}'}" />
+                  Opacity="0.6">
+                  <Run Text="PID: " /><Run Text="{TemplateBinding ProcessId}" />
+                </TextBlock>
               </StackPanel>
             </Grid>
           </suki:GlassCard>
@@ -154,7 +155,7 @@
             Easing="CircularEaseOut"
             IterationCount="1"
             Duration="0:0:2.2">
-            <KeyFrame Cue="50%">
+            <KeyFrame Cue="47.5%">
               <Setter Property="Opacity" Value="1" />
             </KeyFrame>
             <KeyFrame Cue="50%">
@@ -201,13 +202,11 @@
               <Setter Property="ScaleTransform.ScaleX" Value="1" />
               <Setter Property="ScaleTransform.ScaleY" Value="1" />
               <Setter Property="Opacity" Value="0.5" />
-              <Setter Property="BorderThickness" Value="4" />
             </KeyFrame>
             <KeyFrame Cue="100%">
               <Setter Property="ScaleTransform.ScaleX" Value="1.4" />
               <Setter Property="ScaleTransform.ScaleY" Value="1.4" />
               <Setter Property="Opacity" Value="0.0" />
-              <Setter Property="BorderThickness" Value="0" />
             </KeyFrame>
           </Animation>
         </Style.Animations>

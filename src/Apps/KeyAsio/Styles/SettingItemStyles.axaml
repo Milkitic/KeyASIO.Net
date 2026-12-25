@@ -1,7 +1,12 @@
-﻿<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="using:KeyAsio.Views.Controls"
-        xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia">
+﻿<ResourceDictionary
+  xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:controls="using:KeyAsio.Views.Controls"
+  xmlns:materialIcons="using:Material.Icons.Avalonia">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceInclude Source="/Styles/Dimens.axaml" />
+  </ResourceDictionary.MergedDictionaries>
+
   <Design.PreviewWith>
     <StackPanel Width="400" Spacing="10">
       <controls:SettingItem Header="Header" Description="Description" Icon="Home" />
@@ -9,19 +14,19 @@
     </StackPanel>
   </Design.PreviewWith>
 
-  <Style Selector="controls|SettingItem">
+  <ControlTheme x:Key="{x:Type controls:SettingItem}" TargetType="controls:SettingItem">
     <Setter Property="ClipToBounds" Value="False" />
     <Setter Property="Template">
       <ControlTemplate>
         <Grid ColumnDefinitions="Auto,*,Auto">
           <materialIcons:MaterialIcon
-            Width="{DynamicResource IconSizeMedium}"
-            Height="{DynamicResource IconSizeMedium}"
-            Margin="{DynamicResource SettingIconMargin}"
+            Width="{StaticResource IconSizeMedium}"
+            Height="{StaticResource IconSizeMedium}"
+            Margin="{StaticResource SettingIconMargin}"
             VerticalAlignment="Center"
             Foreground="{DynamicResource SukiText}"
             Kind="{TemplateBinding Icon}"
-            Opacity="{DynamicResource OpacitySecondary}" />
+            Opacity="{StaticResource OpacitySecondary}" />
 
           <StackPanel
             Grid.Column="1"
@@ -29,14 +34,13 @@
             Spacing="0">
             <TextBlock Text="{TemplateBinding Header}" />
             <TextBlock
-              FontSize="{DynamicResource FontSizeSmall}"
+              FontSize="{StaticResource FontSizeSmall}"
               IsVisible="{TemplateBinding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-              Opacity="{DynamicResource OpacitySecondary}"
+              Opacity="{StaticResource OpacitySecondary}"
               Text="{TemplateBinding Description}"
               TextWrapping="Wrap" />
           </StackPanel>
 
-          <!-- Default Content Presenter -->
           <ContentPresenter
             x:Name="PART_ContentPresenter"
             Grid.Column="2"
@@ -44,26 +48,46 @@
             ClipToBounds="False"
             Content="{TemplateBinding Content}"
             ContentTemplate="{TemplateBinding ContentTemplate}" />
-            
-          <!-- ToggleSwitch for Switch Class -->
-           <ToggleSwitch
-             x:Name="PART_ToggleSwitch"
-             Grid.Column="2"
-             IsVisible="False"
-             Classes="SettingItem"
-             IsChecked="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-             Command="{TemplateBinding Command}"
-             CommandParameter="{TemplateBinding CommandParameter}"/>
         </Grid>
       </ControlTemplate>
     </Setter>
-  </Style>
 
-  <!-- Switch Class Style -->
-  <Style Selector="controls|SettingItem.Switch /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="IsVisible" Value="False" />
-  </Style>
-  <Style Selector="controls|SettingItem.Switch /template/ ToggleSwitch#PART_ToggleSwitch">
-    <Setter Property="IsVisible" Value="True" />
-  </Style>
-</Styles>
+    <Style Selector="^.Switch">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <materialIcons:MaterialIcon
+              Width="{StaticResource IconSizeMedium}"
+              Height="{StaticResource IconSizeMedium}"
+              Margin="{StaticResource SettingIconMargin}"
+              VerticalAlignment="Center"
+              Foreground="{DynamicResource SukiText}"
+              Kind="{TemplateBinding Icon}"
+              Opacity="{StaticResource OpacitySecondary}" />
+
+            <StackPanel
+              Grid.Column="1"
+              VerticalAlignment="Center"
+              Spacing="0">
+              <TextBlock Text="{TemplateBinding Header}" />
+              <TextBlock
+                FontSize="{StaticResource FontSizeSmall}"
+                IsVisible="{TemplateBinding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                Opacity="{StaticResource OpacitySecondary}"
+                Text="{TemplateBinding Description}"
+                TextWrapping="Wrap" />
+            </StackPanel>
+
+            <ToggleSwitch
+              x:Name="PART_ToggleSwitch"
+              Grid.Column="2"
+              Classes="SettingItem"
+              IsChecked="{TemplateBinding IsChecked, Mode=TwoWay}"
+              Command="{TemplateBinding Command}"
+              CommandParameter="{TemplateBinding CommandParameter}" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

@@ -1,11 +1,10 @@
 ﻿<ResourceDictionary
   xmlns="https://github.com/avaloniaui"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:system="clr-namespace:System;assembly=System.Runtime">
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!--  Spacings  -->
-  <system:Double x:Key="SpacingSmall">10</system:Double>
-  <system:Double x:Key="SpacingMedium">15</system:Double>
-  <system:Double x:Key="SpacingLarge">20</system:Double>
+  <x:Double x:Key="SpacingSmall">10</x:Double>
+  <x:Double x:Key="SpacingMedium">15</x:Double>
+  <x:Double x:Key="SpacingLarge">20</x:Double>
 
   <!--  Margins & Paddings  -->
   <Thickness x:Key="PagePadding">20</Thickness>
@@ -14,20 +13,23 @@
   <Thickness x:Key="SettingIconMargin">0,0,15,0</Thickness>
 
   <!--  Sizes  -->
-  <system:Double x:Key="IconSizeSmall">20</system:Double>
-  <system:Double x:Key="IconSizeMedium">24</system:Double>
+  <x:Double x:Key="IconSizeSmall">20</x:Double>
+  <x:Double x:Key="IconSizeMedium">24</x:Double>
 
   <!--  Font Sizes  -->
-  <system:Double x:Key="FontSizeSmall">11</system:Double>
-  <system:Double x:Key="FontSizeNormal">14</system:Double>
+  <x:Double x:Key="FontSizeSmall">11</x:Double>
+  <x:Double x:Key="FontSizeNormal">14</x:Double>
+
+  <!--  Font Families  -->
+  <FontFamily x:Key="MonospaceFontFamily">Consolas, Menlo, Monospace</FontFamily>
 
   <!--  Widths  -->
-  <system:Double x:Key="SettingControlWidthSmall">120</system:Double>
-  <system:Double x:Key="SettingControlWidthMedium">150</system:Double>
-  <system:Double x:Key="SettingControlWidthLarge">200</system:Double>
+  <x:Double x:Key="SettingControlWidthSmall">120</x:Double>
+  <x:Double x:Key="SettingControlWidthMedium">150</x:Double>
+  <x:Double x:Key="SettingControlWidthLarge">200</x:Double>
 
   <!--  Opacities  -->
-  <system:Double x:Key="OpacityDisabled">0.5</system:Double>
-  <system:Double x:Key="OpacitySecondary">0.6</system:Double>
-  <system:Double x:Key="OpacityTertiary">0.7</system:Double>
+  <x:Double x:Key="OpacityDisabled">0.5</x:Double>
+  <x:Double x:Key="OpacitySecondary">0.6</x:Double>
+  <x:Double x:Key="OpacityTertiary">0.7</x:Double>
 </ResourceDictionary>

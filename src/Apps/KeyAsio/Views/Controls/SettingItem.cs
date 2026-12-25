@@ -12,17 +12,17 @@ public partial class SettingItem : ContentControl
     public partial MaterialIconKind Icon { get; set; }
 
     [GeneratedStyledProperty]
-    public partial string Header { get; set; }
+    public partial string? Header { get; set; }
 
     [GeneratedStyledProperty]
-    public partial string Description { get; set; }
+    public partial string? Description { get; set; }
 
     [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
     public partial bool? IsChecked { get; set; }
 
     [GeneratedStyledProperty]
-    public partial ICommand Command { get; set; }
+    public partial ICommand? Command { get; set; }
 
     [GeneratedStyledProperty]
-    public partial object CommandParameter { get; set; }
+    public partial object? CommandParameter { get; set; }
 }

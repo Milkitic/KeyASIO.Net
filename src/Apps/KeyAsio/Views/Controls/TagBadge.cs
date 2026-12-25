@@ -6,5 +6,5 @@ namespace KeyAsio.Views.Controls;
 public partial class TagBadge : TemplatedControl
 {
     [GeneratedStyledProperty]
-    public partial string Text { get; set; }
+    public partial string? Text { get; set; }
 }
