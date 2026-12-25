@@ -4,8 +4,8 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:converters="using:KeyAsio.Converters"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-  xmlns:lang="clr-namespace:KeyAsio.Lang"
-  xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+  xmlns:lang="using:KeyAsio.Lang"
+  xmlns:materialIcons="using:Material.Icons.Avalonia"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:services="using:KeyAsio.Services"
   xmlns:suki="https://github.com/kikipoulet/SukiUI"
@@ -14,9 +14,6 @@
   d:DesignWidth="900"
   x:DataType="vm:PresetSelectionDialogViewModel"
   mc:Ignorable="d">
-  <UserControl.Resources>
-    <converters:StringColorToBrushConverter x:Key="StringColorToBrushConverter" />
-  </UserControl.Resources>
 
   <UserControl.Styles>
     <Style Selector="suki|GlassCard.PresetCard">
@@ -94,7 +91,7 @@
                 <Border
                   Width="64"
                   Height="64"
-                  Background="{Binding ColorOrKey, Converter={StaticResource StringColorToBrushConverter}, ConverterParameter=0.9}"
+                  Background="{Binding ColorOrKey, Converter={x:Static converters:StringColorToBrushConverter.Instance}, ConverterParameter=0.9}"
                   CornerRadius="50">
                   <materialIcons:MaterialIcon
                     Width="32"

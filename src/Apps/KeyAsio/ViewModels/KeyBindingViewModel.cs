@@ -49,7 +49,7 @@ public partial class KeyBindingViewModel : ObservableObject
     }
 
     [ObservableProperty]
-    private ObservableCollection<HookKeys> _boundKeys = new();
+    public partial ObservableCollection<HookKeys> BoundKeys { get; set; } = new();
 
     private void UpdateBoundKeys()
     {
@@ -134,6 +134,7 @@ public partial class KeyBindingViewModel : ObservableObject
             .WithContent(new KeyEditorDialogView { DataContext = vm })
             .WithTitle(SR.KeyBinding_EditBindings)
             .WithActionButton(SR.Common_OK, _ => vm.Dispose(), true)
+            .OnDismissed(_ => vm.Dispose())
             .TryShow();
     }
 }

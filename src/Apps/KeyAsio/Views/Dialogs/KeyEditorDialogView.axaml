@@ -4,8 +4,8 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:converters="using:KeyAsio.Converters"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-  xmlns:lang="clr-namespace:KeyAsio.Lang"
-  xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+  xmlns:lang="using:KeyAsio.Lang"
+  xmlns:materialIcons="using:Material.Icons.Avalonia"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:suki="https://github.com/kikipoulet/SukiUI"
   xmlns:vm="using:KeyAsio.ViewModels"
@@ -13,10 +13,6 @@
   d:DesignWidth="500"
   x:DataType="vm:KeyEditorDialogViewModel"
   mc:Ignorable="d">
-
-  <UserControl.Resources>
-    <converters:HookKeyToDisplayConverter x:Key="HookKeyToDisplayConverter" />
-  </UserControl.Resources>
 
   <UserControl.Styles>
     <Style Selector="Border.FlashBorder">
@@ -53,13 +49,12 @@
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <WrapPanel
-              Width="500"
               ClipToBounds="False"
               Orientation="Horizontal" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
-          <DataTemplate>
+          <DataTemplate x:DataType="vm:KeyItemWrapper">
             <Canvas
               Width="50"
               Height="50"
@@ -76,7 +71,8 @@
                   <ContentControl
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
-                    Content="{Binding Key, Converter={StaticResource HookKeyToDisplayConverter}}"
+                    Content="{Binding Key}"
+                    ContentTemplate="{x:Static converters:HookKeyDisplayTemplate.Instance}"
                     FontSize="16"
                     FontWeight="Bold" />
                   <Border
@@ -96,6 +92,7 @@
                 Padding="0"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top"
+                AutomationProperties.Name="{Binding Key, Converter={x:Static converters:HookKeyToDisplayConverter.Instance}, StringFormat='Remove {0}'}"
                 Classes="Danger"
                 Command="{Binding $parent[UserControl].((vm:KeyEditorDialogViewModel)DataContext).RemoveKeyCommand}"
                 CommandParameter="{Binding}"

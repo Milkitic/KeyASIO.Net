@@ -1,8 +1,5 @@
 using System.Collections.ObjectModel;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,6 +8,7 @@ using KeyAsio.Configuration;
 using KeyAsio.Application.Services;
 using KeyAsio.Application.Utils;
 using KeyAsio.Common;
+using KeyAsio.Services;
 using KeyAsio.ViewModels.Dialogs;
 
 namespace KeyAsio.ViewModels;
@@ -18,6 +16,7 @@ namespace KeyAsio.ViewModels;
 public partial class WizardViewModel : ViewModelBase
 {
     private readonly SkinManager _skinManager;
+    private readonly IStorageDialogService _storageDialogService;
     private readonly bool _isSkinManagerStarted;
 
     private CancellationTokenSource? _scanCts;
@@ -32,6 +31,8 @@ public partial class WizardViewModel : ViewModelBase
             SR.Wizard_Config_Title, // Configuration
             SR.Wizard_Privacy_Title
         ];
+        _skinManager = null!;
+        _storageDialogService = null!;
         WizardAudioConfigViewModel = null!;
         PresetSelectionViewModel = null!;
         AppSettings = null!;
@@ -40,17 +41,19 @@ public partial class WizardViewModel : ViewModelBase
     public WizardViewModel(AppSettings appSettings,
         WizardAudioConfigViewModel wizardAudioConfigViewModel,
         PresetSelectionDialogViewModel presetSelectionDialogViewModel,
-        SkinManager skinManager)
+        SkinManager skinManager,
+        IStorageDialogService? storageDialogService = null)
     {
         AppSettings = appSettings;
         _skinManager = skinManager;
+        _storageDialogService = storageDialogService ?? AvaloniaStorageDialogService.Default;
         WizardAudioConfigViewModel = wizardAudioConfigViewModel;
 
         Steps =
         [
             SR.Wizard_Title, // Welcome
             SR.Preset_SelectionTitle, // Preset
-            "连接 osu!", // Game Integration
+            SR.Wizard_Game_Title, // Game Integration
             SR.Wizard_Config_Title, // Audio Configuration
             SR.Wizard_Privacy_Title
         ];
@@ -58,11 +61,11 @@ public partial class WizardViewModel : ViewModelBase
         PresetSelectionViewModel = presetSelectionDialogViewModel;
         PresetSelectionViewModel.DismissOnSelect = false;
         PresetSelectionViewModel.ShowCloseButton = false;
-        PresetSelectionViewModel.OnPresetApplied += () => { PresetAppliedMessage = "预设已应用"; };
+        PresetSelectionViewModel.OnPresetApplied += () => { PresetAppliedMessage = SR.Wizard_PresetApplied; };
 
         if (!string.IsNullOrWhiteSpace(AppSettings.Paths.OsuFolderPath))
         {
-            OsuScanStatus = $"已检测到路径：{AppSettings.Paths.OsuFolderPath}";
+            OsuScanStatus = string.Format(SR.Wizard_Game_PathDetected, AppSettings.Paths.OsuFolderPath);
         }
 
         // Listen to child VM changes if needed, e.g. to re-evaluate NextCommand
@@ -92,7 +95,10 @@ public partial class WizardViewModel : ViewModelBase
     public WizardAudioConfigViewModel WizardAudioConfigViewModel { get; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanGoPrevious))]
     public partial int StepIndex { get; set; }
+
+    public bool CanGoPrevious => StepIndex > 0;
 
     [ObservableProperty]
     public partial ObservableCollection<string> Steps { get; set; }
@@ -111,7 +117,7 @@ public partial class WizardViewModel : ViewModelBase
     public partial string PresetAppliedMessage { get; set; } = "";
 
     [ObservableProperty]
-    public partial string OsuScanStatus { get; set; } = "正在扫描 osu! 进程...";
+    public partial string OsuScanStatus { get; set; } = SR.Wizard_Game_Scanning;
 
     [ObservableProperty]
     public partial string PreviousButtonText { get; set; } = SRKeys.Wizard_Previous;
@@ -122,34 +128,19 @@ public partial class WizardViewModel : ViewModelBase
     [RelayCommand]
     private async Task BrowseOsuExecutable()
     {
-        var topLevel = TopLevel.GetTopLevel(
-            Avalonia.Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
-                ? desktop.MainWindow
-                : null);
-        if (topLevel == null) return;
+        var filePath = await _storageDialogService.OpenFileAsync(
+            SR.Wizard_Game_SelectExecutable_Title,
+            SR.Wizard_Game_ExecutableFilterName,
+            ["osu!.exe"],
+            ["application/vnd.microsoft.portable-executable"]);
 
-        var result = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        if (!string.IsNullOrEmpty(filePath))
         {
-            Title = "选择 osu!.exe",
-            AllowMultiple = false,
-            FileTypeFilter =
-            [
-                new FilePickerFileType("osu! executable")
-                {
-                    Patterns = ["osu!.exe"],
-                    MimeTypes = ["application/vnd.microsoft.portable-executable"]
-                }
-            ]
-        });
-
-        if (result.Count > 0)
-        {
-            var filePath = result[0].Path.LocalPath;
             var folder = Path.GetDirectoryName(filePath);
             if (!string.IsNullOrEmpty(folder))
             {
                 AppSettings.Paths.OsuFolderPath = folder;
-                OsuScanStatus = $"已选择路径：{folder}";
+                OsuScanStatus = string.Format(SR.Wizard_Game_PathSelected, folder);
                 NextCommand.NotifyCanExecuteChanged();
             }
         }
@@ -172,15 +163,24 @@ public partial class WizardViewModel : ViewModelBase
 
     private void StopOsuScanning()
     {
-        _scanCts?.Cancel();
-        _scanCts = null;
+        var cts = Interlocked.Exchange(ref _scanCts, null);
+        if (cts is null) return;
+        try
+        {
+            cts.Cancel();
+        }
+        finally
+        {
+            cts.Dispose();
+        }
     }
 
     private void StartOsuScanning()
     {
-        _scanCts?.Cancel();
-        _scanCts = new CancellationTokenSource();
-        _ = ScanLoop(_scanCts.Token);
+        StopOsuScanning();
+        var cts = new CancellationTokenSource();
+        _scanCts = cts;
+        _ = ScanLoop(cts.Token);
     }
 
     private async Task ScanLoop(CancellationToken token)
@@ -197,12 +197,12 @@ public partial class WizardViewModel : ViewModelBase
                         await Dispatcher.UIThread.InvokeAsync(() =>
                         {
                             AppSettings.Paths.OsuFolderPath = runningPath;
-                            OsuScanStatus = $"已检测到路径：{runningPath}";
+                            OsuScanStatus = string.Format(SR.Wizard_Game_PathDetected, runningPath);
                             NextCommand.NotifyCanExecuteChanged();
                         });
                     }
                 }
-                else if (string.IsNullOrWhiteSpace(AppSettings.Paths.OsuFolderPath))
+                else if (string.IsNullOrWhiteSpace(AppSettings.Paths.OsuFolderPath) && OperatingSystem.IsWindows())
                 {
                     var regPath = OsuLocator.FindFromRegistry();
                     if (regPath != null)
@@ -210,7 +210,7 @@ public partial class WizardViewModel : ViewModelBase
                         await Dispatcher.UIThread.InvokeAsync(() =>
                         {
                             AppSettings.Paths.OsuFolderPath = regPath;
-                            OsuScanStatus = $"已检测到路径：{regPath}";
+                            OsuScanStatus = string.Format(SR.Wizard_Game_PathDetected, regPath);
                             NextCommand.NotifyCanExecuteChanged();
                         });
                     }
@@ -221,7 +221,14 @@ public partial class WizardViewModel : ViewModelBase
                 // Ignore errors during scan
             }
 
-            await Task.Delay(3000, token);
+            try
+            {
+                await Task.Delay(3000, token);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
         }
     }
 
@@ -236,14 +243,14 @@ public partial class WizardViewModel : ViewModelBase
             {
                 prevText = SRKeys.Wizard_BackToSelection;
                 nextText = WizardAudioConfigViewModel.SelectedMode == WizardMode.Hardware
-                    ? "创建设备并试听"
+                    ? SRKeys.Wizard_Audio_CreateAndTest
                     : SRKeys.Wizard_ApplyAndTest;
             }
             else if (WizardAudioConfigViewModel.CurrentAudioSubStep is AudioSubStep.ConcurrencyCheck
                      or AudioSubStep.AlternativeDeviceCheck
                      or AudioSubStep.SoftwareMixRequired)
             {
-                prevText = "重新选择设备";
+                prevText = SRKeys.Wizard_Audio_ReselectDevice;
             }
             else if (WizardAudioConfigViewModel.CurrentAudioSubStep == AudioSubStep.Validation)
             {
@@ -317,6 +324,7 @@ public partial class WizardViewModel : ViewModelBase
 
     private void Finish()
     {
+        StopOsuScanning();
         WizardAudioConfigViewModel.StopTestSound();
 
         // Save settings

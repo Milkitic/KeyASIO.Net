@@ -2,6 +2,7 @@
 using Avalonia.Threading;
 using KeyAsio.Core.Audio;
 using KeyAsio.Configuration;
+using KeyAsio.Lang;
 using KeyAsio.Services;
 using KeyAsio.ViewModels;
 using Moq;
@@ -344,7 +345,7 @@ public class WizardAudioConfigViewModelTests
         await vm.ReportSameDeviceSilentCommand.ExecuteAsync(null);
 
         Assert.Equal(AudioSubStep.SoftwareMixRequired, vm.CurrentAudioSubStep);
-        Assert.Contains("一个播放设备", vm.SoftwareMixRequiredMessage);
+        Assert.Equal(SR.Wizard_Audio_SingleDeviceNoShare, vm.SoftwareMixRequiredMessage);
         Assert.False(vm.IsConcurrencyTestSoundPlaying);
         _mockDeviceOperations.Verify(operation => operation.DeactivateAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -383,7 +384,7 @@ public class WizardAudioConfigViewModelTests
 
         Assert.Equal(AudioSubStep.Validation, vm.CurrentAudioSubStep);
         Assert.True(vm.ValidationSuccess);
-        Assert.Contains("能听到声音", vm.ValidationInstruction);
+        Assert.Equal(SR.Wizard_Audio_ValidationInstruction_AltDevice, vm.ValidationInstruction);
         Assert.False(vm.IsConcurrencyTestSoundPlaying);
     }
 

@@ -87,6 +87,8 @@ public partial class KeyEditorDialogViewModel : ViewModelBase, IDisposable
 
 public partial class KeyItemWrapper : ObservableObject
 {
+    private IDisposable? _resetTimer;
+
     public KeyItemWrapper(HookKeys key)
     {
         Key = key;
@@ -95,15 +97,12 @@ public partial class KeyItemWrapper : ObservableObject
     public HookKeys Key { get; }
 
     [ObservableProperty]
-    private bool _isActive;
+    public partial bool IsActive { get; set; }
 
     public void Trigger()
     {
         IsActive = true;
-        Dispatcher.UIThread.Post(async () =>
-        {
-            await Task.Delay(20);
-            IsActive = false;
-        });
+        _resetTimer?.Dispose();
+        _resetTimer = DispatcherTimer.RunOnce(() => IsActive = false, TimeSpan.FromMilliseconds(20));
     }
 }

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KeyAsio.Lang;
@@ -11,8 +10,13 @@ using SukiUI.Dialogs;
 namespace KeyAsio.ViewModels.Dialogs;
 
 public partial class DownloadProgressViewModel(
-    Release release, ISukiDialogManager dialogs, ILogger logger, Action skipVersion) : ObservableObject
+    Release release,
+    ISukiDialogManager dialogs,
+    ILogger logger,
+    Action skipVersion,
+    ILauncherService? launcherService = null) : ObservableObject
 {
+    private readonly ILauncherService _launcherService = launcherService ?? AvaloniaLauncherService.Default;
     public string SkipVersionText => SR.Update_SkipVersion;
     public string ManualUpdateText => SR.Update_ManualUpdate;
     public string UpdateNowText => SR.Common_Update;
@@ -82,12 +86,16 @@ public partial class DownloadProgressViewModel(
     }
 
     [RelayCommand]
-    private void ManualUpdate()
+    private async Task ManualUpdate()
     {
         if (!CanManualUpdate) return;
         try
         {
-            Process.Start(new ProcessStartInfo(release.HtmlUrl) { UseShellExecute = true });
+            var launched = await _launcherService.LaunchUrlAsync(release.HtmlUrl);
+            if (!launched)
+            {
+                ErrorMessage = string.Format(SR.Update_Failed, release.HtmlUrl);
+            }
         }
         catch (Exception exception)
         {

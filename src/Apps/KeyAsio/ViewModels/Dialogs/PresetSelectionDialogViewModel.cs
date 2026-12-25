@@ -19,7 +19,7 @@ public partial class PresetSelectionDialogViewModel : ObservableObject
     public event Action? OnPresetApplied;
 
     [ObservableProperty]
-    private PresetMode? _currentPresetMode;
+    public partial PresetMode? CurrentPresetMode { get; set; }
 
     public PresetSelectionDialogViewModel(PresetManager presetManager, ISukiDialogManager dialogManager,
         ISukiToastManager toastManager, AudioSettingsViewModel audioSettingsViewModel)
