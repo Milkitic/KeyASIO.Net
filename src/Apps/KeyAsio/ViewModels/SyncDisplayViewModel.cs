@@ -52,6 +52,22 @@ public partial class SyncDisplayViewModel : ObservableObject, IDisposable
             Beatmap = _session.Beatmap;
     }
 
+    public void SetPollingActive(bool isActive)
+    {
+        if (isActive)
+        {
+            Tick(this, EventArgs.Empty);
+            if (!_timer.IsEnabled)
+            {
+                _timer.Start();
+            }
+        }
+        else if (_timer.IsEnabled)
+        {
+            _timer.Stop();
+        }
+    }
+
     public void Dispose()
     {
         _timer.Stop();

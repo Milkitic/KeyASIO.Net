@@ -5,12 +5,12 @@
   xmlns:controls="using:KeyAsio.Views.Controls"
   xmlns:converters="using:KeyAsio.Converters"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-  xmlns:lang="clr-namespace:KeyAsio.Lang"
-  xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+  xmlns:lang="using:KeyAsio.Lang"
+  xmlns:materialIcons="using:Material.Icons.Avalonia"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:pages="using:KeyAsio.Views.Pages"
   xmlns:suki="https://github.com/kikipoulet/SukiUI"
-  xmlns:utils="clr-namespace:KeyAsio.Utils"
+  xmlns:utils="using:KeyAsio.Utils"
   xmlns:vm="using:KeyAsio.ViewModels"
   Title="{Binding WindowTitle}"
   Width="905"
@@ -47,8 +47,6 @@
         </TrayIcon.Menu>
       </TrayIcon>
     </TrayIcons>
-
-    <converters:ExtendedVolumeConverter x:Key="ExtendedVolumeConverter" />
   </suki:SukiWindow.Resources>
 
   <Design.DataContext>
@@ -83,19 +81,22 @@
   </suki:SukiWindow.RightWindowTitleBarControls>
 
   <suki:SukiWindow.Hosts>
-    <suki:SukiToastHost Name="ToastHost" Position="BottomLeft" />
+    <suki:SukiToastHost Manager="{Binding MainToastManager}" Position="BottomLeft" />
     <suki:SukiDialogHost Manager="{Binding DialogManager}" />
   </suki:SukiWindow.Hosts>
 
   <suki:SukiSideMenu
+    x:Name="SideMenu"
     IsSearchEnabled="False"
     IsSelectedItemContentMovable="False"
-    IsToggleButtonVisible="True"
-    SelectedItem="{Binding SelectedMenuItem}">
+    IsToggleButtonVisible="True">
     <suki:SukiSideMenu.Items>
 
       <!--  PAGE 1: DASHBOARD  -->
-      <suki:SukiSideMenuItem Classes="Compact" Header="{I18N {x:Static lang:SRKeys.Page_Dashboard}}">
+      <suki:SukiSideMenuItem
+        x:Name="DashboardMenuItem"
+        Classes="Compact"
+        Header="{I18N {x:Static lang:SRKeys.Page_Dashboard}}">
         <suki:SukiSideMenuItem.Icon>
           <materialIcons:MaterialIcon Kind="ViewDashboard" />
         </suki:SukiSideMenuItem.Icon>
@@ -105,7 +106,10 @@
       </suki:SukiSideMenuItem>
 
       <!--  PAGE 2: SYNC MODE  -->
-      <suki:SukiSideMenuItem Classes="Compact" Header="{I18N {x:Static lang:SRKeys.Page_SyncMode}}">
+      <suki:SukiSideMenuItem
+        x:Name="SyncModeMenuItem"
+        Classes="Compact"
+        Header="{I18N {x:Static lang:SRKeys.Page_SyncMode}}">
         <suki:SukiSideMenuItem.Icon>
           <materialIcons:MaterialIcon Kind="Link" />
         </suki:SukiSideMenuItem.Icon>
@@ -142,6 +146,7 @@
 
       <!--  PAGE 5: ABOUT  -->
       <suki:SukiSideMenuItem
+        x:Name="AboutMenuItem"
         Classes="Compact"
         Header="{I18N {x:Static lang:SRKeys.Page_About}}">
         <suki:SukiSideMenuItem.Icon>
@@ -190,8 +195,9 @@
           <Slider
             Grid.Column="1"
             VerticalAlignment="Center"
-            Maximum="{Binding AppSettings.Audio.EnableExtendedVolume, Converter={StaticResource ExtendedVolumeConverter}}"
-            PointerWheelChanged="Slider_PointerWheelChanged"
+            AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Volume_Master}}"
+            Maximum="{Binding AppSettings.Audio.EnableExtendedVolume, Converter={x:Static converters:ExtendedVolumeConverter.Instance}}"
+            utils:SliderExtensions.EnableMouseWheel="True"
             Value="{Binding AppSettings.Audio.MasterVolume}" />
           <TextBlock
             Grid.Column="2"
@@ -207,6 +213,7 @@
             Grid.Column="3"
             Margin="5,0,0,0"
             Padding="6"
+            AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Volume_Title}}"
             Classes="Basic"
             Cursor="Hand"
             ToolTip.Tip="{I18N {x:Static lang:SRKeys.Page_AudioEngine}}">

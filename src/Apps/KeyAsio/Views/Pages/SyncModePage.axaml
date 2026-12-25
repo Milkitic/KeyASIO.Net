@@ -2,15 +2,18 @@
   x:Class="KeyAsio.Views.Pages.SyncModePage"
   xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:appModels="using:KeyAsio.Application.Models"
+  xmlns:audio="using:KeyAsio.Core.Audio"
   xmlns:controls="using:KeyAsio.Views.Controls"
   xmlns:converters="using:KeyAsio.Converters"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-  xmlns:lang="clr-namespace:KeyAsio.Lang"
-  xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+  xmlns:lang="using:KeyAsio.Lang"
+  xmlns:materialIcons="using:Material.Icons.Avalonia"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:pans="using:KeyAsio.Core.Audio.SampleProviders.BalancePans"
   xmlns:suki="https://github.com/kikipoulet/SukiUI"
   xmlns:vm="using:KeyAsio.ViewModels"
+  x:Name="Self"
   x:DataType="vm:MainWindowViewModel"
   mc:Ignorable="d">
 
@@ -19,7 +22,7 @@
   </Design.DataContext>
 
   <ScrollViewer>
-    <StackPanel Margin="20" Spacing="20">
+    <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource SpacingLarge}">
       <!--  Skin  -->
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Sync_SkinResources}}">
@@ -42,13 +45,8 @@
                 ItemsSource="{Binding Shared.Skins}"
                 SelectedItem="{Binding Shared.SelectedSkin}"
                 ToolTip.Tip="{Binding Shared.SelectedSkin.CopyRight}">
-                <ComboBox.Styles>
-                  <Style Selector="ComboBox /template/ Popup#PART_Popup">
-                    <Setter Property="Width" Value="200" />
-                  </Style>
-                </ComboBox.Styles>
                 <ComboBox.ItemTemplate>
-                  <DataTemplate>
+                  <DataTemplate x:DataType="appModels:SkinDescription">
                     <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
@@ -58,9 +56,8 @@
                 <TextBlock VerticalAlignment="Center" Text="{I18N {x:Static lang:SRKeys.Sync_AutoLoadSkins}}" />
                 <ToggleSwitch
                   Grid.Column="1"
-                  IsChecked="{Binding AppSettings.Paths.AllowAutoLoadSkins}"
-                  OffContent="{I18N {x:Static lang:SRKeys.Common_Off}}"
-                  OnContent="{I18N {x:Static lang:SRKeys.Common_On}}" />
+                  Classes="SettingItem"
+                  IsChecked="{Binding AppSettings.Paths.AllowAutoLoadSkins}" />
               </Grid>
             </StackPanel>
           </Grid>
@@ -70,7 +67,7 @@
       <!--  Music Override  -->
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Sync_MusicControl}}">
-          <StackPanel Margin="0,0,8,0" Spacing="10">
+          <StackPanel Margin="0,0,8,0" Spacing="{StaticResource SpacingSmall}">
             <controls:SettingItem
               Classes="Switch"
               Header="{I18N {x:Static lang:SRKeys.Sync_ForceNightcore}}"
@@ -79,7 +76,7 @@
 
             <controls:SettingItem Header="{I18N {x:Static lang:SRKeys.Sync_SliderTailBehavior}}" Icon="VectorCurve">
               <ComboBox
-                MinWidth="120"
+                MinWidth="{StaticResource SettingControlWidthSmall}"
                 ItemsSource="{Binding SliderTailBehaviors}"
                 SelectedItem="{Binding AppSettings.Sync.Playback.TailPlaybackBehavior}" />
             </controls:SettingItem>
@@ -90,7 +87,7 @@
       <!--  Sync & Balance  -->
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Audio_Processing}}">
-          <StackPanel Spacing="15">
+          <StackPanel Spacing="{StaticResource SpacingMedium}">
             <controls:SettingItem
               Description="{I18N {x:Static lang:SRKeys.Audio_LimiterDescription}}"
               Header="{I18N {x:Static lang:SRKeys.Audio_Limiter}}"
@@ -101,8 +98,15 @@
                 ItemsSource="{Binding AudioSettings.AvailableLimiterTypes}"
                 SelectedItem="{Binding AppSettings.Sync.Playback.LimiterType}">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding Converter={x:Static converters:EnumDescriptionConverter.Instance}}" />
+                  <DataTemplate x:DataType="audio:LimiterType">
+                    <TextBlock>
+                      <TextBlock.Text>
+                        <MultiBinding Converter="{x:Static converters:EnumDescriptionConverter.Instance}">
+                          <Binding />
+                          <Binding Path="#Self.((vm:MainWindowViewModel)DataContext).LanguageManager.SelectedLanguageItem" />
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
@@ -118,8 +122,15 @@
                 ItemsSource="{Binding AudioSettings.AvailableBalanceModes}"
                 SelectedItem="{Binding AppSettings.Sync.Playback.BalanceMode}">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Text="{Binding Converter={x:Static converters:EnumDescriptionConverter.Instance}}" />
+                  <DataTemplate x:DataType="pans:BalanceMode">
+                    <TextBlock>
+                      <TextBlock.Text>
+                        <MultiBinding Converter="{x:Static converters:EnumDescriptionConverter.Instance}">
+                          <Binding />
+                          <Binding Path="#Self.((vm:MainWindowViewModel)DataContext).LanguageManager.SelectedLanguageItem" />
+                        </MultiBinding>
+                      </TextBlock.Text>
+                    </TextBlock>
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
@@ -130,17 +141,14 @@
                 Margin="0,8,0,0"
                 Header="{I18N {x:Static lang:SRKeys.Sync_StereoWidth}}"
                 Icon="SurroundSound">
-                <TextBlock
-                  FontWeight="Bold"
-                  Foreground="{DynamicResource SukiPrimaryColor}"
-                  Text="{Binding AppSettings.Sync.Playback.BalanceFactor, StringFormat='{}{0:0.00}'}" />
+                <TextBlock Classes="Value" Text="{Binding AppSettings.Sync.Playback.BalanceFactor, StringFormat='{}{0:0.00}'}" />
               </controls:SettingItem>
               <Slider
                 Maximum="1"
                 Minimum="0"
                 TickFrequency="0.01"
                 Value="{Binding AppSettings.Sync.Playback.BalanceFactor}" />
-              <Grid Margin="0,-10,0,0" ColumnDefinitions="Auto,*,Auto">
+              <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Classes="SmallHeader" Text="{I18N {x:Static lang:SRKeys.Sync_WidthNarrow}}" />
                 <TextBlock
                   Grid.Column="1"
@@ -160,7 +168,7 @@
       <!--  Filters  -->
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Sync_AudioFilters}}">
-          <StackPanel Margin="0,0,8,0" Spacing="10">
+          <StackPanel Margin="0,0,8,0" Spacing="{StaticResource SpacingSmall}">
             <controls:SettingItem
               Classes="Switch"
               Header="{I18N {x:Static lang:SRKeys.Sync_DisableMapHitsounds}}"
@@ -197,12 +205,13 @@
       <!--  Advanced  -->
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Sync_AdvancedSettings}}">
-          <StackPanel Margin="0,0,8,0" Spacing="10">
+          <StackPanel Margin="0,0,8,0" Spacing="{StaticResource SpacingSmall}">
             <controls:SettingItem
               Description="{I18N {x:Static lang:SRKeys.Sync_GeneralScanIntervalDescription}}"
               Header="{I18N {x:Static lang:SRKeys.Sync_GeneralScanInterval}}"
               Icon="TimerRefresh">
               <NumericUpDown
+                Classes="SettingItem"
                 FormatString="F0"
                 Maximum="1000"
                 Minimum="1"
@@ -214,6 +223,7 @@
               Header="{I18N {x:Static lang:SRKeys.Sync_TimingScanInterval}}"
               Icon="TimerMusic">
               <NumericUpDown
+                Classes="SettingItem"
                 FormatString="F0"
                 Maximum="1000"
                 Minimum="1"

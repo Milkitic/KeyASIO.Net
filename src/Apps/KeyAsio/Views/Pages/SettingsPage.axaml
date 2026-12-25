@@ -2,11 +2,13 @@
   x:Class="KeyAsio.Views.Pages.SettingsPage"
   xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:config="using:KeyAsio.Configuration"
+  xmlns:configModels="using:KeyAsio.Configuration.Models"
   xmlns:controls="using:KeyAsio.Views.Controls"
   xmlns:converters="using:KeyAsio.Converters"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-  xmlns:lang="clr-namespace:KeyAsio.Lang"
-  xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+  xmlns:lang="using:KeyAsio.Lang"
+  xmlns:materialIcons="using:Material.Icons.Avalonia"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:suki="https://github.com/kikipoulet/SukiUI"
   xmlns:vm="using:KeyAsio.ViewModels"
@@ -19,10 +21,10 @@
   </Design.DataContext>
 
   <ScrollViewer>
-    <StackPanel Margin="20" Spacing="20">
+    <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource SpacingLarge}">
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Wizard_Title}}">
-          <StackPanel Spacing="10">
+          <StackPanel Spacing="{StaticResource SpacingSmall}">
             <TextBlock Opacity="0.7" Text="{I18N {x:Static lang:SRKeys.Wizard_SubTitle}}" />
             <StackPanel Orientation="Horizontal">
               <Button
@@ -42,10 +44,10 @@
 
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Settings_General}}">
-          <StackPanel Margin="0,0,8,0" Spacing="10">
+          <StackPanel Margin="0,0,8,0" Spacing="{StaticResource SpacingSmall}">
             <controls:SettingItem Header="{I18N {x:Static lang:SRKeys.Settings_Language}}" Icon="Translate">
               <ComboBox
-                MinWidth="150"
+                MinWidth="{StaticResource SettingControlWidthMedium}"
                 HorizontalAlignment="Right"
                 ItemsSource="{Binding LanguageManager.AvailableLanguages}"
                 SelectedItem="{Binding LanguageManager.SelectedLanguageItem}" />
@@ -53,17 +55,17 @@
 
             <controls:SettingItem Header="{I18N {x:Static lang:SRKeys.Settings_Theme}}" Icon="ThemeLightDark">
               <ComboBox
-                MinWidth="150"
+                MinWidth="{StaticResource SettingControlWidthMedium}"
                 HorizontalAlignment="Right"
                 ItemsSource="{Binding AvailableThemes}"
                 SelectedItem="{Binding AppSettings.General.Theme}">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate>
+                  <DataTemplate x:DataType="configModels:AppTheme">
                     <TextBlock>
                       <TextBlock.Text>
                         <MultiBinding Converter="{x:Static converters:EnumDescriptionConverter.Instance}">
                           <Binding />
-                          <Binding ElementName="Self" Path="DataContext.LanguageManager.SelectedLanguageItem" />
+                          <Binding Path="#Self.((vm:MainWindowViewModel)DataContext).LanguageManager.SelectedLanguageItem" />
                         </MultiBinding>
                       </TextBlock.Text>
                     </TextBlock>
@@ -95,7 +97,7 @@
 
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Settings_Environment}}">
-          <StackPanel Spacing="15">
+          <StackPanel Spacing="{StaticResource SpacingMedium}">
             <TextBlock Text="{I18N {x:Static lang:SRKeys.Settings_OsuFolderPath}}" />
             <Grid ColumnDefinitions="*, Auto">
               <TextBox Margin="0,0,10,0" Text="{Binding AppSettings.Paths.OsuFolderPath, UpdateSourceTrigger=LostFocus}" />
@@ -104,8 +106,9 @@
                 Width="35"
                 Height="35"
                 Padding="0"
+                AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Settings_SelectOsuFolder_Title}}"
                 Classes="Flat"
-                Click="OnBrowseOsuFolderClick">
+                Command="{Binding BrowseOsuFolderCommand}">
                 <materialIcons:MaterialIcon Kind="FolderOpen" />
               </Button>
             </Grid>
@@ -115,20 +118,20 @@
 
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Settings_Updates}}">
-          <StackPanel Margin="0,0,8,0" Spacing="10">
+          <StackPanel Margin="0,0,8,0" Spacing="{StaticResource SpacingSmall}">
             <controls:SettingItem Header="{I18N {x:Static lang:SRKeys.Settings_UpdateChannel}}" Icon="CloudDownload">
               <ComboBox
-                MinWidth="150"
+                MinWidth="{StaticResource SettingControlWidthMedium}"
                 HorizontalAlignment="Right"
                 ItemsSource="{Binding UpdateChannels}"
                 SelectedItem="{Binding AppSettings.Update.Channel}">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate>
+                  <DataTemplate x:DataType="config:UpdateChannel">
                     <TextBlock>
                       <TextBlock.Text>
                         <MultiBinding Converter="{x:Static converters:EnumDescriptionConverter.Instance}">
                           <Binding />
-                          <Binding ElementName="Self" Path="DataContext.LanguageManager.SelectedLanguageItem" />
+                          <Binding Path="#Self.((vm:MainWindowViewModel)DataContext).LanguageManager.SelectedLanguageItem" />
                         </MultiBinding>
                       </TextBlock.Text>
                     </TextBlock>
@@ -142,7 +145,7 @@
                 <MultiBinding Converter="{x:Static converters:UpdateStatusConverter.Instance}">
                   <Binding Path="UpdateService.NewVersion" />
                   <Binding Path="UpdateService.StatusMessage" />
-                  <Binding ElementName="Self" Path="DataContext.LanguageManager.SelectedLanguageItem" />
+                  <Binding Path="#Self.((vm:MainWindowViewModel)DataContext).LanguageManager.SelectedLanguageItem" />
                 </MultiBinding>
               </controls:SettingItem.Description>
               <Button
@@ -156,7 +159,7 @@
 
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Settings_InputAndPerformance}}">
-          <StackPanel Margin="0,0,8,0" Spacing="10">
+          <StackPanel Margin="0,0,8,0" Spacing="{StaticResource SpacingSmall}">
             <controls:SettingItem
               Classes="Switch"
               Description="{I18N {x:Static lang:SRKeys.Settings_RawInputDescription}}"

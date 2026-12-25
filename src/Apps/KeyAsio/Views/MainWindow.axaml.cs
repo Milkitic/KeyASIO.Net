@@ -2,18 +2,14 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using KeyAsio.Application.Services;
 using KeyAsio.Core.Audio;
-using KeyAsio.Core.Audio.SampleProviders.BalancePans;
-using KeyAsio.Core.Audio.Utils;
 using KeyAsio.Lang;
 using KeyAsio.Services;
-using KeyAsio.Configuration;
-using KeyAsio.Application.Services;
 using KeyAsio.Utils;
 using KeyAsio.ViewModels;
 using KeyAsio.Views.Dialogs;
@@ -35,53 +31,125 @@ public partial class MainWindow : SukiWindow
     private readonly MainWindowViewModel _viewModel;
     private readonly SkinManager _skinManager;
 
-    private NativeMenuItem? _asioOptionsMenuItem;
+    private Dictionary<AppPage, SukiSideMenuItem> _pageToMenuItem = new();
+    private Dictionary<SukiSideMenuItem, AppPage> _menuItemToPage = new();
+    private bool _isSyncingNavigation;
+    private bool _wizardSubscribed;
 
     public MainWindow(ILogger<MainWindow> logger, MainWindowViewModel mainWindowViewModel, SkinManager skinManager)
     {
         _logger = logger;
         _skinManager = skinManager;
         DataContext = _viewModel = mainWindowViewModel;
-        Avalonia.Application.Current!.ActualThemeVariantChanged += (_, _) =>
+        if (Avalonia.Application.Current != null)
         {
-            UpdateThemeByDevice(_viewModel.AudioSettings.PlaybackEngine.CurrentDeviceDescription);
-        };
+            Avalonia.Application.Current.ActualThemeVariantChanged += OnActualThemeVariantChanged;
+        }
         UpdateThemeByDevice(null);
 
         InitializeComponent();
-        ToastHost.Manager = _viewModel.MainToastManager;
+        InitializePageNavigation();
         BindOptions();
         InitializeTrayIcon();
+        PropertyChanged += OnWindowPropertyChanged;
+    }
+
+    private void InitializePageNavigation()
+    {
+        _pageToMenuItem = new Dictionary<AppPage, SukiSideMenuItem>
+        {
+            [AppPage.Dashboard] = DashboardMenuItem,
+            [AppPage.SyncMode] = SyncModeMenuItem,
+            [AppPage.AudioEngine] = AudioEngineMenuItem,
+            [AppPage.Settings] = SettingsMenuItem,
+            [AppPage.About] = AboutMenuItem
+        };
+        _menuItemToPage = _pageToMenuItem.ToDictionary(kvp => kvp.Value, kvp => kvp.Key);
+
+        SyncSelectedMenuItem(_pageToMenuItem[_viewModel.SelectedPage]);
+
+        SideMenu.PropertyChanged += OnSideMenuPropertyChanged;
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _viewModel.AppSettings.Sync.PropertyChanged += OnSyncSettingsPropertyChanged;
+    }
+
+    private void OnSideMenuPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property != SukiSideMenu.SelectedItemProperty || _isSyncingNavigation) return;
+
+        if (e.NewValue is SukiSideMenuItem item && _menuItemToPage.TryGetValue(item, out var page))
+        {
+            _viewModel.SelectedPage = page;
+            if (_viewModel.SelectedPage != page && _pageToMenuItem.TryGetValue(_viewModel.SelectedPage, out var actualItem))
+            {
+                Dispatcher.UIThread.Post(() => SyncSelectedMenuItem(actualItem));
+            }
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainWindowViewModel.SelectedPage)) return;
+
+        if (_pageToMenuItem.TryGetValue(_viewModel.SelectedPage, out var targetItem))
+        {
+            SyncSelectedMenuItem(targetItem);
+        }
+
+        UpdateSyncPollingState();
+    }
+
+    private void OnSyncSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Configuration.AppSettingsSync.EnableSync))
+        {
+            UpdateSyncPollingState();
+        }
+    }
+
+    private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == WindowStateProperty || e.Property == IsVisibleProperty)
+        {
+            UpdateSyncPollingState();
+        }
+    }
+
+    private void SyncSelectedMenuItem(SukiSideMenuItem item)
+    {
+        if (ReferenceEquals(SideMenu.SelectedItem, item)) return;
+        _isSyncingNavigation = true;
+        try
+        {
+            SideMenu.SelectedItem = item;
+        }
+        finally
+        {
+            _isSyncingNavigation = false;
+        }
+    }
+
+    private void UpdateSyncPollingState()
+    {
+        bool isActive = IsVisible &&
+                        WindowState != WindowState.Minimized &&
+                        _viewModel.SelectedPage == AppPage.Dashboard &&
+                        _viewModel.AppSettings.Sync.EnableSync;
+        _viewModel.SyncDisplay.SetPollingActive(isActive);
+    }
+
+    private void OnActualThemeVariantChanged(object? sender, EventArgs e)
+    {
+        UpdateThemeByDevice(_viewModel.AudioSettings.PlaybackEngine.CurrentDeviceDescription);
     }
 
     private void BindOptions()
     {
         // Close() only hides this window to the tray. Use the tray's explicit exit path.
-        ConsoleManager.BindExitAction(() => Dispatcher.UIThread.Invoke(_viewModel.ExitApplication));
-
-        var appSettings = _viewModel.AppSettings;
-        appSettings.Logging.PropertyChanged += (_, e) =>
+        if (OperatingSystem.IsWindowsVersionAtLeast(5))
         {
-            if (e.PropertyName == nameof(AppSettingsLogging.EnableDebugConsole))
-            {
-                if (appSettings.Logging.EnableDebugConsole)
-                {
-                    ConsoleManager.Show();
-                }
-                else
-                {
-                    ConsoleManager.Hide();
-                }
-            }
-        };
-        appSettings.Performance.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(AppSettingsPerformance.EnableAvx512))
-            {
-                SimdAudioConverter.EnableAvx512 = appSettings.Performance.EnableAvx512;
-                ProfessionalBalanceProvider.EnableAvx512 = appSettings.Performance.EnableAvx512;
-            }
-        };
+            ConsoleManager.BindExitAction(() => Dispatcher.UIThread.Post(_viewModel.ExitApplication));
+        }
     }
 
     #region For Designer
@@ -90,6 +158,9 @@ public partial class MainWindow : SukiWindow
     {
         if (!Design.IsDesignMode)
             throw new NotSupportedException();
+        _logger = null!;
+        _viewModel = null!;
+        _skinManager = null!;
         InitializeComponent();
     }
 
@@ -101,10 +172,13 @@ public partial class MainWindow : SukiWindow
         {
             if (Design.IsDesignMode) return;
 
-            _viewModel.SettingsPageItem = SettingsMenuItem;
-            _viewModel.AudioEnginePageItem = AudioEngineMenuItem;
-            _viewModel.RequestShowWizard += async () => await ShowWizardAsync();
+            if (!_wizardSubscribed)
+            {
+                _viewModel.RequestShowWizard += OnRequestShowWizard;
+                _wizardSubscribed = true;
+            }
 
+            UpdateSyncPollingState();
             await Dispatcher.UIThread.InvokeAsync(() => UpdateThemeByDevice(null));
 
             if (_viewModel.AppSettings.General.IsFirstRun)
@@ -117,6 +191,18 @@ public partial class MainWindow : SukiWindow
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while checking for updates or initializing audio.");
+        }
+    }
+
+    private async void OnRequestShowWizard()
+    {
+        try
+        {
+            await ShowWizardAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error while showing setup wizard.");
         }
     }
 
@@ -140,17 +226,6 @@ public partial class MainWindow : SukiWindow
         var trayIcons = this.Resources["TrayIcons"] as TrayIcons;
         if (trayIcons == null) return;
         TrayIcon.SetIcons(Avalonia.Application.Current!, trayIcons);
-
-        _viewModel.AudioSettings.PropertyChanged +=
-            (s, e) => AudioSettings_PropertyChanged(s, e, trayIcons.FirstOrDefault());
-    }
-
-    private void AudioSettings_PropertyChanged(object? sender, PropertyChangedEventArgs e, TrayIcon? trayIcon)
-    {
-        if (e.PropertyName == nameof(AudioSettingsViewModel.IsAsio))
-        {
-            Dispatcher.UIThread.Post(() => UpdateAsioMenuVisibility(trayIcon));
-        }
     }
 
     private void UpdateThemeByDevice(DeviceDescription? device)
@@ -174,26 +249,6 @@ public partial class MainWindow : SukiWindow
             {
                 UpdatePinkTheme();
                 _viewModel.Hue = 150;
-            }
-        }
-    }
-
-    private void UpdateAsioMenuVisibility(TrayIcon? trayIcon)
-    {
-        if (trayIcon?.Menu?.Items is { } items && _asioOptionsMenuItem != null)
-        {
-            bool isAsio = _viewModel.AudioSettings.IsAsio;
-            if (isAsio && !items.Contains(_asioOptionsMenuItem))
-            {
-                // Insert at index 1 (after "Open Dashboard")
-                if (items.Count >= 1)
-                    items.Insert(1, _asioOptionsMenuItem);
-                else
-                    items.Add(_asioOptionsMenuItem);
-            }
-            else if (!isAsio && items.Contains(_asioOptionsMenuItem))
-            {
-                items.Remove(_asioOptionsMenuItem);
             }
         }
     }
@@ -239,12 +294,24 @@ public partial class MainWindow : SukiWindow
         }
     }
 
-    private void Slider_PointerWheelChanged(object? sender, PointerWheelEventArgs e)
+    protected override void OnClosed(EventArgs e)
     {
-        if (sender is Slider slider)
+        base.OnClosed(e);
+        if (Design.IsDesignMode) return;
+
+        PropertyChanged -= OnWindowPropertyChanged;
+        SideMenu.PropertyChanged -= OnSideMenuPropertyChanged;
+        _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _viewModel.AppSettings.Sync.PropertyChanged -= OnSyncSettingsPropertyChanged;
+        _viewModel.AudioSettings.OnDeviceChanged -= AudioSettings_OnDeviceChanged;
+        if (_wizardSubscribed)
         {
-            slider.Value += e.Delta.Y;
-            e.Handled = true;
+            _viewModel.RequestShowWizard -= OnRequestShowWizard;
+            _wizardSubscribed = false;
+        }
+        if (Avalonia.Application.Current != null)
+        {
+            Avalonia.Application.Current.ActualThemeVariantChanged -= OnActualThemeVariantChanged;
         }
     }
 
@@ -276,24 +343,6 @@ public partial class MainWindow : SukiWindow
     private void InitializeStartupLogic()
     {
         _skinManager.Start();
-        if (_viewModel.AppSettings.Paths.AllowAutoLoadSkins == null)
-        {
-            _viewModel.MainToastManager.CreateToast()
-                .WithTitle(SR.MainWindow_LoadSkins_Title)
-                .WithContent(SR.MainWindow_LoadSkins_Content)
-                .WithActionButton(SR.Common_No, _ =>
-                {
-                    _viewModel.AppSettings.Paths.AllowAutoLoadSkins = false;
-                    _viewModel.AppSettings.Save();
-                }, true, SukiButtonStyles.Basic)
-                .WithActionButton(SR.Common_Yes, _ =>
-                {
-                    _viewModel.AppSettings.Paths.AllowAutoLoadSkins = true;
-                    _viewModel.AppSettings.Save();
-                    _skinManager.ReloadSkinsAsync();
-                }, true)
-                .Queue();
-        }
 
         if (_viewModel.AppSettings.Logging.EnableErrorReporting == null)
         {
@@ -335,7 +384,7 @@ public partial class MainWindow : SukiWindow
             {
                 if (_viewModel.AppSettings.Update.SkipVersion != updateService.NewRelease?.TagName)
                 {
-                    Dispatcher.UIThread.Invoke(() => ShowUpdateToast(updateService));
+                    Dispatcher.UIThread.Post(() => ShowUpdateToast(updateService));
                 }
             }
 
@@ -343,7 +392,7 @@ public partial class MainWindow : SukiWindow
             if (result == true)
             {
                 await updateService.UpdateRulesAsync();
-                Dispatcher.UIThread.Invoke(() =>
+                Dispatcher.UIThread.Post(() =>
                 {
                     _viewModel.MainToastManager.CreateSimpleInfoToast()
                         .WithTitle(SR.MainWindow_RulesUpdated_Title)
@@ -361,7 +410,7 @@ public partial class MainWindow : SukiWindow
             if (_viewModel.AudioSettings.DeviceErrorMessage != null)
             {
                 _viewModel.MainToastManager.CreateToast()
-                    .WithTitle("Device Initialization Failed")
+                    .WithTitle(SR.MainWindow_DeviceInitFailed_Title)
                     .WithContent(_viewModel.AudioSettings.DeviceErrorMessage)
                     .OfType(NotificationType.Error)
                     .Dismiss().After(TimeSpan.FromSeconds(8))

@@ -3,8 +3,11 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Avalonia.Controls;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using KeyAsio.Services;
 using Octokit;
 
 namespace KeyAsio.ViewModels;
@@ -16,15 +19,21 @@ internal partial class SupportersCacheContext : JsonSerializerContext
 
 public partial class AboutPageViewModel : ViewModelBase
 {
-    public ObservableCollection<SupporterItem> Supporters { get; } = new();
+    private readonly ILauncherService _launcherService;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<SupporterItem> Supporters { get; set; } = [];
+
     public ObservableCollection<ProjectItem> Projects { get; } = new();
 
     private const string RepoOwner = "Milkitic";
     private const string RepoName = "KeyAsio.Net";
     private const string CacheFileName = "supporters_v1.cache";
 
-    public AboutPageViewModel()
+    public AboutPageViewModel(ILauncherService? launcherService = null)
     {
+        _launcherService = launcherService ?? AvaloniaLauncherService.Default;
+
         //Supporters.Add(new SupporterItem("Sub User", "Gold Supporter"));
         //Supporters.Add(new SupporterItem("Coffee User", "Silver Supporter"));
         //Supporters.Add(new SupporterItem("Star User", "Supporter"));
@@ -38,8 +47,11 @@ public partial class AboutPageViewModel : ViewModelBase
             "Time stretching and pitch shifting for music playback.",
             "https://github.com/Milkitic/ManagedSoundTouch"));
 
-        // Initialize supporters in background
-        Task.Run(InitializeSupportersAsync);
+        if (!Design.IsDesignMode)
+        {
+            // Initialize supporters in background
+            _ = Task.Run(InitializeSupportersAsync);
+        }
     }
 
     private async Task InitializeSupportersAsync()
@@ -83,7 +95,7 @@ public partial class AboutPageViewModel : ViewModelBase
         {
             var github = new GitHubClient(new ProductHeaderValue("KeyAsio.Net"));
 
-            var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
             var task = github.Activity.Starring.GetAllStargazers(RepoOwner, RepoName);
 
@@ -132,31 +144,14 @@ public partial class AboutPageViewModel : ViewModelBase
 
     private void UpdateSupportersUI(List<SupporterCacheItem> items)
     {
-        Dispatcher.UIThread.Invoke(() =>
-        {
-            Supporters.Clear();
-            foreach (var item in items)
-            {
-                Supporters.Add(new SupporterItem(item.Name, item.Tier));
-            }
-        });
+        var supporters = items.Select(item => new SupporterItem(item.Name, item.Tier)).ToList();
+        Dispatcher.UIThread.Post(() => Supporters = supporters);
     }
 
     [RelayCommand]
     public void OpenUrl(string url)
     {
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = url,
-                UseShellExecute = true
-            });
-        }
-        catch
-        {
-            // Ignore errors
-        }
+        _ = _launcherService.LaunchUrlAsync(url);
     }
 }
 

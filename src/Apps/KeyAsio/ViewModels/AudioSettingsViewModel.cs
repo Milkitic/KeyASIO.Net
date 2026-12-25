@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KeyAsio.Configuration;
@@ -23,6 +24,7 @@ public partial class AudioSettingsViewModel : ObservableObject
     private readonly AppSettings _appSettings;
 
     private bool _isInitializing;
+    private int _driverChangeVersion;
     private (DeviceDescription? PlaybackDevice, int SampleRate) _originalAudioSettings;
 
     public AudioSettingsViewModel()
@@ -124,6 +126,12 @@ public partial class AudioSettingsViewModel : ObservableObject
 
     private void RefreshSampleRate()
     {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(RefreshSampleRate);
+            return;
+        }
+
         OnPropertyChanged(nameof(UsesMixRate));
         OnPropertyChanged(nameof(MixRateDisplay));
         OnPropertyChanged(nameof(FallbackMixRateDisplay));
@@ -227,7 +235,7 @@ public partial class AudioSettingsViewModel : ObservableObject
         ApplyOperationResult(result);
         if (!result.IsSuccess)
         {
-            ShowOperationFailure("Device Initialization Failed", result);
+            ShowOperationFailure(SR.MainWindow_DeviceInitFailed_Title, result);
             CheckAudioChanges();
             return;
         }
@@ -235,10 +243,10 @@ public partial class AudioSettingsViewModel : ObservableObject
         _originalAudioSettings = (requestedDevice, SelectedSampleRate);
         CheckAudioChanges();
         ToastManager?.CreateSimpleInfoToast()
-            .WithTitle("Audio Settings Applied")
+            .WithTitle(SR.Audio_SettingsApplied_Title)
             .WithContent(requestedDevice is null
-                ? "Audio output disabled."
-                : $"Successfully applied new device: {result.ActiveDevice?.FriendlyName}")
+                ? SR.Audio_OutputDisabled
+                : string.Format(SR.Audio_DeviceApplied, result.ActiveDevice?.FriendlyName))
             .Queue();
     }
 
@@ -267,13 +275,13 @@ public partial class AudioSettingsViewModel : ObservableObject
         if (result.IsSuccess)
         {
             ToastManager?.CreateSimpleInfoToast()
-                .WithTitle("Device Reloaded")
-                .WithContent($"Successfully reloaded device: {result.ActiveDevice?.FriendlyName}")
+                .WithTitle(SR.Audio_DeviceReloaded_Title)
+                .WithContent(string.Format(SR.Audio_DeviceReloaded, result.ActiveDevice?.FriendlyName))
                 .Queue();
         }
         else
         {
-            ShowOperationFailure("Device Reload Failed", result);
+            ShowOperationFailure(SR.Audio_DeviceReloadFailed_Title, result);
         }
     }
 
@@ -286,7 +294,7 @@ public partial class AudioSettingsViewModel : ObservableObject
         ApplyOperationResult(result);
         if (!result.IsSuccess)
         {
-            ShowOperationFailure("Failed to Disable Audio", result);
+            ShowOperationFailure(SR.Audio_DisableFailed_Title, result);
             return;
         }
 
@@ -298,9 +306,12 @@ public partial class AudioSettingsViewModel : ObservableObject
 
     async partial void OnSelectedDriverTypeChanged(WavePlayerType value)
     {
+        var version = Interlocked.Increment(ref _driverChangeVersion);
         try
         {
             var devices = await _audioDeviceManager.GetCachedAvailableDevicesAsync();
+            if (version != Volatile.Read(ref _driverChangeVersion)) return;
+
             _hasAsio = devices.Any(d => d.WavePlayerType == WavePlayerType.ASIO);
             var filtered = devices.Where(d => d.WavePlayerType == value).ToList();
             AvailableAudioDevices = new ObservableCollection<DeviceDescription>(filtered);
@@ -368,8 +379,9 @@ public partial class AudioSettingsViewModel : ObservableObject
             {
                 SelectedDriverType = _appSettings.Audio.PlaybackDevice.WavePlayerType;
 
-                var filtered = devices.Where(d => d.WavePlayerType == SelectedDriverType).ToList();
-                AvailableAudioDevices = new ObservableCollection<DeviceDescription>(filtered);
+            var filtered = devices.Where(d => d.WavePlayerType == SelectedDriverType).ToList();
+            Interlocked.Increment(ref _driverChangeVersion);
+            AvailableAudioDevices = new ObservableCollection<DeviceDescription>(filtered);
 
                 var match = filtered.FirstOrDefault(d => d.DeviceId == _appSettings.Audio.PlaybackDevice.DeviceId);
                 SelectedAudioDevice = match ?? filtered.FirstOrDefault();
@@ -380,8 +392,9 @@ public partial class AudioSettingsViewModel : ObservableObject
                 // Trigger logic manually if needed, but OnSelectedDriverTypeChanged might be called by property setter if not careful.
                 // Since _isInitializing is true, the logic in OnSelectedDriverTypeChanged mostly skips side effects, except filling list.
                 // We need to fill the list.
-                var filtered = devices.Where(d => d.WavePlayerType == SelectedDriverType).ToList();
-                AvailableAudioDevices = new ObservableCollection<DeviceDescription>(filtered);
+            var filtered = devices.Where(d => d.WavePlayerType == SelectedDriverType).ToList();
+            Interlocked.Increment(ref _driverChangeVersion);
+            AvailableAudioDevices = new ObservableCollection<DeviceDescription>(filtered);
                 SelectedAudioDevice = null;
             }
 
@@ -440,7 +453,7 @@ public partial class AudioSettingsViewModel : ObservableObject
     private void ShowOperationFailure(string title, AudioDeviceOperationResult result) =>
         ToastManager?.CreateToast()
             .WithTitle(title)
-            .WithContent(DeviceErrorMessage ?? "Unknown audio device error.")
+            .WithContent(DeviceErrorMessage ?? SR.Audio_UnknownDeviceError)
             .OfType(NotificationType.Error)
             .Dismiss().After(TimeSpan.FromSeconds(result.RollbackError is null ? 5 : 10))
             .Dismiss().ByClicking()
@@ -448,12 +461,12 @@ public partial class AudioSettingsViewModel : ObservableObject
 
     private void PlaybackEngine_DeviceError(Exception ex)
     {
-        _ = Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+        _ = Dispatcher.UIThread.InvokeAsync(() =>
         {
             DeviceErrorMessage = ex.Message;
             DeviceFullErrorMessage = ex.ToString();
             ToastManager?.CreateToast()
-                .WithTitle("Device Error")
+                .WithTitle(SR.Audio_DeviceError_Title)
                 .WithContent(ex.Message)
                 .OfType(NotificationType.Error)
                 .Dismiss().After(TimeSpan.FromSeconds(5))

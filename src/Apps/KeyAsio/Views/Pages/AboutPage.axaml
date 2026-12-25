@@ -3,21 +3,19 @@
   xmlns="https://github.com/avaloniaui"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:controls="using:KeyAsio.Views.Controls"
-  xmlns:converters="clr-namespace:KeyAsio.Converters"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-  xmlns:lang="clr-namespace:KeyAsio.Lang"
-  xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+  xmlns:lang="using:KeyAsio.Lang"
+  xmlns:materialIcons="using:Material.Icons.Avalonia"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:suki="https://github.com/kikipoulet/SukiUI"
   xmlns:vm="using:KeyAsio.ViewModels"
-  x:Name="AboutRoot"
   d:DesignHeight="800"
   d:DesignWidth="1000"
   x:DataType="vm:MainWindowViewModel"
   mc:Ignorable="d">
 
   <ScrollViewer>
-    <StackPanel Margin="20" Spacing="20">
+    <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource SpacingLarge}">
       <!--  Intro & System Info Unified Card  -->
       <suki:GlassCard Classes="Header">
         <Grid ColumnDefinitions="*,Auto">
@@ -48,6 +46,7 @@
                 <!--  Github Button  -->
                 <Button
                   Padding="8"
+                  AutomationProperties.Name="GitHub"
                   Classes="Flat"
                   Command="{Binding About.OpenUrlCommand}"
                   CommandParameter="https://github.com/Milkitic/KeyASIO.Net">
@@ -120,7 +119,7 @@
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
-            <DataTemplate>
+            <DataTemplate x:DataType="vm:ProjectItem">
               <suki:GlassCard
                 Width="350"
                 Padding="15"
@@ -188,21 +187,27 @@
         <Grid Grid.Row="1" Margin="0,20">
           <!--  Ambient Glow  -->
           <Border
+            x:Name="AmbientGlowBorder"
             Width="400"
             Height="400"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             CornerRadius="200"
-            Opacity="0.05">
+            Opacity="0.08">
             <Border.Background>
               <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
                 <GradientStop Offset="0" Color="{DynamicResource SukiPrimaryColor}" />
+                <GradientStop Offset="0.6" Color="{DynamicResource SukiPrimaryColor}" />
                 <GradientStop Offset="1" Color="Transparent" />
               </RadialGradientBrush>
             </Border.Background>
-            <Border.Effect>
-              <BlurEffect Radius="50" />
-            </Border.Effect>
+            <Border.OpacityMask>
+              <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+                <GradientStop Offset="0" Color="#FFFFFFFF" />
+                <GradientStop Offset="0.5" Color="#66FFFFFF" />
+                <GradientStop Offset="1" Color="#00FFFFFF" />
+              </RadialGradientBrush>
+            </Border.OpacityMask>
           </Border>
 
           <!--  3D Cloud  -->

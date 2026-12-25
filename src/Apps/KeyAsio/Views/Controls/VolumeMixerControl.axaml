@@ -4,19 +4,16 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:converters="using:KeyAsio.Converters"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-  xmlns:lang="clr-namespace:KeyAsio.Lang"
-  xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+  xmlns:lang="using:KeyAsio.Lang"
+  xmlns:materialIcons="using:Material.Icons.Avalonia"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:suki="https://github.com/kikipoulet/SukiUI"
+  xmlns:utils="using:KeyAsio.Utils"
   xmlns:vm="using:KeyAsio.ViewModels"
   d:DesignHeight="300"
   d:DesignWidth="250"
   x:DataType="vm:MainWindowViewModel"
   mc:Ignorable="d">
-
-  <UserControl.Resources>
-    <converters:ExtendedVolumeConverter x:Key="ExtendedVolumeConverter" />
-  </UserControl.Resources>
 
   <Panel Margin="5">
     <Border
@@ -61,9 +58,10 @@
             Grid.Row="1"
             Grid.Column="0"
             Margin="0,5"
-            Maximum="{Binding AppSettings.Audio.EnableExtendedVolume, Converter={StaticResource ExtendedVolumeConverter}}"
+            AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Volume_Master}}"
+            Maximum="{Binding AppSettings.Audio.EnableExtendedVolume, Converter={x:Static converters:ExtendedVolumeConverter.Instance}}"
             Orientation="Vertical"
-            PointerWheelChanged="Slider_PointerWheelChanged"
+            utils:SliderExtensions.EnableMouseWheel="True"
             Value="{Binding AppSettings.Audio.MasterVolume}" />
           <TextBlock
             Grid.Row="2"
@@ -85,9 +83,10 @@
             Grid.Row="1"
             Grid.Column="1"
             Margin="0,5"
-            Maximum="{Binding AppSettings.Audio.EnableExtendedVolume, Converter={StaticResource ExtendedVolumeConverter}}"
+            AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Volume_Music}}"
+            Maximum="{Binding AppSettings.Audio.EnableExtendedVolume, Converter={x:Static converters:ExtendedVolumeConverter.Instance}}"
             Orientation="Vertical"
-            PointerWheelChanged="Slider_PointerWheelChanged"
+            utils:SliderExtensions.EnableMouseWheel="True"
             Value="{Binding AppSettings.Audio.MusicVolume}" />
           <TextBlock
             Grid.Row="2"
@@ -109,9 +108,10 @@
             Grid.Row="1"
             Grid.Column="2"
             Margin="0,5"
-            Maximum="{Binding AppSettings.Audio.EnableExtendedVolume, Converter={StaticResource ExtendedVolumeConverter}}"
+            AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Volume_Effect}}"
+            Maximum="{Binding AppSettings.Audio.EnableExtendedVolume, Converter={x:Static converters:ExtendedVolumeConverter.Instance}}"
             Orientation="Vertical"
-            PointerWheelChanged="Slider_PointerWheelChanged"
+            utils:SliderExtensions.EnableMouseWheel="True"
             Value="{Binding AppSettings.Audio.EffectVolume}" />
           <TextBlock
             Grid.Row="2"
