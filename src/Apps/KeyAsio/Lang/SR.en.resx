@@ -763,4 +763,256 @@ You can change option later.</value>
   <data name="Update_UpdatingTitle" xml:space="preserve">
     <value>Updating...</value>
   </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Common_DontSave" xml:space="preserve">
+    <value>Don't Save</value>
+  </data>
+  <data name="MainWindow_DeviceFault_Title" xml:space="preserve">
+    <value>Device Fault</value>
+  </data>
+  <data name="MainWindow_UnsavedChanges_Title" xml:space="preserve">
+    <value>Unsaved Changes</value>
+  </data>
+  <data name="MainWindow_UnsavedChanges_Content" xml:space="preserve">
+    <value>You have unsaved changes in Audio Engine settings.
+Do you want to save them before leaving?</value>
+  </data>
+  <data name="Audio_SettingsApplied_Title" xml:space="preserve">
+    <value>Audio Settings Applied</value>
+  </data>
+  <data name="Audio_OutputDisabled" xml:space="preserve">
+    <value>Audio output disabled.</value>
+  </data>
+  <data name="Audio_DeviceApplied" xml:space="preserve">
+    <value>Successfully applied new device: {0}</value>
+  </data>
+  <data name="Audio_DeviceReloaded_Title" xml:space="preserve">
+    <value>Device Reloaded</value>
+  </data>
+  <data name="Audio_DeviceReloaded" xml:space="preserve">
+    <value>Successfully reloaded device: {0}</value>
+  </data>
+  <data name="Audio_DeviceReloadFailed_Title" xml:space="preserve">
+    <value>Device Reload Failed</value>
+  </data>
+  <data name="Audio_DisableFailed_Title" xml:space="preserve">
+    <value>Failed to Disable Audio</value>
+  </data>
+  <data name="Audio_DeviceError_Title" xml:space="preserve">
+    <value>Device Error</value>
+  </data>
+  <data name="Audio_UnknownDeviceError" xml:space="preserve">
+    <value>Unknown audio device error.</value>
+  </data>
+  <data name="Wizard_PresetApplied" xml:space="preserve">
+    <value>Preset applied</value>
+  </data>
+  <data name="Wizard_Game_Title" xml:space="preserve">
+    <value>Connect osu!</value>
+  </data>
+  <data name="Wizard_Game_IntegrationStatus" xml:space="preserve">
+    <value>Game Integration Status</value>
+  </data>
+  <data name="Wizard_Game_BrowsePath" xml:space="preserve">
+    <value>Browse</value>
+  </data>
+  <data name="Wizard_Game_AutoLoadSkins_Desc" xml:space="preserve">
+    <value>Automatically read and apply skin sounds from the game</value>
+  </data>
+  <data name="Wizard_Game_Scanning" xml:space="preserve">
+    <value>Scanning for osu! process...</value>
+  </data>
+  <data name="Wizard_Game_PathDetected" xml:space="preserve">
+    <value>Path detected: {0}</value>
+  </data>
+  <data name="Wizard_Game_PathSelected" xml:space="preserve">
+    <value>Path selected: {0}</value>
+  </data>
+  <data name="Wizard_Game_SelectExecutable_Title" xml:space="preserve">
+    <value>Select osu!.exe</value>
+  </data>
+  <data name="Wizard_Game_ExecutableFilterName" xml:space="preserve">
+    <value>osu! executable</value>
+  </data>
+  <data name="Wizard_Audio_SelectMode_Title" xml:space="preserve">
+    <value>Audio Configuration: Select Mode</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareMode_Title" xml:space="preserve">
+    <value>Software Mix Mode</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareMode_Desc" xml:space="preserve">
+    <value>KeyASIO plays both music and hitsounds. Ideal for standard headphones or speakers.</value>
+  </data>
+  <data name="Wizard_Audio_HardwareMode_Title" xml:space="preserve">
+    <value>Manual Mode</value>
+  </data>
+  <data name="Wizard_Audio_HardwareMode_Desc" xml:space="preserve">
+    <value>I have a dedicated sound card or mixer to route osu! and KeyASIO separately. Requires minor manual setup.</value>
+  </data>
+  <data name="Wizard_Audio_Hardware_SelectDevice_Title" xml:space="preserve">
+    <value>Manual Mode: Select Device</value>
+  </data>
+  <data name="Wizard_Audio_Hardware_PlayMusicHint_Title" xml:space="preserve">
+    <value>Please start playing music in osu! first</value>
+  </data>
+  <data name="Wizard_Audio_Hardware_PlayMusicHint_Desc" xml:space="preserve">
+    <value>Keep music playing on the song select screen or main menu, then choose the device to use exclusively below.</value>
+  </data>
+  <data name="Wizard_Audio_OutputType" xml:space="preserve">
+    <value>Output Type</value>
+  </data>
+  <data name="Wizard_Audio_OutputType_Desc" xml:space="preserve">
+    <value>ASIO or WASAPI Exclusive</value>
+  </data>
+  <data name="Wizard_Audio_KeyAsioOutputDevice" xml:space="preserve">
+    <value>KeyASIO Output Device</value>
+  </data>
+  <data name="Wizard_Audio_KeyAsioOutputDevice_Desc" xml:space="preserve">
+    <value>KeyASIO will play exclusively on this device</value>
+  </data>
+  <data name="Wizard_Audio_TestSnareNotice" xml:space="preserve">
+    <value>A test snare will play once per second after creation to verify exclusive output.</value>
+  </data>
+  <data name="Wizard_Audio_VerifyDevice_Title" xml:space="preserve">
+    <value>Manual Mode: Verify Device</value>
+  </data>
+  <data name="Wizard_Audio_TestSnarePlaying_Title" xml:space="preserve">
+    <value>Test Snare Playing</value>
+  </data>
+  <data name="Wizard_Audio_TestSnarePlaying_Desc" xml:space="preserve">
+    <value>KeyASIO has exclusive access to the selected device</value>
+  </data>
+  <data name="Wizard_Audio_SelectSameDevicePrompt" xml:space="preserve">
+    <value>Please select the same device in osu! audio settings:</value>
+  </data>
+  <data name="Wizard_Audio_CanHearOsuMusic" xml:space="preserve">
+    <value>Can you still hear osu! music?</value>
+  </data>
+  <data name="Wizard_Audio_CannotHearMusic" xml:space="preserve">
+    <value>Cannot hear music</value>
+  </data>
+  <data name="Wizard_Audio_CanHearMusic" xml:space="preserve">
+    <value>Can hear music</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Title" xml:space="preserve">
+    <value>Manual Mode: Change osu! Output Device</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Desc" xml:space="preserve">
+    <value>The selected device cannot serve osu! and KeyASIO simultaneously. Please switch osu! to another playback device.</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Hint" xml:space="preserve">
+    <value>Try other devices one by one in osu! audio settings (e.g., monitor, USB speakers) until music plays normally.</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_TestSnareHint" xml:space="preserve">
+    <value>Test snare continues playing so you can listen while trying</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Found" xml:space="preserve">
+    <value>Found a working device</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_NoneWorked" xml:space="preserve">
+    <value>Tried all, still no sound</value>
+  </data>
+  <data name="Wizard_Audio_UseSoftwareMix" xml:space="preserve">
+    <value>Use software mix</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareMixRequired_Title" xml:space="preserve">
+    <value>Software Mix Mode Recommended</value>
+  </data>
+  <data name="Wizard_Audio_ReselectDevice" xml:space="preserve">
+    <value>Reselect Device</value>
+  </data>
+  <data name="Wizard_Audio_SwitchToSoftwareMix" xml:space="preserve">
+    <value>Switch to Software Mix Mode</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareConfig_Title" xml:space="preserve">
+    <value>Software Mix Configuration</value>
+  </data>
+  <data name="Wizard_Audio_VirtualDriverStatus" xml:space="preserve">
+    <value>Virtual Driver Status</value>
+  </data>
+  <data name="Wizard_Audio_Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Wizard_Audio_DownloadVbCable_Tooltip" xml:space="preserve">
+    <value>Download VB-Audio Cable</value>
+  </data>
+  <data name="Wizard_Audio_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Wizard_Audio_PhysicalOutputDevice" xml:space="preserve">
+    <value>Physical Output Device</value>
+  </data>
+  <data name="Wizard_Audio_PhysicalOutputDevice_Desc" xml:space="preserve">
+    <value>The headphones or speakers where you finally hear audio</value>
+  </data>
+  <data name="Wizard_Audio_GameSettingsGuide_Title" xml:space="preserve">
+    <value>Game Setup Guide</value>
+  </data>
+  <data name="Wizard_Audio_GameSettingsGuide_Desc" xml:space="preserve">
+    <value>Set the output device in osu! settings to [VB-Audio Cable]</value>
+  </data>
+  <data name="Wizard_Audio_DeviceUnsupported" xml:space="preserve">
+    <value>The selected device is not supported. Please go back and choose another device.</value>
+  </data>
+  <data name="Wizard_Audio_CreateAndTest" xml:space="preserve">
+    <value>Create &amp; Test</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_Default" xml:space="preserve">
+    <value>Play music and press keys on the osu! song select screen to verify both music and hitsounds work properly.</value>
+  </data>
+  <data name="Wizard_Audio_InitializingEngine" xml:space="preserve">
+    <value>Initializing audio engine...</value>
+  </data>
+  <data name="Wizard_Audio_SelectDeviceRequired" xml:space="preserve">
+    <value>Please select an audio device</value>
+  </data>
+  <data name="Wizard_Audio_ExclusiveDeviceReady" xml:space="preserve">
+    <value>Exclusive device is ready</value>
+  </data>
+  <data name="Wizard_Audio_TestSoundFailed" xml:space="preserve">
+    <value>Failed to play test sound: {0}</value>
+  </data>
+  <data name="Wizard_Audio_ConfigSuccess" xml:space="preserve">
+    <value>Configuration Succeeded</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_Software" xml:space="preserve">
+    <value>Select the virtual sound card in osu!, go to the song select screen, make sure music plays automatically, then press keys to verify hitsounds work.</value>
+  </data>
+  <data name="Wizard_Audio_InitFailed" xml:space="preserve">
+    <value>Initialization failed: {0}</value>
+  </data>
+  <data name="Wizard_Audio_UnknownError" xml:space="preserve">
+    <value>Unknown error</value>
+  </data>
+  <data name="Wizard_Audio_DeviceConfigured" xml:space="preserve">
+    <value>Device Configuration Complete</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_SameDevice" xml:space="preserve">
+    <value>Keep osu! on the current device, set its universal offset to around -40ms, and test a beatmap with Auto to confirm both hitsounds and music work properly.</value>
+  </data>
+  <data name="Wizard_Audio_SingleDeviceNoShare" xml:space="preserve">
+    <value>Only one playback device was detected, and it does not support simultaneous ASIO/WASAPI sharing.</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_AltDevice" xml:space="preserve">
+    <value>Keep osu! on the device where you hear music, and test a beatmap with Auto to confirm hitsounds and music work on both devices.
+
+Note: You will need to combine the two outputs into your headphones yourself (e.g., with an external mixer).</value>
+  </data>
+  <data name="Wizard_Audio_NoAlternativeDevice" xml:space="preserve">
+    <value>No other playback device works for osu!. Manual routing is not possible with the current hardware setup.</value>
+  </data>
+  <data name="Wizard_Audio_OpenLinkFailed_Title" xml:space="preserve">
+    <value>Failed to Open Link</value>
+  </data>
+  <data name="Wizard_Audio_NoAsioDriverWarning" xml:space="preserve">
+    <value>No ASIO driver detected. Please switch to WASAPI Exclusive.</value>
+  </data>
+  <data name="Wizard_Audio_NoWasapiDeviceWarning" xml:space="preserve">
+    <value>No available WASAPI playback device detected. Try ASIO or switch to software mix mode.</value>
+  </data>
+  <data name="Wizard_Audio_NoVirtualDriverWarning" xml:space="preserve">
+    <value>No virtual sound card detected. Installing one is recommended for the full experience.</value>
+  </data>
 </root>

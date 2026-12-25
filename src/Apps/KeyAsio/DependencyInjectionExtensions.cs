@@ -16,6 +16,8 @@ public static class DependencyInjectionExtensions
     public static IServiceCollection AddGuiModule(this IServiceCollection services)
     {
         services.AddSingleton<IApplicationDispatcher, AvaloniaApplicationDispatcher>();
+        services.AddSingleton<ILauncherService, AvaloniaLauncherService>();
+        services.AddSingleton<IStorageDialogService, AvaloniaStorageDialogService>();
 
         services.AddSingleton<ISukiDialogManager, SukiDialogManager>();
         services.AddSingleton<ISukiToastManager, SafeSukiToastManager>();

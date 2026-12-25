@@ -752,4 +752,256 @@
   <data name="Update_UpdatingTitle" xml:space="preserve">
     <value>更新中…</value>
   </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Common_DontSave" xml:space="preserve">
+    <value>保存しない</value>
+  </data>
+  <data name="MainWindow_DeviceFault_Title" xml:space="preserve">
+    <value>デバイス障害</value>
+  </data>
+  <data name="MainWindow_UnsavedChanges_Title" xml:space="preserve">
+    <value>未保存の変更</value>
+  </data>
+  <data name="MainWindow_UnsavedChanges_Content" xml:space="preserve">
+    <value>オーディオエンジン設定に未保存の変更があります。
+移動する前に保存しますか？</value>
+  </data>
+  <data name="Audio_SettingsApplied_Title" xml:space="preserve">
+    <value>オーディオ設定を適用しました</value>
+  </data>
+  <data name="Audio_OutputDisabled" xml:space="preserve">
+    <value>オーディオ出力を無効にしました。</value>
+  </data>
+  <data name="Audio_DeviceApplied" xml:space="preserve">
+    <value>新しいデバイスを適用しました: {0}</value>
+  </data>
+  <data name="Audio_DeviceReloaded_Title" xml:space="preserve">
+    <value>デバイスを再読み込みしました</value>
+  </data>
+  <data name="Audio_DeviceReloaded" xml:space="preserve">
+    <value>デバイスを再読み込みしました: {0}</value>
+  </data>
+  <data name="Audio_DeviceReloadFailed_Title" xml:space="preserve">
+    <value>デバイスの再読み込みに失敗しました</value>
+  </data>
+  <data name="Audio_DisableFailed_Title" xml:space="preserve">
+    <value>オーディオの無効化に失敗しました</value>
+  </data>
+  <data name="Audio_DeviceError_Title" xml:space="preserve">
+    <value>デバイスエラー</value>
+  </data>
+  <data name="Audio_UnknownDeviceError" xml:space="preserve">
+    <value>不明なオーディオデバイスエラーです。</value>
+  </data>
+  <data name="Wizard_PresetApplied" xml:space="preserve">
+    <value>プリセットを適用しました</value>
+  </data>
+  <data name="Wizard_Game_Title" xml:space="preserve">
+    <value>osu! と接続</value>
+  </data>
+  <data name="Wizard_Game_IntegrationStatus" xml:space="preserve">
+    <value>ゲーム連携ステータス</value>
+  </data>
+  <data name="Wizard_Game_BrowsePath" xml:space="preserve">
+    <value>参照</value>
+  </data>
+  <data name="Wizard_Game_AutoLoadSkins_Desc" xml:space="preserve">
+    <value>ゲーム内のスキンサウンドを自動で読み込み適用します</value>
+  </data>
+  <data name="Wizard_Game_Scanning" xml:space="preserve">
+    <value>osu! プロセスをスキャン中...</value>
+  </data>
+  <data name="Wizard_Game_PathDetected" xml:space="preserve">
+    <value>パスを検出しました: {0}</value>
+  </data>
+  <data name="Wizard_Game_PathSelected" xml:space="preserve">
+    <value>パスを選択しました: {0}</value>
+  </data>
+  <data name="Wizard_Game_SelectExecutable_Title" xml:space="preserve">
+    <value>osu!.exe を選択</value>
+  </data>
+  <data name="Wizard_Game_ExecutableFilterName" xml:space="preserve">
+    <value>osu! 実行ファイル</value>
+  </data>
+  <data name="Wizard_Audio_SelectMode_Title" xml:space="preserve">
+    <value>オーディオ設定：モードを選択</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareMode_Title" xml:space="preserve">
+    <value>ソフトウェアミックスモード</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareMode_Desc" xml:space="preserve">
+    <value>KeyASIO が音楽とヒットサウンドの両方を再生します。一般的なヘッドホンやスピーカーに適しています。</value>
+  </data>
+  <data name="Wizard_Audio_HardwareMode_Title" xml:space="preserve">
+    <value>手動モード</value>
+  </data>
+  <data name="Wizard_Audio_HardwareMode_Desc" xml:space="preserve">
+    <value>専用のサウンドカードやミキサーがあり、osu! と KeyASIO を別々に出力できます。少し手動設定が必要です。</value>
+  </data>
+  <data name="Wizard_Audio_Hardware_SelectDevice_Title" xml:space="preserve">
+    <value>手動モード：デバイスを選択</value>
+  </data>
+  <data name="Wizard_Audio_Hardware_PlayMusicHint_Title" xml:space="preserve">
+    <value>先に osu! で音楽を再生してください</value>
+  </data>
+  <data name="Wizard_Audio_Hardware_PlayMusicHint_Desc" xml:space="preserve">
+    <value>選曲画面やメインメニューで音楽を再生したまま、下で排他利用するデバイスを選択してください。</value>
+  </data>
+  <data name="Wizard_Audio_OutputType" xml:space="preserve">
+    <value>出力タイプ</value>
+  </data>
+  <data name="Wizard_Audio_OutputType_Desc" xml:space="preserve">
+    <value>ASIO または WASAPI 排他</value>
+  </data>
+  <data name="Wizard_Audio_KeyAsioOutputDevice" xml:space="preserve">
+    <value>KeyASIO 出力デバイス</value>
+  </data>
+  <data name="Wizard_Audio_KeyAsioOutputDevice_Desc" xml:space="preserve">
+    <value>KeyASIO はこのデバイスで排他再生します</value>
+  </data>
+  <data name="Wizard_Audio_TestSnareNotice" xml:space="preserve">
+    <value>作成後、排他出力を確認するためテストスネアを 1 秒ごとに再生します。</value>
+  </data>
+  <data name="Wizard_Audio_VerifyDevice_Title" xml:space="preserve">
+    <value>手動モード：デバイスを確認</value>
+  </data>
+  <data name="Wizard_Audio_TestSnarePlaying_Title" xml:space="preserve">
+    <value>テストスネア再生中</value>
+  </data>
+  <data name="Wizard_Audio_TestSnarePlaying_Desc" xml:space="preserve">
+    <value>KeyASIO が選択されたデバイスを排他使用中です</value>
+  </data>
+  <data name="Wizard_Audio_SelectSameDevicePrompt" xml:space="preserve">
+    <value>osu! のオーディオ設定で同じデバイスを選択してください：</value>
+  </data>
+  <data name="Wizard_Audio_CanHearOsuMusic" xml:space="preserve">
+    <value>osu! の音楽はまだ聞こえますか？</value>
+  </data>
+  <data name="Wizard_Audio_CannotHearMusic" xml:space="preserve">
+    <value>音楽が聞こえない</value>
+  </data>
+  <data name="Wizard_Audio_CanHearMusic" xml:space="preserve">
+    <value>音楽が聞こえる</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Title" xml:space="preserve">
+    <value>手動モード：osu! の出力デバイスを変更</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Desc" xml:space="preserve">
+    <value>選択されたデバイスは osu! と KeyASIO を同時に使用できません。osu! を別の再生デバイスに切り替えてください。</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Hint" xml:space="preserve">
+    <value>osu! のオーディオ設定で他のデバイス（モニター、USB スピーカーなど）を順番に試し、音楽が正常に再生されるデバイスを見つけてください。</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_TestSnareHint" xml:space="preserve">
+    <value>テストスネアを再生したまま試すことができます</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Found" xml:space="preserve">
+    <value>再生できるデバイスが見つかった</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_NoneWorked" xml:space="preserve">
+    <value>すべて試しても音が出ない</value>
+  </data>
+  <data name="Wizard_Audio_UseSoftwareMix" xml:space="preserve">
+    <value>ソフトウェアミックスを使用</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareMixRequired_Title" xml:space="preserve">
+    <value>ソフトウェアミックスモードを推奨</value>
+  </data>
+  <data name="Wizard_Audio_ReselectDevice" xml:space="preserve">
+    <value>デバイスを再選択</value>
+  </data>
+  <data name="Wizard_Audio_SwitchToSoftwareMix" xml:space="preserve">
+    <value>ソフトウェアミックスモードへ切り替え</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareConfig_Title" xml:space="preserve">
+    <value>ソフトウェアミックスモード設定</value>
+  </data>
+  <data name="Wizard_Audio_VirtualDriverStatus" xml:space="preserve">
+    <value>仮想ドライバー状態</value>
+  </data>
+  <data name="Wizard_Audio_Download" xml:space="preserve">
+    <value>ダウンロード</value>
+  </data>
+  <data name="Wizard_Audio_DownloadVbCable_Tooltip" xml:space="preserve">
+    <value>VB-Audio Cable をダウンロード</value>
+  </data>
+  <data name="Wizard_Audio_Refresh" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Wizard_Audio_PhysicalOutputDevice" xml:space="preserve">
+    <value>物理出力デバイス</value>
+  </data>
+  <data name="Wizard_Audio_PhysicalOutputDevice_Desc" xml:space="preserve">
+    <value>最終的に音を聴くヘッドホンまたはスピーカー</value>
+  </data>
+  <data name="Wizard_Audio_GameSettingsGuide_Title" xml:space="preserve">
+    <value>ゲーム設定ガイド</value>
+  </data>
+  <data name="Wizard_Audio_GameSettingsGuide_Desc" xml:space="preserve">
+    <value>osu! の設定で出力デバイスを [VB-Audio Cable] に変更してください</value>
+  </data>
+  <data name="Wizard_Audio_DeviceUnsupported" xml:space="preserve">
+    <value>このデバイスはサポートされていません。戻って別のデバイスを選択してください。</value>
+  </data>
+  <data name="Wizard_Audio_CreateAndTest" xml:space="preserve">
+    <value>作成してテスト</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_Default" xml:space="preserve">
+    <value>osu! の選曲画面で音楽を再生しながらキーを押し、音楽と効果音が正常に鳴ることを確認してください。</value>
+  </data>
+  <data name="Wizard_Audio_InitializingEngine" xml:space="preserve">
+    <value>オーディオエンジンを初期化中…</value>
+  </data>
+  <data name="Wizard_Audio_SelectDeviceRequired" xml:space="preserve">
+    <value>オーディオデバイスを選択してください</value>
+  </data>
+  <data name="Wizard_Audio_ExclusiveDeviceReady" xml:space="preserve">
+    <value>排他デバイスの準備ができました</value>
+  </data>
+  <data name="Wizard_Audio_TestSoundFailed" xml:space="preserve">
+    <value>テスト音の再生に失敗しました: {0}</value>
+  </data>
+  <data name="Wizard_Audio_ConfigSuccess" xml:space="preserve">
+    <value>設定に成功しました</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_Software" xml:space="preserve">
+    <value>osu! で仮想サウンドカードを選択して選曲画面へ移動し、音楽の自動再生を確認してからキーを押し、効果音が正常に鳴ることを確認してください。</value>
+  </data>
+  <data name="Wizard_Audio_InitFailed" xml:space="preserve">
+    <value>初期化に失敗しました: {0}</value>
+  </data>
+  <data name="Wizard_Audio_UnknownError" xml:space="preserve">
+    <value>不明なエラー</value>
+  </data>
+  <data name="Wizard_Audio_DeviceConfigured" xml:space="preserve">
+    <value>デバイス設定完了</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_SameDevice" xml:space="preserve">
+    <value>osu! を現在のデバイスのままにし、ユニバーサルオフセットを -40ms 付近に調整して、Auto で譜面を再生し効果音と音楽が正常に鳴ることを確認してください。</value>
+  </data>
+  <data name="Wizard_Audio_SingleDeviceNoShare" xml:space="preserve">
+    <value>再生デバイスが 1 つしか検出されず、ASIO/WASAPI の同時共有に対応していません。</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_AltDevice" xml:space="preserve">
+    <value>osu! を音楽が聞こえるデバイスのままにし、Auto で譜面を再生して両方のデバイスで効果音と音楽が正常に鳴ることを確認してください。
+
+注意：2 つの出力をヘッドホンにまとめる作業（外部ミキサーなど）は各自で行う必要があります。</value>
+  </data>
+  <data name="Wizard_Audio_NoAlternativeDevice" xml:space="preserve">
+    <value>osu! が正常に再生できる他のデバイスが見つからず、現在のハードウェア構成では手動分離できません。</value>
+  </data>
+  <data name="Wizard_Audio_OpenLinkFailed_Title" xml:space="preserve">
+    <value>リンクを開けませんでした</value>
+  </data>
+  <data name="Wizard_Audio_NoAsioDriverWarning" xml:space="preserve">
+    <value>ASIO ドライバーが検出されませんでした。WASAPI 排他モードに切り替えてください。</value>
+  </data>
+  <data name="Wizard_Audio_NoWasapiDeviceWarning" xml:space="preserve">
+    <value>利用可能な WASAPI 再生デバイスが検出されませんでした。ASIO を試すか、ソフトウェアミックスモードを使用してください。</value>
+  </data>
+  <data name="Wizard_Audio_NoVirtualDriverWarning" xml:space="preserve">
+    <value>仮想サウンドカードが検出されませんでした。完全な体験のためにインストールを推奨します。</value>
+  </data>
 </root>

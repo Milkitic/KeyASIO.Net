@@ -9,6 +9,8 @@ namespace KeyAsio.Converters;
 
 public class StringColorToBrushConverter : IValueConverter
 {
+    public static readonly StringColorToBrushConverter Instance = new();
+
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is string colorStr)
@@ -29,29 +31,27 @@ public class StringColorToBrushConverter : IValueConverter
             }
 
             if (Avalonia.Application.Current?.TryFindResource(colorStr, Avalonia.Application.Current?.ActualThemeVariant, out var res) != true) return null;
+            switch (res)
             {
-                switch (res)
-                {
-                    case Color c when parameter != null:
-                        double opacity = 1.0;
-                        if (parameter is string paramStr && double.TryParse(paramStr, NumberStyles.Any,
-                                CultureInfo.InvariantCulture, out var parsedOpacity))
-                        {
-                            opacity = parsedOpacity;
-                        }
-                        else if (parameter is double paramDouble)
-                        {
-                            opacity = paramDouble;
-                        }
+                case Color c when parameter != null:
+                    double opacity = 1.0;
+                    if (parameter is string paramStr && double.TryParse(paramStr, NumberStyles.Any,
+                            CultureInfo.InvariantCulture, out var parsedOpacity))
+                    {
+                        opacity = parsedOpacity;
+                    }
+                    else if (parameter is double paramDouble)
+                    {
+                        opacity = paramDouble;
+                    }
 
-                        return new SolidColorBrush(c, opacity);
-                    case Color c:
-                        return new SolidColorBrush(c);
-                    case IBrush b:
-                        return b;
-                    default:
-                        return null;
-                }
+                    return new SolidColorBrush(c, opacity);
+                case Color c:
+                    return new SolidColorBrush(c);
+                case IBrush b:
+                    return b;
+                default:
+                    return null;
             }
         }
 
@@ -60,6 +60,6 @@ public class StringColorToBrushConverter : IValueConverter
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        throw new NotImplementedException();
+        throw new NotSupportedException();
     }
 }

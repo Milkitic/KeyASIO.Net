@@ -770,4 +770,256 @@
   <data name="Update_UpdatingTitle" xml:space="preserve">
     <value>更新中...</value>
   </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Common_DontSave" xml:space="preserve">
+    <value>不保存</value>
+  </data>
+  <data name="MainWindow_DeviceFault_Title" xml:space="preserve">
+    <value>设备故障</value>
+  </data>
+  <data name="MainWindow_UnsavedChanges_Title" xml:space="preserve">
+    <value>未保存的更改</value>
+  </data>
+  <data name="MainWindow_UnsavedChanges_Content" xml:space="preserve">
+    <value>音频引擎设置中有未保存的更改。
+是否要在离开前保存？</value>
+  </data>
+  <data name="Audio_SettingsApplied_Title" xml:space="preserve">
+    <value>音频设置已应用</value>
+  </data>
+  <data name="Audio_OutputDisabled" xml:space="preserve">
+    <value>已禁用音频输出。</value>
+  </data>
+  <data name="Audio_DeviceApplied" xml:space="preserve">
+    <value>已成功应用新设备：{0}</value>
+  </data>
+  <data name="Audio_DeviceReloaded_Title" xml:space="preserve">
+    <value>设备已重载</value>
+  </data>
+  <data name="Audio_DeviceReloaded" xml:space="preserve">
+    <value>已成功重载设备：{0}</value>
+  </data>
+  <data name="Audio_DeviceReloadFailed_Title" xml:space="preserve">
+    <value>设备重载失败</value>
+  </data>
+  <data name="Audio_DisableFailed_Title" xml:space="preserve">
+    <value>禁用音频失败</value>
+  </data>
+  <data name="Audio_DeviceError_Title" xml:space="preserve">
+    <value>设备错误</value>
+  </data>
+  <data name="Audio_UnknownDeviceError" xml:space="preserve">
+    <value>未知的音频设备错误。</value>
+  </data>
+  <data name="Wizard_PresetApplied" xml:space="preserve">
+    <value>预设已应用</value>
+  </data>
+  <data name="Wizard_Game_Title" xml:space="preserve">
+    <value>连接 osu!</value>
+  </data>
+  <data name="Wizard_Game_IntegrationStatus" xml:space="preserve">
+    <value>游戏集成状态</value>
+  </data>
+  <data name="Wizard_Game_BrowsePath" xml:space="preserve">
+    <value>选择路径</value>
+  </data>
+  <data name="Wizard_Game_AutoLoadSkins_Desc" xml:space="preserve">
+    <value>自动读取并应用游戏内的皮肤音效</value>
+  </data>
+  <data name="Wizard_Game_Scanning" xml:space="preserve">
+    <value>正在扫描 osu! 进程...</value>
+  </data>
+  <data name="Wizard_Game_PathDetected" xml:space="preserve">
+    <value>已检测到路径：{0}</value>
+  </data>
+  <data name="Wizard_Game_PathSelected" xml:space="preserve">
+    <value>已选择路径：{0}</value>
+  </data>
+  <data name="Wizard_Game_SelectExecutable_Title" xml:space="preserve">
+    <value>选择 osu!.exe</value>
+  </data>
+  <data name="Wizard_Game_ExecutableFilterName" xml:space="preserve">
+    <value>osu! 可执行文件</value>
+  </data>
+  <data name="Wizard_Audio_SelectMode_Title" xml:space="preserve">
+    <value>音频配置：选择模式</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareMode_Title" xml:space="preserve">
+    <value>软件混音模式</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareMode_Desc" xml:space="preserve">
+    <value>由 KeyASIO 同时播放音乐和打击音，适合使用普通耳机或音箱的用户。</value>
+  </data>
+  <data name="Wizard_Audio_HardwareMode_Title" xml:space="preserve">
+    <value>手动模式</value>
+  </data>
+  <data name="Wizard_Audio_HardwareMode_Desc" xml:space="preserve">
+    <value>我有独立声卡或调音台，可让 osu! 与 KeyASIO 分别输出。需要少量手动配置。</value>
+  </data>
+  <data name="Wizard_Audio_Hardware_SelectDevice_Title" xml:space="preserve">
+    <value>手动模式：选择设备</value>
+  </data>
+  <data name="Wizard_Audio_Hardware_PlayMusicHint_Title" xml:space="preserve">
+    <value>请先让 osu! 播放音乐</value>
+  </data>
+  <data name="Wizard_Audio_Hardware_PlayMusicHint_Desc" xml:space="preserve">
+    <value>进入选图页或首页保持音乐播放，然后在下方选择要独占的设备。</value>
+  </data>
+  <data name="Wizard_Audio_OutputType" xml:space="preserve">
+    <value>输出类型</value>
+  </data>
+  <data name="Wizard_Audio_OutputType_Desc" xml:space="preserve">
+    <value>ASIO 或 WASAPI 独占</value>
+  </data>
+  <data name="Wizard_Audio_KeyAsioOutputDevice" xml:space="preserve">
+    <value>KeyASIO 输出设备</value>
+  </data>
+  <data name="Wizard_Audio_KeyAsioOutputDevice_Desc" xml:space="preserve">
+    <value>KeyASIO 将以此设备独占播放</value>
+  </data>
+  <data name="Wizard_Audio_TestSnareNotice" xml:space="preserve">
+    <value>创建后会每秒播放一次测试军鼓，用于验证独占是否生效。</value>
+  </data>
+  <data name="Wizard_Audio_VerifyDevice_Title" xml:space="preserve">
+    <value>手动模式：验证设备</value>
+  </data>
+  <data name="Wizard_Audio_TestSnarePlaying_Title" xml:space="preserve">
+    <value>测试军鼓播放中</value>
+  </data>
+  <data name="Wizard_Audio_TestSnarePlaying_Desc" xml:space="preserve">
+    <value>KeyASIO 已独占所选设备</value>
+  </data>
+  <data name="Wizard_Audio_SelectSameDevicePrompt" xml:space="preserve">
+    <value>请在 osu! 音频设置中选择同一设备：</value>
+  </data>
+  <data name="Wizard_Audio_CanHearOsuMusic" xml:space="preserve">
+    <value>osu! 的音乐还能听到吗？</value>
+  </data>
+  <data name="Wizard_Audio_CannotHearMusic" xml:space="preserve">
+    <value>听不到音乐</value>
+  </data>
+  <data name="Wizard_Audio_CanHearMusic" xml:space="preserve">
+    <value>听得到音乐</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Title" xml:space="preserve">
+    <value>手动模式：更换 osu! 输出设备</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Desc" xml:space="preserve">
+    <value>所选设备无法同时承载 osu! 与 KeyASIO，请让 osu! 改用其他设备播放。</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Hint" xml:space="preserve">
+    <value>在 osu! 音频设置中逐个尝试其他设备（如显示器、USB 音响等），直到音乐能正常播放。</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_TestSnareHint" xml:space="preserve">
+    <value>测试军鼓持续播放中，可边听边试</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_Found" xml:space="preserve">
+    <value>已找到能播放的设备</value>
+  </data>
+  <data name="Wizard_Audio_AltDevice_NoneWorked" xml:space="preserve">
+    <value>全部试过都没声音</value>
+  </data>
+  <data name="Wizard_Audio_UseSoftwareMix" xml:space="preserve">
+    <value>改用软件混音</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareMixRequired_Title" xml:space="preserve">
+    <value>建议改用 软件混音模式</value>
+  </data>
+  <data name="Wizard_Audio_ReselectDevice" xml:space="preserve">
+    <value>重新选择设备</value>
+  </data>
+  <data name="Wizard_Audio_SwitchToSoftwareMix" xml:space="preserve">
+    <value>切换到软件混音模式</value>
+  </data>
+  <data name="Wizard_Audio_SoftwareConfig_Title" xml:space="preserve">
+    <value>软件混音模式配置</value>
+  </data>
+  <data name="Wizard_Audio_VirtualDriverStatus" xml:space="preserve">
+    <value>虚拟驱动状态</value>
+  </data>
+  <data name="Wizard_Audio_Download" xml:space="preserve">
+    <value>下载</value>
+  </data>
+  <data name="Wizard_Audio_DownloadVbCable_Tooltip" xml:space="preserve">
+    <value>下载 VB-Audio Cable</value>
+  </data>
+  <data name="Wizard_Audio_Refresh" xml:space="preserve">
+    <value>刷新</value>
+  </data>
+  <data name="Wizard_Audio_PhysicalOutputDevice" xml:space="preserve">
+    <value>物理输出设备</value>
+  </data>
+  <data name="Wizard_Audio_PhysicalOutputDevice_Desc" xml:space="preserve">
+    <value>最终听到声音的耳机或音响</value>
+  </data>
+  <data name="Wizard_Audio_GameSettingsGuide_Title" xml:space="preserve">
+    <value>游戏设置指引</value>
+  </data>
+  <data name="Wizard_Audio_GameSettingsGuide_Desc" xml:space="preserve">
+    <value>在 osu! 设置中将输出设备改为 [VB-Audio Cable]</value>
+  </data>
+  <data name="Wizard_Audio_DeviceUnsupported" xml:space="preserve">
+    <value>当前设备不受支持，请返回选择其他设备。</value>
+  </data>
+  <data name="Wizard_Audio_CreateAndTest" xml:space="preserve">
+    <value>创建设备并试听</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_Default" xml:space="preserve">
+    <value>请在 osu! 选图页播放音乐并按键，确认音乐与软件音效均正常。</value>
+  </data>
+  <data name="Wizard_Audio_InitializingEngine" xml:space="preserve">
+    <value>正在初始化音频引擎…</value>
+  </data>
+  <data name="Wizard_Audio_SelectDeviceRequired" xml:space="preserve">
+    <value>请选择音频设备</value>
+  </data>
+  <data name="Wizard_Audio_ExclusiveDeviceReady" xml:space="preserve">
+    <value>独占设备已就绪</value>
+  </data>
+  <data name="Wizard_Audio_TestSoundFailed" xml:space="preserve">
+    <value>测试音播放失败：{0}</value>
+  </data>
+  <data name="Wizard_Audio_ConfigSuccess" xml:space="preserve">
+    <value>配置成功</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_Software" xml:space="preserve">
+    <value>请在 osu! 中选择虚拟声卡并进入选图页，确认音乐自动播放后按键，验证软件音效正常。</value>
+  </data>
+  <data name="Wizard_Audio_InitFailed" xml:space="preserve">
+    <value>初始化失败：{0}</value>
+  </data>
+  <data name="Wizard_Audio_UnknownError" xml:space="preserve">
+    <value>未知错误</value>
+  </data>
+  <data name="Wizard_Audio_DeviceConfigured" xml:space="preserve">
+    <value>设备配置完成</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_SameDevice" xml:space="preserve">
+    <value>保持 osu! 使用当前设备，将其全局延迟调整至 -40ms 左右，选一张谱面用 Auto 游玩，确认软件音效与游戏音乐均正常。</value>
+  </data>
+  <data name="Wizard_Audio_SingleDeviceNoShare" xml:space="preserve">
+    <value>系统只检测到一个播放设备，且不支持 ASIO/WASAPI 同时共享。</value>
+  </data>
+  <data name="Wizard_Audio_ValidationInstruction_AltDevice" xml:space="preserve">
+    <value>保持 osu! 使用当前能听到声音的设备，选一张谱面用 Auto 游玩，确认软件音效与游戏音乐在两个设备上均正常。
+
+注意：需自行 DIY（如使用外部混音器）将两路输出合并到耳机。</value>
+  </data>
+  <data name="Wizard_Audio_NoAlternativeDevice" xml:space="preserve">
+    <value>未找到能让 osu! 正常播放的其他设备，当前硬件组合无法手动分流。</value>
+  </data>
+  <data name="Wizard_Audio_OpenLinkFailed_Title" xml:space="preserve">
+    <value>无法打开链接</value>
+  </data>
+  <data name="Wizard_Audio_NoAsioDriverWarning" xml:space="preserve">
+    <value>未检测到 ASIO 驱动，请切换为 WASAPI 独占。</value>
+  </data>
+  <data name="Wizard_Audio_NoWasapiDeviceWarning" xml:space="preserve">
+    <value>未检测到可用的 WASAPI 播放设备，请尝试 ASIO 或改用软件混音。</value>
+  </data>
+  <data name="Wizard_Audio_NoVirtualDriverWarning" xml:space="preserve">
+    <value>未检测到虚拟声卡，建议安装以获得完整体验</value>
+  </data>
 </root>

@@ -5,6 +5,8 @@ namespace KeyAsio.Converters;
 
 public class ExtendedVolumeConverter : IValueConverter
 {
+    public static readonly ExtendedVolumeConverter Instance = new();
+
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is true)
@@ -17,6 +19,6 @@ public class ExtendedVolumeConverter : IValueConverter
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        throw new NotImplementedException();
+        throw new NotSupportedException();
     }
 }

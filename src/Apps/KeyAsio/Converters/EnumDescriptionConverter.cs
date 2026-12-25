@@ -1,12 +1,9 @@
-﻿using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Reflection;
+﻿using System.Globalization;
+using Avalonia.Data.Converters;
 using KeyAsio.Configuration;
 using KeyAsio.Configuration.Models;
 using KeyAsio.Core.Audio;
 using KeyAsio.Core.Audio.SampleProviders.BalancePans;
-using Avalonia.Data.Converters;
 using KeyAsio.Lang;
 
 namespace KeyAsio.Converters;
@@ -28,12 +25,58 @@ public class EnumDescriptionConverter : IValueConverter, IMultiValueConverter
         };
     }
 
-    private static string Describe<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields)] T>(T value)
-        where T : struct, Enum
+    private static string Describe(AppTheme value)
     {
-        string name = value.ToString();
-        string? key = typeof(T).GetField(name)?.GetCustomAttribute<DescriptionAttribute>()?.Description;
-        return key == null ? name : SR.ResourceManager.GetString(key) ?? key;
+        var key = value switch
+        {
+            AppTheme.System => SRKeys.Settings_FollowSystem,
+            AppTheme.Light => SRKeys.Settings_Theme_Light,
+            AppTheme.Dark => SRKeys.Settings_Theme_Dark,
+            _ => null
+        };
+        return Localize(key, value.ToString());
+    }
+
+    private static string Describe(UpdateChannel value)
+    {
+        var key = value switch
+        {
+            UpdateChannel.Stable => SRKeys.UpdateChannel_Stable,
+            UpdateChannel.Beta => SRKeys.UpdateChannel_Beta,
+            _ => null
+        };
+        return Localize(key, value.ToString());
+    }
+
+    private static string Describe(LimiterType value)
+    {
+        var key = value switch
+        {
+            LimiterType.Off => SRKeys.Audio_LimiterType_Off,
+            LimiterType.Peak => SRKeys.Audio_LimiterType_Peak,
+            LimiterType.Soft => SRKeys.Audio_LimiterType_Soft,
+            LimiterType.Hard => SRKeys.Audio_LimiterType_Hard,
+            _ => null
+        };
+        return Localize(key, value.ToString());
+    }
+
+    private static string Describe(BalanceMode value)
+    {
+        var key = value switch
+        {
+            BalanceMode.Off => SRKeys.BalanceMode_Off,
+            BalanceMode.CenterFocus => SRKeys.BalanceMode_CenterFocus,
+            BalanceMode.ConstantPower => SRKeys.BalanceMode_ConstantPower,
+            BalanceMode.LinearStereoPan => SRKeys.BalanceMode_LinearStereoPan,
+            _ => null
+        };
+        return Localize(key, value.ToString());
+    }
+
+    private static string Localize(string? key, string fallback)
+    {
+        return key == null ? fallback : SR.ResourceManager.GetString(key) ?? key;
     }
 
     public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
@@ -48,6 +91,6 @@ public class EnumDescriptionConverter : IValueConverter, IMultiValueConverter
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        throw new NotImplementedException();
+        throw new NotSupportedException();
     }
 }
