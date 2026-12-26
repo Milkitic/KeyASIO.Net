@@ -72,10 +72,13 @@
 
               <!--  Version Info  -->
               <StackPanel Opacity="0.55" Spacing="5">
-                <TextBlock FontSize="12" IsVisible="{Binding UpdateService.NewVersion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <Run Text="{I18N {x:Static lang:SRKeys.Settings_UpdateAvailablePrefix}}" /><Run Text="{Binding UpdateService.NewVersion}" />
+                <TextBlock FontSize="12"
+                           IsVisible="{Binding UpdateService.NewVersion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <Run Text="{I18N {x:Static lang:SRKeys.Settings_UpdateAvailablePrefix}}" />
+                  <Run Text="{Binding UpdateService.NewVersion}" />
                 </TextBlock>
-                <TextBlock FontSize="12" IsVisible="{Binding UpdateService.NewVersion, Converter={x:Static StringConverters.IsNullOrEmpty}}">
+                <TextBlock FontSize="12"
+                           IsVisible="{Binding UpdateService.NewVersion, Converter={x:Static StringConverters.IsNullOrEmpty}}">
                   <Run Text="{I18N {x:Static lang:SRKeys.Settings_NoUpdatesAvailable}}" />
                 </TextBlock>
                 <!--  Copyright  -->

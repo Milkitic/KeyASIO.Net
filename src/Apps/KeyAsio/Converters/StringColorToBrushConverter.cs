@@ -18,7 +18,8 @@ public class StringColorToBrushConverter : IValueConverter
             if (Color.TryParse(colorStr, out var color))
             {
                 double opacity = 1.0;
-                if (parameter is string paramStr && double.TryParse(paramStr, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsedOpacity))
+                if (parameter is string paramStr && double.TryParse(paramStr, NumberStyles.Any,
+                        CultureInfo.InvariantCulture, out var parsedOpacity))
                 {
                     opacity = parsedOpacity;
                 }
@@ -30,7 +31,8 @@ public class StringColorToBrushConverter : IValueConverter
                 return new SolidColorBrush(color, opacity);
             }
 
-            if (Avalonia.Application.Current?.TryFindResource(colorStr, Avalonia.Application.Current?.ActualThemeVariant, out var res) != true) return null;
+            if (Avalonia.Application.Current?.TryFindResource(colorStr,
+                    Avalonia.Application.Current?.ActualThemeVariant, out var res) != true) return null;
             switch (res)
             {
                 case Color c when parameter != null:

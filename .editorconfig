@@ -2,3 +2,8 @@ root = true
 
 [*]
 insert_final_newline = true
+
+[*.{xaml,axaml}]
+indent_style = space
+indent_size = 2
+tab_width = 2

@@ -15,6 +15,7 @@ public class OsuStatusToActiveBoolConverter : IValueConverter
         {
             return status != OsuMemoryStatus.NotRunning && status != OsuMemoryStatus.Unknown;
         }
+
         return false;
     }
 

@@ -45,6 +45,7 @@ public partial class MainWindow : SukiWindow
         {
             Avalonia.Application.Current.ActualThemeVariantChanged += OnActualThemeVariantChanged;
         }
+
         UpdateThemeByDevice(null);
 
         InitializeComponent();
@@ -80,7 +81,8 @@ public partial class MainWindow : SukiWindow
         if (e.NewValue is SukiSideMenuItem item && _menuItemToPage.TryGetValue(item, out var page))
         {
             _viewModel.SelectedPage = page;
-            if (_viewModel.SelectedPage != page && _pageToMenuItem.TryGetValue(_viewModel.SelectedPage, out var actualItem))
+            if (_viewModel.SelectedPage != page &&
+                _pageToMenuItem.TryGetValue(_viewModel.SelectedPage, out var actualItem))
             {
                 Dispatcher.UIThread.Post(() => SyncSelectedMenuItem(actualItem));
             }
@@ -309,6 +311,7 @@ public partial class MainWindow : SukiWindow
             _viewModel.RequestShowWizard -= OnRequestShowWizard;
             _wizardSubscribed = false;
         }
+
         if (Avalonia.Application.Current != null)
         {
             Avalonia.Application.Current.ActualThemeVariantChanged -= OnActualThemeVariantChanged;

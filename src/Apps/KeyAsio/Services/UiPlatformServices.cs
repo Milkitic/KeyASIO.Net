@@ -64,6 +64,7 @@ public sealed class AvaloniaLauncherService : ILauncherService
 public interface IStorageDialogService
 {
     Task<string?> OpenFolderAsync(string title);
+
     Task<string?> OpenFileAsync(
         string title,
         string filterName,

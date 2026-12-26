@@ -107,12 +107,16 @@ public partial class AudioSettingsViewModel : ObservableObject
 
     public bool SupportsMinimumLatency => IsAsio || IsWasapi;
     private int TargetLatencyMs => (int)TargetBufferSize;
+
     private DeviceDescription? ActiveSelection =>
-        PlaybackEngine?.CurrentDeviceDescription is { } active && DeviceComparer.Instance.Equals(active, SelectedAudioDevice)
-            ? active : null;
+        PlaybackEngine?.CurrentDeviceDescription is { } active &&
+        DeviceComparer.Instance.Equals(active, SelectedAudioDevice)
+            ? active
+            : null;
 
     public bool UsesMixRate => IsWasapi && !IsExclusiveMode && (UseMinimumLatency || TargetLatencyMs == 0) &&
-        ActiveSelection is not { WasapiLowLatencyActive: false, WasapiLowLatencyUnavailableReason: not null };
+                               ActiveSelection is not
+                                   { WasapiLowLatencyActive: false, WasapiLowLatencyUnavailableReason: not null };
 
     public string MixRateDisplay => ActiveSelection is { WasapiLowLatencyActive: true }
         ? $"Windows ({PlaybackEngine.EngineWaveFormat.SampleRate} Hz)"
@@ -122,7 +126,8 @@ public partial class AudioSettingsViewModel : ObservableObject
     public string? FallbackMixRateDisplay =>
         ActiveSelection is { WasapiLowLatencyUnavailableReason: not null } &&
         PlaybackEngine.EngineWaveFormat is { } format && PlaybackEngine.SourceWaveFormat.SampleRate != format.SampleRate
-            ? $"Windows ({format.SampleRate} Hz)" : null;
+            ? $"Windows ({format.SampleRate} Hz)"
+            : null;
 
     private void RefreshSampleRate()
     {
@@ -379,9 +384,9 @@ public partial class AudioSettingsViewModel : ObservableObject
             {
                 SelectedDriverType = _appSettings.Audio.PlaybackDevice.WavePlayerType;
 
-            var filtered = devices.Where(d => d.WavePlayerType == SelectedDriverType).ToList();
-            Interlocked.Increment(ref _driverChangeVersion);
-            AvailableAudioDevices = new ObservableCollection<DeviceDescription>(filtered);
+                var filtered = devices.Where(d => d.WavePlayerType == SelectedDriverType).ToList();
+                Interlocked.Increment(ref _driverChangeVersion);
+                AvailableAudioDevices = new ObservableCollection<DeviceDescription>(filtered);
 
                 var match = filtered.FirstOrDefault(d => d.DeviceId == _appSettings.Audio.PlaybackDevice.DeviceId);
                 SelectedAudioDevice = match ?? filtered.FirstOrDefault();
@@ -392,9 +397,9 @@ public partial class AudioSettingsViewModel : ObservableObject
                 // Trigger logic manually if needed, but OnSelectedDriverTypeChanged might be called by property setter if not careful.
                 // Since _isInitializing is true, the logic in OnSelectedDriverTypeChanged mostly skips side effects, except filling list.
                 // We need to fill the list.
-            var filtered = devices.Where(d => d.WavePlayerType == SelectedDriverType).ToList();
-            Interlocked.Increment(ref _driverChangeVersion);
-            AvailableAudioDevices = new ObservableCollection<DeviceDescription>(filtered);
+                var filtered = devices.Where(d => d.WavePlayerType == SelectedDriverType).ToList();
+                Interlocked.Increment(ref _driverChangeVersion);
+                AvailableAudioDevices = new ObservableCollection<DeviceDescription>(filtered);
                 SelectedAudioDevice = null;
             }
 

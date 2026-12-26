@@ -100,7 +100,8 @@
                 <CheckBox IsChecked="{Binding AudioSettings.UseMinimumLatency}" />
               </controls:SettingItem>
 
-              <StackPanel IsEnabled="{Binding !AudioSettings.UseMinimumLatency}" IsVisible="{Binding !AudioSettings.IsAsio}" Spacing="{StaticResource SpacingLarge}">
+              <StackPanel IsEnabled="{Binding !AudioSettings.UseMinimumLatency}"
+                          IsVisible="{Binding !AudioSettings.IsAsio}" Spacing="{StaticResource SpacingLarge}">
                 <controls:SettingItem Header="{I18N {x:Static lang:SRKeys.Audio_TargetLatency}}" Icon="TimerSand">
                   <TextBlock Classes="Value" Text="{Binding AudioSettings.TargetBufferSize, StringFormat='{}{0} ms'}" />
                 </controls:SettingItem>
@@ -111,9 +112,13 @@
                   Value="{Binding AudioSettings.TargetBufferSize}" />
               </StackPanel>
 
-              <StackPanel IsEnabled="{Binding !AudioSettings.UseMinimumLatency}" IsVisible="{Binding AudioSettings.IsAsio}" Spacing="{StaticResource SpacingLarge}">
-                <controls:SettingItem Header="{I18N {x:Static lang:SRKeys.Audio_ForceBufferSize}}" Description="{I18N {x:Static lang:SRKeys.Audio_ForceBufferSizeDescription}}" Icon="TimerSand">
-                  <TextBlock Classes="Value" Text="{Binding AudioSettings.ForceAsioBufferSize, StringFormat='{}{0} samples'}" />
+              <StackPanel IsEnabled="{Binding !AudioSettings.UseMinimumLatency}"
+                          IsVisible="{Binding AudioSettings.IsAsio}" Spacing="{StaticResource SpacingLarge}">
+                <controls:SettingItem Header="{I18N {x:Static lang:SRKeys.Audio_ForceBufferSize}}"
+                                      Description="{I18N {x:Static lang:SRKeys.Audio_ForceBufferSizeDescription}}"
+                                      Icon="TimerSand">
+                  <TextBlock Classes="Value"
+                             Text="{Binding AudioSettings.ForceAsioBufferSize, StringFormat='{}{0} samples'}" />
                 </controls:SettingItem>
                 <Slider
                   Classes="SettingItem"
@@ -156,7 +161,8 @@
           Grid.Column="1"
           Orientation="Horizontal"
           Spacing="10">
-          <Button Command="{Binding AudioSettings.DiscardAudioSettingsCommand}" Content="{I18N {x:Static lang:SRKeys.Common_Discard}}" />
+          <Button Command="{Binding AudioSettings.DiscardAudioSettingsCommand}"
+                  Content="{I18N {x:Static lang:SRKeys.Common_Discard}}" />
           <Button
             Classes="Flat"
             Command="{Binding AudioSettings.ApplyAudioSettingsCommand}"

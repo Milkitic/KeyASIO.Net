@@ -16,7 +16,8 @@ public static class SliderExtensions
 
     public static bool GetEnableMouseWheel(Slider element) => element.GetValue(EnableMouseWheelProperty);
 
-    public static void SetEnableMouseWheel(Slider element, bool value) => element.SetValue(EnableMouseWheelProperty, value);
+    public static void SetEnableMouseWheel(Slider element, bool value) =>
+        element.SetValue(EnableMouseWheelProperty, value);
 
     private static void OnSliderPointerWheelChanged(Slider slider, PointerWheelEventArgs e)
     {

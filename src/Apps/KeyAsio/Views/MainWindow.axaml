@@ -36,13 +36,15 @@
         ToolTipText="{I18N {x:Static lang:SRKeys.App_Title}}">
         <TrayIcon.Menu>
           <NativeMenu>
-            <NativeMenuItem Command="{Binding ShowMainWindowCommand}" Header="{I18N {x:Static lang:SRKeys.TrayIcon_OpenDashboard}}" />
+            <NativeMenuItem Command="{Binding ShowMainWindowCommand}"
+                            Header="{I18N {x:Static lang:SRKeys.TrayIcon_OpenDashboard}}" />
             <NativeMenuItem
               Command="{Binding AudioSettings.OpenAsioPanelCommand}"
               Header="{I18N {x:Static lang:SRKeys.TrayIcon_OpenAsioPanel}}"
               IsVisible="{Binding AudioSettings.IsAsio}" />
             <NativeMenuItemSeparator />
-            <NativeMenuItem Command="{Binding ExitApplicationCommand}" Header="{I18N {x:Static lang:SRKeys.TrayIcon_Exit}}" />
+            <NativeMenuItem Command="{Binding ExitApplicationCommand}"
+                            Header="{I18N {x:Static lang:SRKeys.TrayIcon_Exit}}" />
           </NativeMenu>
         </TrayIcon.Menu>
       </TrayIcon>

@@ -273,7 +273,8 @@
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 Spacing="2">
-                <TextBlock FontWeight="DemiBold" Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_TestSnarePlaying_Title}}" />
+                <TextBlock FontWeight="DemiBold"
+                           Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_TestSnarePlaying_Title}}" />
                 <TextBlock
                   FontSize="12"
                   Opacity="0.65"
@@ -577,7 +578,8 @@
                 Margin="15,0"
                 VerticalAlignment="Center"
                 Spacing="4">
-                <TextBlock FontWeight="DemiBold" Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_GameSettingsGuide_Title}}" />
+                <TextBlock FontWeight="DemiBold"
+                           Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_GameSettingsGuide_Title}}" />
                 <TextBlock
                   FontSize="12"
                   Opacity="0.6"

@@ -102,7 +102,8 @@
       Margin="0,20,0,0"
       Spacing="{StaticResource SpacingMedium}">
       <!--  Sync Info  -->
-      <Panel IsVisible="{Binding SyncDisplay.OsuStatus, Converter={x:Static converters:OsuStatusToActiveBoolConverter.Instance}}">
+      <Panel
+        IsVisible="{Binding SyncDisplay.OsuStatus, Converter={x:Static converters:OsuStatusToActiveBoolConverter.Instance}}">
         <suki:GlassCard Classes="Surface" IsVisible="{Binding AppSettings.Sync.EnableSync}">
           <Grid RowDefinitions="Auto,*">
             <DockPanel LastChildFill="False">
@@ -239,8 +240,10 @@
 
             <Panel Grid.Row="1" VerticalAlignment="Stretch">
               <!--  No Device  -->
-              <StackPanel VerticalAlignment="Center" IsVisible="{Binding AppSettings.Audio.PlaybackDevice, Converter={x:Static ObjectConverters.IsNull}}">
-                <TextBlock Foreground="{DynamicResource SukiText}" Text="{I18N {x:Static lang:SRKeys.Audio_NoDeviceSelected}}" />
+              <StackPanel VerticalAlignment="Center"
+                          IsVisible="{Binding AppSettings.Audio.PlaybackDevice, Converter={x:Static ObjectConverters.IsNull}}">
+                <TextBlock Foreground="{DynamicResource SukiText}"
+                           Text="{I18N {x:Static lang:SRKeys.Audio_NoDeviceSelected}}" />
                 <HyperlinkButton Command="{Binding NavigateToAudioEngineCommand}">
                   <StackPanel Orientation="Horizontal" Spacing="2">
                     <TextBlock Text="{I18N {x:Static lang:SRKeys.Common_GoToSettings}}" />
@@ -269,9 +272,11 @@
                       Height="12"
                       Foreground="{DynamicResource SukiDangerColor}"
                       Kind="AlertCircle" />
-                    <Run Text="{Binding AudioSettings.DeviceErrorMessage}" /></TextBlock>
+                    <Run Text="{Binding AudioSettings.DeviceErrorMessage}" />
+                  </TextBlock>
                   <TextBlock Foreground="{DynamicResource SukiDangerColor}" TextTrimming="CharacterEllipsis">
-                    <Run Text="{Binding AppSettings.Audio.PlaybackDevice.FriendlyName}" /><Run Text=" (" /><Run Text="{Binding AppSettings.Audio.PlaybackDevice.WavePlayerType}" /><Run Text=")" />
+                    <Run Text="{Binding AppSettings.Audio.PlaybackDevice.FriendlyName}" /><Run Text=" (" />
+                    <Run Text="{Binding AppSettings.Audio.PlaybackDevice.WavePlayerType}" /><Run Text=")" />
                   </TextBlock>
                 </StackPanel>
               </Border>

@@ -24,9 +24,12 @@ public static class SkiaColorMatrixUtils
         // 构建 Hue 旋转矩阵
         float[] matrix =
         [
-            lumR + cosA * (1 - lumR) + sinA * (-lumR),    lumG + cosA * (-lumG) + sinA * (-lumG),   lumB + cosA * (-lumB) + sinA * (1 - lumB), 0, 0,
-            lumR + cosA * (-lumR) + sinA * 0.143f,        lumG + cosA * (1 - lumG) + sinA * 0.140f, lumB + cosA * (-lumB) + sinA * (-0.283f),  0, 0,
-            lumR + cosA * (-lumR) + sinA * (-(1 - lumR)), lumG + cosA * (-lumG) + sinA * lumG,      lumB + cosA * (1 - lumB) + sinA * lumB,    0, 0,
+            lumR + cosA * (1 - lumR) + sinA * (-lumR), lumG + cosA * (-lumG) + sinA * (-lumG),
+            lumB + cosA * (-lumB) + sinA * (1 - lumB), 0, 0,
+            lumR + cosA * (-lumR) + sinA * 0.143f, lumG + cosA * (1 - lumG) + sinA * 0.140f,
+            lumB + cosA * (-lumB) + sinA * (-0.283f), 0, 0,
+            lumR + cosA * (-lumR) + sinA * (-(1 - lumR)), lumG + cosA * (-lumG) + sinA * lumG,
+            lumB + cosA * (1 - lumB) + sinA * lumB, 0, 0,
             0, 0, 0, 1, 0
         ];
 
@@ -49,7 +52,10 @@ public class HueRotationDrawOperation : ICustomDrawOperation
 
     public Rect Bounds => _bounds;
 
-    public void Dispose() { /* 无需释放，SKPicture 由外部管理 */ }
+    public void Dispose()
+    {
+        /* 无需释放，SKPicture 由外部管理 */
+    }
 
     public bool HitTest(Point p) => _bounds.Contains(p);
 

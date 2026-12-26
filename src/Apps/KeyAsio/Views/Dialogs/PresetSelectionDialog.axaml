@@ -73,13 +73,15 @@
             <Classes.Accent>
               <MultiBinding Converter="{x:Static ObjectConverters.AreAllEqual}">
                 <Binding Path="Mode" />
-                <Binding Path="$parent[UserControl].((vm:PresetSelectionDialogViewModel)DataContext).CurrentPresetMode" TargetNullValue="{x:Null}" />
+                <Binding Path="$parent[UserControl].((vm:PresetSelectionDialogViewModel)DataContext).CurrentPresetMode"
+                         TargetNullValue="{x:Null}" />
               </MultiBinding>
             </Classes.Accent>
             <Classes.Active>
               <MultiBinding Converter="{x:Static ObjectConverters.AreAllEqual}">
                 <Binding Path="Mode" />
-                <Binding Path="$parent[UserControl].((vm:PresetSelectionDialogViewModel)DataContext).CurrentPresetMode" TargetNullValue="{x:Null}" />
+                <Binding Path="$parent[UserControl].((vm:PresetSelectionDialogViewModel)DataContext).CurrentPresetMode"
+                         TargetNullValue="{x:Null}" />
               </MultiBinding>
             </Classes.Active>
             <StackPanel Spacing="15">

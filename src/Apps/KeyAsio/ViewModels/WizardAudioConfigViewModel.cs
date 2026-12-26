@@ -295,7 +295,8 @@ public partial class WizardAudioConfigViewModel : ViewModelBase
         else
         {
             ValidationSuccess = false;
-            ValidationMessage = string.Format(SR.Wizard_Audio_InitFailed, result.Error?.Message ?? SR.Wizard_Audio_UnknownError);
+            ValidationMessage = string.Format(SR.Wizard_Audio_InitFailed,
+                result.Error?.Message ?? SR.Wizard_Audio_UnknownError);
             IsAudioConfigFinished = false;
         }
 

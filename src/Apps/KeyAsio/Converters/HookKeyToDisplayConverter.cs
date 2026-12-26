@@ -35,8 +35,10 @@ public class HookKeyToDisplayConverter : IValueConverter
         HookKeys.PageDown => MaterialIconKind.ChevronDoubleDown,
 
         // Modifiers
-        HookKeys.LShiftKey or HookKeys.RShiftKey or HookKeys.ShiftKey or HookKeys.Shift => MaterialIconKind.AppleKeyboardShift,
-        HookKeys.LControlKey or HookKeys.RControlKey or HookKeys.ControlKey or HookKeys.Control => MaterialIconKind.AppleKeyboardCommand,
+        HookKeys.LShiftKey or HookKeys.RShiftKey or HookKeys.ShiftKey or HookKeys.Shift => MaterialIconKind
+            .AppleKeyboardShift,
+        HookKeys.LControlKey or HookKeys.RControlKey or HookKeys.ControlKey or HookKeys.Control => MaterialIconKind
+            .AppleKeyboardCommand,
         HookKeys.LMenu or HookKeys.RMenu or HookKeys.Menu or HookKeys.Alt => MaterialIconKind.AppleKeyboardOption,
         HookKeys.LWin or HookKeys.RWin => MaterialIconKind.MicrosoftWindows,
 

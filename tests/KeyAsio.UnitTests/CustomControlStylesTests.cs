@@ -33,11 +33,16 @@ public class CustomControlStylesTests
         window.Styles.Add(new SukiTheme { ThemeColor = SukiColor.Blue });
 
         var baseUri = new Uri("avares://KeyASIO/");
-        window.Resources.MergedDictionaries.Add(new ResourceInclude(baseUri) { Source = new Uri("avares://KeyASIO/Styles/Dimens.axaml") });
-        window.Resources.MergedDictionaries.Add(new ResourceInclude(baseUri) { Source = new Uri("avares://KeyASIO/Styles/DashboardSphereStyles.axaml") });
-        window.Resources.MergedDictionaries.Add(new ResourceInclude(baseUri) { Source = new Uri("avares://KeyASIO/Styles/SettingItemStyles.axaml") });
-        window.Resources.MergedDictionaries.Add(new ResourceInclude(baseUri) { Source = new Uri("avares://KeyASIO/Styles/StatBadgeStyles.axaml") });
-        window.Resources.MergedDictionaries.Add(new ResourceInclude(baseUri) { Source = new Uri("avares://KeyASIO/Styles/TagBadgeStyles.axaml") });
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(baseUri)
+            { Source = new Uri("avares://KeyASIO/Styles/Dimens.axaml") });
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(baseUri)
+            { Source = new Uri("avares://KeyASIO/Styles/DashboardSphereStyles.axaml") });
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(baseUri)
+            { Source = new Uri("avares://KeyASIO/Styles/SettingItemStyles.axaml") });
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(baseUri)
+            { Source = new Uri("avares://KeyASIO/Styles/StatBadgeStyles.axaml") });
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(baseUri)
+            { Source = new Uri("avares://KeyASIO/Styles/TagBadgeStyles.axaml") });
 
         window.Content = content;
         return window;

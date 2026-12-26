@@ -206,8 +206,10 @@
             Text="{I18N {x:Static lang:SRKeys.Wizard_Privacy_Title}}" />
           <suki:GlassCard>
             <StackPanel Spacing="10">
-              <CheckBox Content="{I18N {x:Static lang:SRKeys.Wizard_Privacy_CrashReport}}" IsChecked="{Binding EnableCrashReport}" />
-              <CheckBox Content="{I18N {x:Static lang:SRKeys.Wizard_Privacy_CheckUpdates}}" IsChecked="{Binding EnableUpdates}" />
+              <CheckBox Content="{I18N {x:Static lang:SRKeys.Wizard_Privacy_CrashReport}}"
+                        IsChecked="{Binding EnableCrashReport}" />
+              <CheckBox Content="{I18N {x:Static lang:SRKeys.Wizard_Privacy_CheckUpdates}}"
+                        IsChecked="{Binding EnableUpdates}" />
             </StackPanel>
           </suki:GlassCard>
         </StackPanel>

@@ -15,6 +15,7 @@ public class IntMillisecond2TimeSpanConverter : IValueConverter
             var ts = TimeSpan.FromMilliseconds(Math.Abs(i));
             return $"{sign}{ts:mm\\:ss\\.fff}";
         }
+
         return value;
     }
 

@@ -65,7 +65,8 @@
                       <TextBlock.Text>
                         <MultiBinding Converter="{x:Static converters:EnumDescriptionConverter.Instance}">
                           <Binding />
-                          <Binding Path="#Self.((vm:MainWindowViewModel)DataContext).LanguageManager.SelectedLanguageItem" />
+                          <Binding
+                            Path="#Self.((vm:MainWindowViewModel)DataContext).LanguageManager.SelectedLanguageItem" />
                         </MultiBinding>
                       </TextBlock.Text>
                     </TextBlock>
@@ -100,7 +101,8 @@
           <StackPanel Spacing="{StaticResource SpacingMedium}">
             <TextBlock Text="{I18N {x:Static lang:SRKeys.Settings_OsuFolderPath}}" />
             <Grid ColumnDefinitions="*, Auto">
-              <TextBox Margin="0,0,10,0" Text="{Binding AppSettings.Paths.OsuFolderPath, UpdateSourceTrigger=LostFocus}" />
+              <TextBox Margin="0,0,10,0"
+                       Text="{Binding AppSettings.Paths.OsuFolderPath, UpdateSourceTrigger=LostFocus}" />
               <Button
                 Grid.Column="1"
                 Width="35"
@@ -131,7 +133,8 @@
                       <TextBlock.Text>
                         <MultiBinding Converter="{x:Static converters:EnumDescriptionConverter.Instance}">
                           <Binding />
-                          <Binding Path="#Self.((vm:MainWindowViewModel)DataContext).LanguageManager.SelectedLanguageItem" />
+                          <Binding
+                            Path="#Self.((vm:MainWindowViewModel)DataContext).LanguageManager.SelectedLanguageItem" />
                         </MultiBinding>
                       </TextBlock.Text>
                     </TextBlock>

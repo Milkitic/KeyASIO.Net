@@ -10,7 +10,8 @@
   <Design.PreviewWith>
     <StackPanel Width="400" Spacing="10">
       <controls:SettingItem Header="Header" Description="Description" Icon="Home" />
-      <controls:SettingItem Header="Switch" Description="Description" Icon="ToggleSwitch" Classes="Switch" IsChecked="True" />
+      <controls:SettingItem Header="Switch" Description="Description" Icon="ToggleSwitch" Classes="Switch"
+                            IsChecked="True" />
     </StackPanel>
   </Design.PreviewWith>
 
