@@ -193,6 +193,44 @@ public class PagesBindingTests
     }
 
     [AvaloniaFact]
+    public void SettingsPage_WizardActionButtons_StayCompactAndWrapOnNarrowWidth()
+    {
+        using var vm = CreateViewModel();
+        var page = new SettingsPage { DataContext = vm };
+        var window = CreateStyledWindow(page);
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+
+            var buttons = page.GetLogicalDescendants().OfType<Button>().ToArray();
+            var startButton = buttons.Single(b => ReferenceEquals(b.Command, vm.OpenWizardCommand));
+            var presetButton = buttons.Single(b => ReferenceEquals(b.Command, vm.OpenPresetSelectionCommand));
+            var panel = Assert.IsType<FlexPanel>(startButton.Parent);
+
+            Assert.True(startButton.Bounds.Width > 0);
+            Assert.True(presetButton.Bounds.Width > 0);
+            Assert.Equal(startButton.Bounds.Y, presetButton.Bounds.Y, 0.5);
+            Assert.Equal(0, startButton.Bounds.Left, 0.5);
+            Assert.Equal(10, presetButton.Bounds.Left - startButton.Bounds.Right, 0.5);
+
+            var horizontalChrome = window.Width - panel.Bounds.Width;
+            window.Width = horizontalChrome + Math.Max(startButton.Bounds.Width, presetButton.Bounds.Width) + 20;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.True(
+                presetButton.Bounds.Top >= startButton.Bounds.Bottom + 9.5,
+                $"Expected wrapped buttons. window={window.Width}, panel={panel.Bounds}, start={startButton.Bounds}, preset={presetButton.Bounds}");
+            Assert.Equal(startButton.Bounds.Left, presetButton.Bounds.Left, 0.5);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void SettingItem_LabelsEditorsWithItsHeaderAndDescription()
     {
         var editors = new Control[] { new ComboBox(), new CheckBox(), new NumericUpDown() };

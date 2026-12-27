@@ -34,12 +34,10 @@
               RowSpacing="{StaticResource SpacingSmall}"
               Wrap="Wrap">
               <Button
-                HorizontalAlignment="Left"
                 Classes="Flat"
                 Command="{Binding OpenWizardCommand}"
                 Content="{I18N {x:Static lang:SRKeys.Wizard_Start}}" />
               <Button
-                HorizontalAlignment="Left"
                 Command="{Binding OpenPresetSelectionCommand}"
                 Content="{I18N {x:Static lang:SRKeys.Preset_SelectionTitle}}" />
             </FlexPanel>
