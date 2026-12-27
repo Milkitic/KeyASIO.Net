@@ -130,6 +130,10 @@ public sealed class MusicStateTests : IDisposable
         await TransitionAsync(OsuMemoryStatus.Playing);
         var effects = Mock.Get(_services.GetRequiredService<IPlaybackEngine>().EffectMixer!);
         effects.Invocations.Clear();
+        _context.ApplyPlayback(0, OsuMemoryStatus.Playing, 0, false, clockPending: true);
+        _states.Tick(_context, 45_000, 0);
+        _states.Tick(_context, 124_464, 0);
+        _context.ApplyPlayback(-500, OsuMemoryStatus.Playing, 0, false, clockPending: false);
         _states.Tick(_context, 45_000, -500);
         effects.Verify(x => x.RemoveAllMixerInputs(), Times.Never);
         _states.Tick(_context, 1000, -500);

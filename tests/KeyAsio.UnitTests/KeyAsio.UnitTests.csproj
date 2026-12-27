@@ -16,6 +16,7 @@
     </PackageReference>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Moq" />
+    <PackageReference Include="SharpCompress" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio">
       <PrivateAssets>all</PrivateAssets>
@@ -31,6 +32,8 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="..\MemoryReadingTest\StableTrace.cs" Link="Stable\StableTrace.cs" />
+    <Compile Include="..\MemoryReadingTest\StableOsr.cs" Link="Stable\StableOsr.cs" />
+    <Compile Include="..\MemoryReadingTest\StableTimeline.cs" Link="Stable\StableTimeline.cs" />
     <None Update="Stable\*.jsonl" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

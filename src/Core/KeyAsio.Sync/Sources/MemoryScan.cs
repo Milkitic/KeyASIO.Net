@@ -32,6 +32,7 @@ public class MemoryScan
     private readonly ManualResetEventSlim _intervalUpdatedEvent = new(false);
     private readonly ManualResetEventSlim _scanResumeEvent = new(true);
     private volatile bool _scanSuppressed;
+    internal bool CaptureDiagnostics { get; init; }
 
     public MemoryScan(ILogger<MemoryScan> logger)
     {
@@ -260,7 +261,7 @@ public class MemoryScan
                 }
 
                 _sigScan = new SigScan(_process);
-                _reader = new StableMemoryReader(_sigScan, _memoryProfile!, _logger);
+                _reader = new StableMemoryReader(_sigScan, _memoryProfile!, _logger, CaptureDiagnostics);
                 _logger.LogInformation("Connected to osu! process");
                 return true;
             }

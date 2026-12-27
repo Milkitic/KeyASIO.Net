@@ -218,10 +218,74 @@ public sealed class StableReplayTests
     }
 
     [Fact]
+    public void RecordedPreviewClockAndLateCombo_DoNotCauseASecondPlayTransition()
+    {
+        using var trace = File.OpenText(Path.Combine(AppContext.BaseDirectory, "Stable", "preview-miss.jsonl"));
+        var replay = new StableReplay();
+        int starts = 0;
+        var ctx = replay.Context;
+        ctx.OnStatusChanged = (_, status) =>
+        {
+            if (status == OsuMemoryStatus.Playing) starts++;
+            return Task.CompletedTask;
+        };
+        var snapshots = StableTrace.Read(trace).ToDictionary(s => s.AtMs, sample =>
+        {
+            var time = replay.Step(sample);
+            return (time, ctx.ClockPending, ctx.Combo, ctx.Statistics.Miss, ctx.Score);
+        });
+        Assert.Equal(1, starts);
+        foreach (long at in new long[] { 9783, 9892, 9895, 9898, 11744 })
+        {
+            Assert.True(snapshots[at].ClockPending);
+            Assert.Equal(0, snapshots[at].time);
+        }
+        Assert.False(snapshots[11747].ClockPending);
+        Assert.Equal(-40, snapshots[11747].time);
+        Assert.Equal(1, snapshots[77837].Miss);
+        Assert.Equal(230, snapshots[77837].Combo);
+        Assert.Equal(1_335_330, snapshots[77837].Score);
+        Assert.Equal(0, snapshots[77871].Combo);
+        Assert.Equal(OsuMemoryStatus.NotRunning, ctx.OsuStatus);
+    }
+
+    [Fact]
+    public void PreviewHoldReleasesOnAdvancingPositiveTimeOrTheFirstScoringEvent()
+    {
+        foreach (bool hit in new[] { false, true })
+        {
+            var replay = new StableReplay();
+            var data = new StableGeneralData(2, "Songs", "Set", "A.osu");
+            replay.Step(new(0, 1, 5, 40_000, data with { StatusAfter = 5 }));
+            replay.Step(new(2, 1, 2, 40_000, data));
+            Assert.True(replay.Context.ClockPending);
+            replay.Step(new(4, 1, 2, 0, Statistics: SyncStatistics.Empty));
+            Assert.Equal(0, replay.Step(new(6, 1, 2, 16, Statistics: SyncStatistics.Empty)));
+            int gameTime = hit ? 16 : 18;
+            Assert.Equal(gameTime, replay.Step(new(8, 1, 2, gameTime, Play: new(0, (ushort)(hit ? 1 : 0)))));
+            Assert.False(replay.Context.ClockPending);
+        }
+    }
+
+    [Fact]
+    public void LocalRecordingRetainsBeatmapIdentityAndAliasesOnlyPlayer()
+    {
+        var output = new StringWriter();
+        var general = Play with { SongsDirectory = "D:/歌曲", BeatmapMd5 = "0123456789abcdef0123456789abcdef" };
+        new StableTrace.Writer(output).Write(new(1, 17, 2, -100, general));
+        var data = Assert.Single(StableTrace.Read(new StringReader(output.ToString())));
+        Assert.Equal(general with { Username = "Player0" }, data.General);
+        output = new StringWriter();
+        new StableTrace.Writer(output, true).Write(data);
+        Assert.DoesNotContain(general.BeatmapMd5, output.ToString());
+        Assert.DoesNotContain("B.osu", output.ToString());
+    }
+
+    [Fact]
     public void TraceRoundTripRedactsPersonalFieldsAndPreservesMissingReads()
     {
         var output = new StringWriter();
-        var writer = new StableTrace.Writer(output);
+        var writer = new StableTrace.Writer(output, redactBeatmap: true);
         writer.Write(new(1, 17, 2, -100, Play with { SongsDirectory = "private-dir" }, HitErrors: new(1, [20])));
         writer.Write(new(2, 17, 2, General: Play));
         var text = output.ToString();

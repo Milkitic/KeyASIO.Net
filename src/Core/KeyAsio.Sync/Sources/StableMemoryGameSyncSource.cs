@@ -112,6 +112,7 @@ public sealed class StableMemoryGameSyncSource : IGameSyncSource
         snapshot.Beatmap = memory.BeatmapIdentifier;
         snapshot.BeatmapResourceCatalog = null;
         snapshot.PlayTime = memory.PlayingTime;
+        snapshot.ClockPending = memory.ClockPending;
         snapshot.Status = memory.OsuStatus;
     }
 }

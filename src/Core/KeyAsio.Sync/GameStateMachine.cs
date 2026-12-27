@@ -42,6 +42,7 @@ public sealed class GameStateMachine(
     {
         lock (_gate)
         {
+            if (context.ClockPending) return;
             // The previous tick can belong to the preview or a different beatmap.
             if (_firstGameplayTick)
             {

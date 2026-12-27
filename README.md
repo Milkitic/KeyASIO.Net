@@ -239,10 +239,10 @@ See [the architecture guide](docs/architecture.md) for module boundaries and pla
 
 - `StableMemoryGameSyncSource` opens the osu! process with `PROCESS_VM_READ` and resolves pointers
   declaratively from `osu_memory_rules.json` (signatures → pointer chains → typed values). Reads run on
-  two cadences, timing data at ~2ms (500Hz) and general data (mods, beatmap, combo, username) at ~50ms.
+  two cadences, timing, score, combo and hit statistics at ~2ms and general data (mods, beatmap, username) at ~50ms.
   Mode changes and gameplay rewinds trigger a general read immediately. See the
   [stable offline replay and regression guide](docs/stable-memory.md) for the verified mode table,
-  simulated memory tests and optional client checks.
+  simulated memory tests, offline `.osr` + `.osu` import and optional client checks.
   The reader is single-threaded (`LongRunning`) to avoid pool switching; `timeBeginPeriod(1)` raises
   timer resolution and power throttling is disabled on the reader thread.
 - `LazerIpcGameSyncSource` talks to lazer over two named pipes (timing + events) using the OverlayAPI

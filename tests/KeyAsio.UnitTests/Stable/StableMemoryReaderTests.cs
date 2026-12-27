@@ -89,7 +89,7 @@ public sealed class StableMemoryReaderTests
     public StableMemoryReaderTests()
     {
         _image = new Image(_profile);
-        _reader = new StableMemoryReader(_image, _profile, NullLogger.Instance);
+        _reader = new StableMemoryReader(_image, _profile, NullLogger.Instance, captureDiagnostics: true);
         Assert.True(_reader.TryScan());
     }
 
@@ -101,6 +101,94 @@ public sealed class StableMemoryReaderTests
     }
 
     [Fact]
+    public void MissAndComboBreakAreVisibleTogetherOnATimingPoll()
+    {
+        _image.Put(0x2100, 2);
+        _image.Put(0x5494, (ushort)230);
+        _image.Put(0x5492, (short)0);
+        _image.Put(0x5468, 70_000);
+        _image.Put(0x548A, (ushort)40_000);
+        _image.Put(0x5340, 0x6000);
+        _image.Put(0x601C, 123.5);
+        _image.String(0x136C, 0x6100, "0123456789abcdef0123456789abcdef");
+        _image.Put(0x132C, 9.3f);
+        var initial = Poll(0);
+        Assert.Equal("0123456789abcdef0123456789abcdef", initial.General?.BeatmapMd5);
+        Assert.Equal(9.3f, initial.General?.AR);
+        var ctx = _replay.Context;
+        var changes = new List<(int, int, int, int)>();
+        ctx.OnComboChanged = (old, current) =>
+        {
+            changes.Add((old, current, ctx.Score, ctx.Statistics.Miss));
+            return Task.CompletedTask;
+        };
+        _image.Put(0x5492, (short)1);
+        _image.Put(0x5494, (ushort)0);
+        _image.Put(0x52F8, 1_335_330);
+        var miss = Poll(2);
+        Assert.Null(miss.General);
+        Assert.Equal(70_000, miss.Play?.MaxCombo);
+        Assert.Equal(40_000, ctx.Statistics.Great);
+        Assert.Equal(123.5, miss.Play?.Health);
+        Assert.Equal([(230, 0, 1_335_330, 1)], changes);
+        _image.Put(0x5494, (ushort)8);
+        Poll(4);
+        _image.Put(0x5494, (ushort)0);
+        Poll(6);
+        Assert.Equal((8, 0, 1_335_330, 1), changes.Last());
+    }
+
+    [Fact]
+    public void InputCaptureValidatesLayoutAndOnlyAdvancesAfterConsistentPolls()
+    {
+        _image.Put(0x2100, 2);
+        _image.Put(0x5434, 0x6100);
+        _image.Put(0x6104, 0x6200);
+        _image.Put(0x610C, 1);
+        _image.Put(0x6204, 2);
+        _image.Put(0x6208, 0x6300);
+        _image.Put(0x6304, 160.5f);
+        _image.Put(0x6308, 201f);
+        _image.Put(0x630C, 5);
+        _image.Put(0x6310, 312);
+        _image.Put(0x6314, (byte)1);
+        _image.Put(0x6316, (byte)1);
+        Assert.Null(Poll(0).Input); // missing K1 flag
+        _image.Put(0x6318, (byte)1);
+        _image.ShortReadAt = 0x6304;
+        Assert.Null(Poll(2).Input);
+        _image.ShortReadAt = null;
+        _image.AfterRead = address =>
+        {
+            if (address == 0x6304) _image.Put(0x2100, 7);
+        };
+        Assert.False(Poll(4).IsConsistent);
+        _image.AfterRead = null;
+        _image.Put(0x2100, 2);
+        var first = Poll(6).Input!.Value;
+        Assert.Equal(0, first.FirstIndex);
+        Assert.Equal(new StableInputFrame(312, 160.5f, 201, 5), Assert.Single(first.Frames));
+        Assert.Empty(Poll(8).Input!.Value.Frames);
+        _image.Put(0x620C, 0x6400);
+        _image.Put(0x6410, 342);
+        _image.Put(0x610C, 2);
+        var release = Poll(10).Input!.Value;
+        Assert.Equal(1, release.FirstIndex);
+        Assert.Equal(new StableInputFrame(342, 0, 0, 0), Assert.Single(release.Frames));
+        _image.Put(0x610C, 1);
+        Assert.Equal(0, Poll(12).Input?.FirstIndex);
+        _image.Put(0x610C, 3);
+        Assert.Null(Poll(14).Input);
+        var normal = new StableMemoryReader(_image, _profile, NullLogger.Instance);
+        Assert.True(normal.TryScan());
+        _image.Put(0x610C, 1);
+        var sample = normal.Read(16, 1, "Songs", true, _replay.Memory);
+        Assert.Null(sample.Input);
+        Assert.Null(sample.Play?.MaxCombo);
+        Assert.Equal((ushort)42, sample.Play?.Combo);
+    }
+
+    [Fact]
     public void ModeChangePromotesTimingPoll_AndReplacesScorePointersBeforeNextGeneralPoll()
     {
         Poll(0);
@@ -109,7 +197,7 @@ public sealed class StableMemoryReaderTests
         _image.String(0x1390, 0x1600, "B.osu");
         var frame = Poll(2);
         Assert.NotNull(frame.General);
-        Assert.Equal(123, frame.General.Score);
+        Assert.Equal(123, frame.Play?.Score);
         var ctx = _replay.Context;
         Assert.Equal(OsuMemoryStatus.Playing, ctx.OsuStatus);
         Assert.Equal(Path.Combine("Songs", "歌", "B.osu"), ctx.Beatmap.FilenameFull);
@@ -137,6 +225,54 @@ public sealed class StableMemoryReaderTests
         Assert.Equal(OsuMemoryStatus.ResultsScreen, ctx.OsuStatus);
         Assert.Equal(SyncHitErrors.Empty, ctx.HitErrors);
         Assert.Equal(0, ctx.Combo);
+    }
+
+    [Fact]
+    public void TimingPollPhasesCannotAdvanceOnPreviewOrOnAnIsolatedClockSpike()
+    {
+        // Mode is written before player setup. The score pointer, filename and
+        // preview reset can become readable in different polls. Sweep both clocks.
+        for (int phase = 0; phase < 50; phase++)
+        for (int fast = 0; fast < 2; fast++)
+        foreach (int available in new[] { 11, 15, 19 })
+        {
+            var replay = new StableReplay();
+            int starts = 0;
+            replay.Context.OnStatusChanged = (_, status) =>
+            {
+                if (status == OsuMemoryStatus.Playing) starts++;
+                return Task.CompletedTask;
+            };
+            for (int ms = 0; ms <= 32; ms++)
+            {
+                if (ms % 2 != fast && ms != phase) continue;
+                _image.Put(0x2100, ms < 11 ? 5 : 2);
+                _image.Put(0x1390, ms < 11 || ms >= available ? 0x1500 : 0);
+                _image.Put(0x5338, ms < 15 ? 0 : 0x5800);
+                int time = ms switch
+                {
+                    < 11 => 124_342,
+                    < 15 => 124_343,
+                    18 => 124_464,
+                    < 29 => 0,
+                    _ => ms - 69
+                };
+                _image.Put(0x10F0, time);
+                var sample = _reader.Read(ms, 1, "Songs", ms == phase, replay.Memory);
+                int predicted = replay.Step(sample);
+                if (ms >= available && ms < 29)
+                {
+                    Assert.True(replay.Context.ClockPending);
+                    Assert.Equal(0, predicted);
+                }
+                if (ms >= 29)
+                {
+                    Assert.False(replay.Context.ClockPending);
+                    Assert.Equal(time, replay.Context.BaseMemoryTime);
+                }
+            }
+            Assert.Equal(1, starts);
+        }
     }
 
     [Fact]

@@ -20,12 +20,15 @@ public sealed class MemoryReadObject
         int Score,
         int Combo,
         SyncStatistics Statistics,
-        SyncHitErrors HitErrors);
+        SyncHitErrors HitErrors,
+        bool ClockPending);
 
     private static readonly Frame Offline = new() { Status = OsuMemoryStatus.NotRunning, HitErrors = SyncHitErrors.Empty };
     private Frame _current = Offline;
     private string? _songsDirectory;
     private string? _folder;
+    private int? _previewTime;
+    private int? _firstPositiveTime;
 
     internal event Action<StableMemorySample>? Sampled;
     internal event Action? FrameChanged;
@@ -47,6 +50,7 @@ public sealed class MemoryReadObject
     public bool IsReplay => _current.IsReplay;
     public OsuMemoryStatus OsuStatus => _current.Status;
     public int PlayingTime => _current.Time;
+    internal bool ClockPending => _current.ClockPending;
     public Mods Mods => _current.Mods;
     public int ProcessId => _current.ProcessId;
     public SyncStatistics Statistics => _current.Statistics;
@@ -59,6 +63,7 @@ public sealed class MemoryReadObject
         if (sample.ProcessId == 0)
         {
             _songsDirectory = _folder = null;
+            _previewTime = _firstPositiveTime = null;
             if (_current != Offline) Commit(Offline);
             return StableReadDecision.Disconnected;
         }
@@ -97,6 +102,13 @@ public sealed class MemoryReadObject
             }
         }
 
+        // Preserve the previous clock across a short read during player construction.
+        if (status != OsuMemoryStatus.Playing || previous.ProcessId != sample.ProcessId)
+            _previewTime = null;
+        else if (previous.Status is OsuMemoryStatus.MainView or OsuMemoryStatus.SongSelection
+                 or OsuMemoryStatus.EditSongSelection or OsuMemoryStatus.MultiSongSelection)
+            _previewTime = previous.Time > 0 ? previous.Time : null;
+
         // The mode is committed before the player is constructed. Do not start
         // gameplay with the selection screen's beatmap or its preview clock.
         if (status == OsuMemoryStatus.Playing && previous.Status != status &&
@@ -109,20 +121,39 @@ public sealed class MemoryReadObject
         bool playing = status == OsuMemoryStatus.Playing;
         bool continuing = playing && previous.Status == status && previous.Beatmap == beatmap;
         var play = continuing ? previous : Offline;
-        var score = general is { ScoreProcessor: not null and not 0, ScoreV2: > 0 }
-            ? general.ScoreV2.Value
-            : general?.Score ?? play.Score;
+        var data = sample.Play ?? new StablePlayData(general?.Score, general?.Combo, general?.ScoreProcessor,
+            general?.ScoreV2);
+        var score = data is { ScoreProcessor: not null and not 0, ScoreV2: > 0 }
+            ? data.ScoreV2.Value
+            : data.Score ?? play.Score;
+
+        // Stable can publish Play while the previous preview is still driving AudioTime.
+        // Allow preloading, but keep that clock and its final stray update out of gameplay.
+        bool pending = playing && _previewTime.HasValue;
+        if (!continuing) _firstPositiveTime = null;
+        if (pending)
+        {
+            bool scored = score > 0 || data.Combo > 0 || sample.Statistics is { } stats && stats != SyncStatistics.Empty;
+            bool advancing = sample.AudioTime > 0 && _firstPositiveTime < sample.AudioTime;
+            pending = !scored && sample.AudioTime is not < 0 && !advancing;
+            _firstPositiveTime = sample.AudioTime > 0 &&
+                                 (sample.AudioTime < _previewTime || data.Combo != null || sample.Statistics != null)
+                ? sample.AudioTime
+                : null;
+            if (pending) decision = StableReadDecision.WaitingForTime;
+            else _previewTime = null;
+        }
 
         var errors = sample.HitErrors ?? new SyncHitErrors(play.HitErrors.Index, []);
         if (errors.Index == play.HitErrors.Index && errors.Values.AsSpan().SequenceEqual(play.HitErrors.Values))
             errors = play.HitErrors;
 
-        var next = new Frame(sample.ProcessId, status, sample.AudioTime ?? previous.Time, beatmap,
+        var next = new Frame(sample.ProcessId, status, pending ? 0 : sample.AudioTime ?? previous.Time, beatmap,
             general?.Username ?? previous.PlayerName, (Mods?)general?.Mods ?? previous.Mods,
             playing && (general?.IsReplay ?? play.IsReplay),
-            playing ? score : 0, playing ? general?.Combo ?? play.Combo : 0,
+            playing ? score : 0, playing ? data.Combo ?? play.Combo : 0,
             playing ? sample.Statistics ?? play.Statistics : SyncStatistics.Empty,
-            playing ? errors : SyncHitErrors.Empty);
+            playing ? errors : SyncHitErrors.Empty, pending);
         if (next == _current)
             return decision == StableReadDecision.Updated ? StableReadDecision.Unchanged : decision;
         Commit(next);

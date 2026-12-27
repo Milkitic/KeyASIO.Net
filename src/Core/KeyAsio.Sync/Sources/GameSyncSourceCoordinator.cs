@@ -140,7 +140,8 @@ public sealed class GameSyncSourceCoordinator
                              _syncSessionContext.Beatmap != snapshot.Beatmap;
             _syncSessionContext.Beatmap = snapshot.Beatmap;
             _syncSessionContext.BeatmapOffset = snapshot.BeatmapOffset;
-            _syncSessionContext.ApplyPlayback(snapshot.PlayTime, snapshot.Status, snapshot.Combo, newBeatmap);
+            _syncSessionContext.ApplyPlayback(snapshot.PlayTime, snapshot.Status, snapshot.Combo, newBeatmap,
+                snapshot.ClockPending);
         }
         catch (Exception ex)
         {

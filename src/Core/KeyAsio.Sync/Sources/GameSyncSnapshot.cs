@@ -25,6 +25,7 @@ public sealed class GameSyncSnapshot
     public BeatmapIdentifier Beatmap { get; set; }
     public IBeatmapResourceCatalog? BeatmapResourceCatalog { get; set; }
     public int PlayTime { get; set; }
+    internal bool ClockPending { get; set; }
     public double BeatmapOffset { get; set; }
     public OsuMemoryStatus Status { get; set; } = OsuMemoryStatus.Unknown;
 
@@ -50,6 +51,7 @@ public sealed class GameSyncSnapshot
         Beatmap = Beatmap,
         BeatmapResourceCatalog = BeatmapResourceCatalog,
         PlayTime = PlayTime,
+        ClockPending = ClockPending,
         BeatmapOffset = BeatmapOffset,
         Status = Status
     };
@@ -72,6 +74,7 @@ public sealed class GameSyncSnapshot
         Beatmap = default;
         BeatmapResourceCatalog = null;
         PlayTime = 0;
+        ClockPending = false;
         BeatmapOffset = 0;
         Status = OsuMemoryStatus.NotRunning;
     }

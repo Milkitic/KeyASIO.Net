@@ -15,22 +15,26 @@ namespace MemoryReadingTest
         [STAThread]
         public static void Main(string[] args)
         {
-            if (args is ["--verify-stable" or "--record" or "--replay", ..] && args.Length != 2)
-            {
-                Console.Error.WriteLine("Usage: --verify-stable <osu!.exe> | --record <new.jsonl> | --replay <trace.jsonl>");
-                Environment.ExitCode = 2;
-                return;
-            }
-
-            if (args is ["--verify-stable" or "--record" or "--replay", var path])
+            if (args is ["--verify-stable" or "--record" or "--replay" or "--events" or "--from-osr" or "--help", ..])
             {
                 try
                 {
-                    switch (args[0])
+                    switch (args)
                     {
-                        case "--verify-stable": StableContract.Verify(path); break;
-                        case "--record": StableTraceCommands.RecordAsync(path).GetAwaiter().GetResult(); break;
-                        case "--replay": StableTraceCommands.Replay(path); break;
+                        case ["--verify-stable", var path]: StableContract.Verify(path); break;
+                        case ["--record", var path]:
+                            StableTraceCommands.RecordAsync(path, false).GetAwaiter().GetResult(); break;
+                        case ["--record", var path, "--redact"]:
+                            StableTraceCommands.RecordAsync(path, true).GetAwaiter().GetResult(); break;
+                        case ["--replay", var path]: StableTraceCommands.Replay(path); break;
+                        case ["--events", var path]: StableTraceCommands.Events(path); break;
+                        case ["--events", var path, var map]: StableTraceCommands.Events(path, map); break;
+                        case ["--from-osr", var osr, var osu, var output]: StableOsr.ConvertFile(osr, osu, output); break;
+                        default:
+                            Console.WriteLine("Usage: --verify-stable <osu!.exe> | --record <new.jsonl> [--redact] | " +
+                                              "--replay <trace.jsonl> | --events <trace.jsonl> [map.osu] | --from-osr <replay.osr> <map.osu> <new.jsonl>");
+                            if (args[0] != "--help") Environment.ExitCode = 2;
+                            break;
                     }
                 }
                 catch (Exception ex)

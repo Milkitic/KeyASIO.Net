@@ -51,6 +51,7 @@ public class SyncSessionContext
     /// 由 PlayTime 的单调性保护逻辑自动维护：当预测时间持续微小倒退时为 true，恢复正常前进时为 false。
     /// </summary>
     public bool IsAudioPaused => _isFrozen;
+    internal bool ClockPending { get; private set; }
 
     public int ProcessId { get; set; } = -1;
 
@@ -110,7 +111,7 @@ public class SyncSessionContext
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private int CalculatePredictedTime()
     {
-        if (OsuStatus is OsuMemoryStatus.NotRunning or OsuMemoryStatus.Unknown)
+        if (ClockPending || OsuStatus is OsuMemoryStatus.NotRunning or OsuMemoryStatus.Unknown)
         {
             return _anchorTime;
         }
@@ -239,12 +240,14 @@ public class SyncSessionContext
         }
     }
 
-    internal void ApplyPlayback(int time, OsuMemoryStatus status, int combo, bool newBeatmap)
+    internal void ApplyPlayback(int time, OsuMemoryStatus status, int combo, bool newBeatmap, bool clockPending)
     {
         // Publish the new combo to the status handler, but route its event to the new state.
         int oldCombo = _combo;
         _combo = combo;
-        if (OsuStatus != status || newBeatmap)
+        bool clockChanged = ClockPending != clockPending;
+        ClockPending = clockPending;
+        if (OsuStatus != status || newBeatmap || clockChanged)
         {
             // The 1-4 ms jitter guard only applies within the same timeline.
             _anchorTime = time;
@@ -252,7 +255,7 @@ public class SyncSessionContext
             if (OsuStatus == status)
             {
                 ResetClock();
-                OnStatusChanged?.Invoke(status, status);
+                if (newBeatmap) OnStatusChanged?.Invoke(status, status);
             }
             else OsuStatus = status;
         }

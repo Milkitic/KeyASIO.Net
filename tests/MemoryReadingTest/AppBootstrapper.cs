@@ -9,7 +9,7 @@ namespace MemoryReadingTest
 {
     public static class AppBootstrapper
     {
-        public static IServiceProvider InitServices()
+        public static ServiceProvider InitServices()
         {
             var services = new ServiceCollection();
             services.AddNLog();

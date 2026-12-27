@@ -67,6 +67,7 @@ internal static class StableTrace
                     throw new JsonException("Expected atMs and processId.");
                 sample = document.RootElement.Deserialize<StableMemorySample>(Options);
                 if (sample.AtMs < previous || sample.ProcessId < 0 ||
+                    sample.Input is { FirstIndex: < 0 } or { Frames: null } ||
                     sample.HitErrors is { Index: < 0 } or { Values: null })
                     throw new JsonException("Invalid timestamp, process ID or hit errors.");
             }
@@ -79,8 +80,8 @@ internal static class StableTrace
         }
     }
 
-    // Preserve identity changes and null/empty reads without writing personal paths or names.
-    internal sealed class Writer(TextWriter output)
+    // Local recordings retain beatmap identity. Player names are always aliased.
+    internal sealed class Writer(TextWriter output, bool redactBeatmap = false)
     {
         private readonly Dictionary<(string Prefix, string Value), string> _aliases = new();
 
@@ -100,9 +101,10 @@ internal static class StableTrace
                 {
                     General = data with
                     {
-                        SongsDirectory = Alias(data.SongsDirectory, "Songs"),
-                        FolderName = Alias(data.FolderName, "Set"),
-                        OsuFileName = Alias(data.OsuFileName, "Map", ".osu"),
+                        SongsDirectory = redactBeatmap ? Alias(data.SongsDirectory, "Songs") : data.SongsDirectory,
+                        FolderName = redactBeatmap ? Alias(data.FolderName, "Set") : data.FolderName,
+                        OsuFileName = redactBeatmap ? Alias(data.OsuFileName, "Map", ".osu") : data.OsuFileName,
+                        BeatmapMd5 = redactBeatmap ? null : data.BeatmapMd5,
                         Username = Alias(data.Username, "Player")
                     }
                 };

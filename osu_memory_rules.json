@@ -77,6 +77,10 @@
       "base": "RulesetPtr",
       "offsets": ["0x64"]
     },
+    "HealthBar": {
+      "base": "PlayerPtr",
+      "offsets": ["0x40"]
+    },
     "ScoreBase": {
       "base": "PlayerPtr",
       "offsets": ["0x38"]
@@ -112,14 +116,17 @@
     "SkinFolder": { "base": "SkinDataPtr", "offset": "0x44", "type": "managed_string" },
     "IsReplay": { "base": "IsReplayPtr", "offset": "0x0", "type": "bool" },
     "Score": { "base": "ScoreBase", "offset": "0x78", "type": "int" },
+    "PlayerHealth": { "base": "HealthBar", "offset": "0x1C", "type": "double" },
+    "MaxCombo": { "base": "ComboBase", "offset": "0x68", "type": "int" },
+    "ReplayFrames": { "base": "ComboBase", "offset": "0x34", "type": "int" },
     "ScoreProcessor": { "base": "ScoreBase", "offset": "0x54", "type": "int" },
     "ScoreV2": { "base": "RulesetPtr", "offset": "0xF8", "type": "int" },
     "Combo": { "base": "ComboBase", "offset": "0x94", "type": "ushort" },
-    "Hit100": { "base": "ComboBase", "offset": "0x88", "type": "short" },
-    "Hit300": { "base": "ComboBase", "offset": "0x8A", "type": "short" },
-    "Hit50": { "base": "ComboBase", "offset": "0x8C", "type": "short" },
-    "HitGeki": { "base": "ComboBase", "offset": "0x8E", "type": "short" },
-    "HitKatu": { "base": "ComboBase", "offset": "0x90", "type": "short" },
-    "HitMiss": { "base": "ComboBase", "offset": "0x92", "type": "short" }
+    "Hit100": { "base": "ComboBase", "offset": "0x88", "type": "ushort" },
+    "Hit300": { "base": "ComboBase", "offset": "0x8A", "type": "ushort" },
+    "Hit50": { "base": "ComboBase", "offset": "0x8C", "type": "ushort" },
+    "HitGeki": { "base": "ComboBase", "offset": "0x8E", "type": "ushort" },
+    "HitKatu": { "base": "ComboBase", "offset": "0x90", "type": "ushort" },
+    "HitMiss": { "base": "ComboBase", "offset": "0x92", "type": "ushort" }
   }
 }
