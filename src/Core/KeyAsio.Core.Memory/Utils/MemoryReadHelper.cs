@@ -61,7 +61,7 @@ public static class MemoryReadHelper
 
         try
         {
-            if (!memoryReader.ReadMemory(pointer, buffer, size, out _))
+            if (!memoryReader.ReadMemory(pointer, buffer, size, out var read) || read != size)
                 return false;
 
             result = Unsafe.ReadUnaligned<T>(ref MemoryMarshal.GetReference(buffer));
@@ -81,7 +81,7 @@ public static class MemoryReadHelper
         result = IntPtr.Zero;
         Span<byte> buffer = stackalloc byte[PtrSize];
 
-        if (!memoryReader.ReadMemory(parentPointer, buffer, PtrSize, out _))
+        if (!memoryReader.ReadMemory(parentPointer, buffer, PtrSize, out var read) || read != PtrSize)
             return false;
 
         result = (nint)MemoryMarshal.Read<uint>(buffer);

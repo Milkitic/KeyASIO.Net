@@ -15,24 +15,17 @@ namespace MemoryReadingTest
             services.AddNLog();
             services.AddSingleton(new AppSettings());
             services.AddSingleton<MemoryScan>();
+            services.AddSingleton<StableMemoryGameSyncSource>();
+            services.AddSingleton<IGameSyncSource>(sp => sp.GetRequiredService<StableMemoryGameSyncSource>());
+            services.AddSingleton<GameSyncSourceCoordinator>();
             services.AddSingleton<SyncSessionContext>();
             return services.BuildServiceProvider();
         }
 
         public static void ConfigureMemoryScan(IServiceProvider provider)
         {
-            var syncSessionContext = provider.GetRequiredService<SyncSessionContext>();
-            var memoryScan = provider.GetRequiredService<MemoryScan>();
-
-            memoryScan.MemoryReadObject.PlayerNameChanged += (_, player) => syncSessionContext.Username = player;
-            memoryScan.MemoryReadObject.ModsChanged += (_, mods) => syncSessionContext.PlayMods = mods;
-            memoryScan.MemoryReadObject.ComboChanged += (_, combo) => syncSessionContext.Combo = combo;
-            memoryScan.MemoryReadObject.ScoreChanged += (_, score) => syncSessionContext.Score = score;
-            memoryScan.MemoryReadObject.PlayingTimeChanged += (_, playTime) => syncSessionContext.BaseMemoryTime = playTime;
-            memoryScan.MemoryReadObject.BeatmapIdentifierChanged += (_, beatmap) => syncSessionContext.Beatmap = beatmap;
-            memoryScan.MemoryReadObject.OsuStatusChanged += (pre, current) => syncSessionContext.OsuStatus = current;
-            
-            memoryScan.Start(50, 1);
+            provider.GetRequiredService<StableMemoryGameSyncSource>().ConfigureIntervals(50, 2);
+            provider.GetRequiredService<GameSyncSourceCoordinator>().Start();
         }
     }
 }

@@ -15,6 +15,32 @@ namespace MemoryReadingTest
         [STAThread]
         public static void Main(string[] args)
         {
+            if (args is ["--verify-stable" or "--record" or "--replay", ..] && args.Length != 2)
+            {
+                Console.Error.WriteLine("Usage: --verify-stable <osu!.exe> | --record <new.jsonl> | --replay <trace.jsonl>");
+                Environment.ExitCode = 2;
+                return;
+            }
+
+            if (args is ["--verify-stable" or "--record" or "--replay", var path])
+            {
+                try
+                {
+                    switch (args[0])
+                    {
+                        case "--verify-stable": StableContract.Verify(path); break;
+                        case "--record": StableTraceCommands.RecordAsync(path).GetAwaiter().GetResult(); break;
+                        case "--replay": StableTraceCommands.Replay(path); break;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine(ex.Message);
+                    Environment.ExitCode = 1;
+                }
+                return;
+            }
+
             if (args.Contains("--console") || args.Contains("-c"))
             {
                 RunConsoleMode();

@@ -4,17 +4,24 @@ namespace KeyAsio.Sync.Sources;
 
 public sealed class StableMemoryGameSyncSource : IGameSyncSource
 {
-    private readonly MemoryScan _memoryScan;
+    private readonly MemoryScan? _memoryScan;
+    private readonly MemoryReadObject _memory;
     private readonly GameSyncSnapshot _snapshot;
-    private bool _eventsBound;
+    private readonly Lock _snapshotLock = new();
     private bool _started;
     private bool _memoryScanSuppressed;
     private int _generalInterval;
     private int _timingInterval;
 
-    public StableMemoryGameSyncSource(MemoryScan memoryScan)
+    public StableMemoryGameSyncSource(MemoryScan memoryScan) : this(memoryScan.MemoryReadObject)
     {
         _memoryScan = memoryScan;
+    }
+
+    // Manual input for deterministic replay. No process discovery or background tasks.
+    internal StableMemoryGameSyncSource(MemoryReadObject memory)
+    {
+        _memory = memory;
         _snapshot = new GameSyncSnapshot { ClientType = ClientType };
         UpdateSnapshot();
         CurrentSnapshot = _snapshot;
@@ -36,21 +43,25 @@ public sealed class StableMemoryGameSyncSource : IGameSyncSource
 
         if (_started)
         {
-            _memoryScan.UpdateIntervals(generalInterval, timingInterval);
+            _memoryScan?.UpdateIntervals(generalInterval, timingInterval);
         }
     }
 
     public void SetMemoryScanSuppressed(bool suppressed)
     {
-        if (_memoryScanSuppressed == suppressed) return;
-
-        _memoryScanSuppressed = suppressed;
-        _memoryScan.SetScanSuppressed(suppressed);
-
-        if (suppressed)
+        // Lazer can suppress the reader from its IPC thread during an in-flight scan.
+        lock (_snapshotLock)
         {
-            _snapshot.ResetToNotRunning(ClientType);
-            SnapshotReceived?.Invoke(this, _snapshot);
+            if (_memoryScanSuppressed == suppressed) return;
+
+            _memoryScanSuppressed = suppressed;
+            _memoryScan?.SetScanSuppressed(suppressed);
+
+            if (suppressed)
+            {
+                _snapshot.ResetToNotRunning(ClientType);
+                SnapshotReceived?.Invoke(this, _snapshot);
+            }
         }
     }
 
@@ -58,10 +69,10 @@ public sealed class StableMemoryGameSyncSource : IGameSyncSource
     {
         if (_started) return;
 
-        BindEvents();
+        _memory.FrameChanged += PublishSnapshot;
         _started = true;
-        _memoryScan.Start(_generalInterval, _timingInterval);
         PublishSnapshot();
+        _memoryScan?.Start(_generalInterval, _timingInterval);
         AvailabilityChanged?.Invoke(this, true);
     }
 
@@ -69,41 +80,26 @@ public sealed class StableMemoryGameSyncSource : IGameSyncSource
     {
         if (!_started) return;
 
-        await _memoryScan.StopAsync();
+        if (_memoryScan != null) await _memoryScan.StopAsync();
         _started = false;
+        _memory.FrameChanged -= PublishSnapshot;
         _snapshot.ResetToNotRunning(ClientType);
         AvailabilityChanged?.Invoke(this, false);
     }
 
-    private void BindEvents()
-    {
-        if (_eventsBound) return;
-
-        var memory = _memoryScan.MemoryReadObject;
-        memory.PlayerNameChanged += (_, _) => PublishSnapshot();
-        memory.ModsChanged += (_, _) => PublishSnapshot();
-        memory.ComboChanged += (_, _) => PublishSnapshot();
-        memory.ScoreChanged += (_, _) => PublishSnapshot();
-        memory.IsReplayChanged += (_, _) => PublishSnapshot();
-        memory.BeatmapIdentifierChanged += (_, _) => PublishSnapshot();
-        memory.OsuStatusChanged += (_, _) => PublishSnapshot();
-        memory.ProcessIdChanged += (_, _) => PublishSnapshot();
-        memory.PlayingTimeChanged += (_, _) => PublishSnapshot();
-        memory.StatisticsChanged += (_, _) => PublishSnapshot();
-        memory.HitErrorsChanged += (_, _) => PublishSnapshot();
-
-        _eventsBound = true;
-    }
-
     private void PublishSnapshot()
     {
-        UpdateSnapshot();
-        SnapshotReceived?.Invoke(this, _snapshot);
+        lock (_snapshotLock)
+        {
+            if (!_started || _memoryScanSuppressed) return;
+            UpdateSnapshot();
+            SnapshotReceived?.Invoke(this, _snapshot);
+        }
     }
 
     private void UpdateSnapshot()
     {
-        var memory = _memoryScan.MemoryReadObject;
+        var memory = _memory;
         var snapshot = _snapshot;
         snapshot.ProcessId = memory.ProcessId;
         snapshot.Username = memory.PlayerName;

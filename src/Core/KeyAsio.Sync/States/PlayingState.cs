@@ -74,7 +74,7 @@ public class PlayingState : IGameState
 
     public void Exit(SyncSessionContext ctx, OsuMemoryStatus to)
     {
-        if (to != OsuMemoryStatus.ResultsScreen) _music.ClearAudio();
+        if (!GameStateMachine.IsResults(to)) _music.ClearAudio();
     }
 
     public void OnTick(SyncSessionContext ctx, int prevMs, int currMs, bool isAudioPaused)

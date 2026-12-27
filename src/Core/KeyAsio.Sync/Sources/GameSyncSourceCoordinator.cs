@@ -1,4 +1,5 @@
 using KeyAsio.Configuration.Models;
+using KeyAsio.Sync.Models;
 using Microsoft.Extensions.Logging;
 
 namespace KeyAsio.Sync.Sources;
@@ -133,11 +134,13 @@ public sealed class GameSyncSourceCoordinator
             _syncSessionContext.Statistics = snapshot.Statistics;
             _syncSessionContext.HitErrors = snapshot.HitErrors;
             _syncSessionContext.BeatmapResourceCatalog = snapshot.BeatmapResourceCatalog;
+            // A complete screen change can fit between two stable polls.
+            var newBeatmap = snapshot.ClientType == GameClientType.Stable &&
+                             snapshot.Status == OsuMemoryStatus.Playing &&
+                             _syncSessionContext.Beatmap != snapshot.Beatmap;
             _syncSessionContext.Beatmap = snapshot.Beatmap;
             _syncSessionContext.BeatmapOffset = snapshot.BeatmapOffset;
-            _syncSessionContext.BaseMemoryTime = snapshot.PlayTime;
-            _syncSessionContext.OsuStatus = snapshot.Status;
-            _syncSessionContext.Combo = snapshot.Combo;
+            _syncSessionContext.ApplyPlayback(snapshot.PlayTime, snapshot.Status, snapshot.Combo, newBeatmap);
         }
         catch (Exception ex)
         {

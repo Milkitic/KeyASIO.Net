@@ -1,0 +1,13 @@
+{"atMs":0,"processId":1,"rawStatus":10,"audioTime":0,"general":{"statusAfter":10}}
+{"atMs":10,"processId":1,"rawStatus":19,"audioTime":0,"general":{"statusAfter":19}}
+{"atMs":50,"processId":1,"rawStatus":5,"audioTime":35600,"general":{"statusAfter":5,"songsDirectory":"Songs","folderName":"Set1","osuFileName":"Preview.osu"}}
+{"atMs":52,"processId":1,"rawStatus":5,"audioTime":35602,"general":{"statusAfter":2,"songsDirectory":"Songs","folderName":"Set2","osuFileName":"Preview.osu"}}
+{"atMs":54,"processId":1,"rawStatus":2,"audioTime":-500,"general":{"statusAfter":2,"songsDirectory":"Songs","folderName":"Set2"}}
+{"atMs":56,"processId":1,"rawStatus":2,"audioTime":-498,"general":{"statusAfter":2,"songsDirectory":"Songs","folderName":"Set2","osuFileName":"Play.osu","mods":64,"isReplay":true,"retries":0}}
+{"atMs":58,"processId":1,"rawStatus":2,"audioTime":-495}
+{"atMs":1056,"processId":1,"rawStatus":2,"audioTime":1002,"general":{"statusAfter":2,"score":12000,"combo":42,"retries":0},"statistics":{"great":42},"hitErrors":{"index":42,"values":[-6,1]}}
+{"atMs":1058,"processId":1,"rawStatus":2,"audioTime":1002,"hitErrors":{"index":42,"values":[]}}
+{"atMs":1120,"processId":1,"rawStatus":2,"audioTime":-500,"general":{"statusAfter":2,"score":0,"combo":0,"retries":1},"statistics":{},"hitErrors":{"index":0,"values":[]}}
+{"atMs":1122,"processId":1,"rawStatus":2,"audioTime":-497}
+{"atMs":8120,"processId":1,"rawStatus":7,"audioTime":10000,"general":{"statusAfter":7}}
+{"atMs":8122,"processId":0}

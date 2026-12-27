@@ -11,13 +11,13 @@ namespace KeyAsio.Core.Memory;
 
 public class MemoryContext
 {
-    private readonly SigScan _sigScan;
+    private readonly ISigScan _sigScan;
     private readonly MemoryProfile _profile;
     private readonly Dictionary<string, IntPtr> _signatureCache = new();
     private readonly Dictionary<ValueDefinition, CachedStringReader> _stringCache = new();
     private long _currentTick;
 
-    public MemoryContext(SigScan sigScan, MemoryProfile profile)
+    public MemoryContext(ISigScan sigScan, MemoryProfile profile)
     {
         _sigScan = sigScan;
         _profile = profile;
@@ -33,6 +33,9 @@ public class MemoryContext
     {
         _signatureCache.Clear();
         _stringCache.Clear();
+        // A profile can be reused after a reconnect, when the tick counter starts over.
+        foreach (var pointer in _profile.Pointers.Values)
+            pointer.CachedTick = -1;
         foreach (var kvp in _profile.Signatures)
         {
             var ptr = _sigScan.FindPattern(kvp.Value);
@@ -146,7 +149,7 @@ public class MemoryContext
     public bool ReadBlock(IntPtr basePtr, int offset, byte[] buffer, int length)
     {
         if (basePtr == IntPtr.Zero) return false;
-        return _sigScan.ReadMemory(basePtr + offset, buffer, length, out _);
+        return _sigScan.ReadMemory(basePtr + offset, buffer, length, out var read) && read == length;
     }
 
     public bool TryGetStringDef(ValueDefinition? def, [NotNullWhen(true)] out string? result)
@@ -213,7 +216,7 @@ public class MemoryContext
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static unsafe bool TryGetValueUnmanaged<T>(SigScan sigScan, IntPtr address, out T result) where T : struct
+    public static unsafe bool TryGetValueUnmanaged<T>(IMemoryReader sigScan, IntPtr address, out T result) where T : struct
     {
         result = default;
         if (!MemoryReadHelper.TryGetValue<T>(sigScan, address, out var val)) return false;
@@ -301,7 +304,7 @@ public class
     private readonly Action<T> _populateAction;
     private byte[] _sharedBuffer = Array.Empty<byte>();
 
-    public MemoryContext(SigScan sigScan, MemoryProfile profile) : base(sigScan, profile)
+    public MemoryContext(ISigScan sigScan, MemoryProfile profile) : base(sigScan, profile)
     {
         _populateAction = BuildPopulateAction(profile);
     }

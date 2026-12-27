@@ -34,7 +34,7 @@ public sealed class BrowsingState(
         _device = null;
         _ = to switch
         {
-            OsuMemoryStatus.Playing or OsuMemoryStatus.BeatmapProcessing => preview.StopAsync(500, lowPass: true),
+            _ when GameStateMachine.IsGameplay(ctx.ClientType, to) => preview.StopAsync(500, lowPass: true),
             OsuMemoryStatus.NotRunning => preview.StopAsync(2000),
             _ => preview.StopAsync(200)
         };

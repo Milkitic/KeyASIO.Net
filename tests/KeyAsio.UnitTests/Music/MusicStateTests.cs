@@ -1,4 +1,5 @@
 using KeyAsio.Configuration;
+using KeyAsio.Configuration.Models;
 using KeyAsio.Core.Audio;
 using KeyAsio.Core.Audio.Caching;
 using KeyAsio.Core.Audio.SampleProviders;
@@ -102,6 +103,7 @@ public sealed class MusicStateTests : IDisposable
     [InlineData(true)]
     public async Task ProcessingThenPlaying_LoadsSingleNoteOnce(bool overlap)
     {
+        _context.ClientType = GameClientType.Lazer;
         var files = MusicTestData.CreateBeatmap(_folder, "one");
         _context.Beatmap = new BeatmapIdentifier(files.Beatmap);
         await TransitionAsync(OsuMemoryStatus.SongSelection);
@@ -117,6 +119,34 @@ public sealed class MusicStateTests : IDisposable
         Assert.True(_context.IsStarted);
         var session = _services.GetRequiredService<GameplaySessionManager>();
         Assert.Equal(900, Assert.Single(session.KeyList).Offset);
+    }
+
+    [Fact]
+    public async Task StablePreviewToLeadInIsNotARetryButRewindDuringPlayIs()
+    {
+        var files = MusicTestData.CreateBeatmap(_folder, "retry");
+        _context.Beatmap = new BeatmapIdentifier(files.Beatmap);
+        await TransitionAsync(OsuMemoryStatus.SongSelection);
+        await TransitionAsync(OsuMemoryStatus.Playing);
+        var effects = Mock.Get(_services.GetRequiredService<IPlaybackEngine>().EffectMixer!);
+        effects.Invocations.Clear();
+        _states.Tick(_context, 45_000, -500);
+        effects.Verify(x => x.RemoveAllMixerInputs(), Times.Never);
+        _states.Tick(_context, 1000, -500);
+        effects.Verify(x => x.RemoveAllMixerInputs(), Times.Once);
+    }
+
+    [Fact]
+    public async Task StableImportDoesNotLoadTheSelectedSong()
+    {
+        var files = MusicTestData.CreateBeatmap(_folder, "import");
+        _context.Beatmap = new BeatmapIdentifier(files.Beatmap);
+        await TransitionAsync(OsuMemoryStatus.SongSelection);
+        await TransitionAsync(OsuMemoryStatus.BeatmapProcessing);
+        Assert.False(_context.IsStarted);
+        Assert.Null(_services.GetRequiredService<GameplaySessionManager>().OsuFile);
+        await TransitionAsync(OsuMemoryStatus.Playing);
+        Assert.True(_context.IsStarted);
     }
 
     [Theory]

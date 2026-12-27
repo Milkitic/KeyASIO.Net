@@ -30,6 +30,8 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\MemoryReadingTest\StableTrace.cs" Link="Stable\StableTrace.cs" />
+    <None Update="Stable\*.jsonl" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
