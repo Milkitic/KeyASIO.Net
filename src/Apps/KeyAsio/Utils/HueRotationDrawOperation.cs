@@ -73,17 +73,21 @@ public class HueRotationDrawOperation : ICustomDrawOperation
         if (leaseFeature == null) return;
 
         using var lease = leaseFeature.Lease();
-        var canvas = lease.SkCanvas;
+        RenderToCanvas(lease.SkCanvas, lease.CurrentOpacity);
+    }
+
+    internal void RenderToCanvas(SKCanvas canvas, double currentOpacity)
+    {
+        var opacity = Math.Clamp(currentOpacity, 0.0, 1.0);
+        if (!(opacity > 0.0)) return;
 
         int count = canvas.Save();
 
-
         try
         {
-            using var paint = new SKPaint();
+            using var paint = new SKPaint { ColorF = new SKColorF(0f, 0f, 0f, (float)opacity) };
             using var colorFilter = SkiaColorMatrixUtils.CreateHueFilter(_hueAngle);
             paint.ColorFilter = colorFilter;
-            //paint.IsAntialias = true;
 
             canvas.DrawPicture(_picture, paint);
         }

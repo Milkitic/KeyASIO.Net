@@ -532,15 +532,34 @@ public partial class SupporterSphere : Control
         // Ensure hit-testing works across the entire control even when empty or between tags
         context.FillRectangle(Brushes.Transparent, localBounds);
 
+        var op = CreateDrawOperation(localBounds);
+        if (op != null)
+        {
+            context.Custom(op);
+        }
+    }
+
+    internal bool RenderToCanvas(SKCanvas canvas, double currentOpacity)
+    {
+        using var op = CreateDrawOperation(new Rect(Bounds.Size));
+        if (op == null) return false;
+        op.RenderToCanvas(canvas, currentOpacity);
+        return true;
+    }
+
+    private SphereDrawOperation? CreateDrawOperation(Rect localBounds)
+    {
+        if (localBounds.Width <= 0 || localBounds.Height <= 0) return null;
+
         var snapshot = _snapshot;
         var count = _tags.Count;
         double radius = _radius;
-        if (snapshot == null || count == 0 || radius <= 0) return;
+        if (snapshot == null || count == 0 || radius <= 0) return null;
 
-        if (!snapshot.TryAddRef()) return;
+        if (!snapshot.TryAddRef()) return null;
 
-        double cx = Bounds.Width / 2;
-        double cy = Bounds.Height / 2;
+        double cx = localBounds.Width / 2;
+        double cy = localBounds.Height / 2;
 
         var pool = ArrayPool<TagRenderData>.Shared;
         var dataArray = pool.Rent(count);
@@ -595,11 +614,10 @@ public partial class SupporterSphere : Control
         {
             pool.Return(dataArray, clearArray: true);
             snapshot.Release();
-            return;
+            return null;
         }
 
-        var op = new SphereDrawOperation(localBounds, snapshot, dataArray, renderCount);
-        context.Custom(op);
+        return new SphereDrawOperation(localBounds, snapshot, dataArray, renderCount);
     }
 
     private sealed class TagSnapshot : IDisposable
@@ -703,27 +721,61 @@ public partial class SupporterSphere : Control
             if (leaseFeature == null) return;
 
             using var lease = leaseFeature.Lease();
-            var canvas = lease.SkCanvas;
+            RenderToCanvas(lease.SkCanvas, lease.CurrentOpacity);
+        }
 
-            var paint = s_paintCache.Value!;
+        internal void RenderToCanvas(SKCanvas canvas, double currentOpacity)
+        {
+            if (Volatile.Read(ref _disposed) != 0) return;
 
-            for (var i = 0; i < _count; i++)
+            var opacity = Math.Clamp(currentOpacity, 0.0, 1.0);
+            if (!(opacity > 0.0)) return;
+            if (Bounds.Width <= 0 || Bounds.Height <= 0) return;
+
+            using SKPaint? layerPaint = opacity < 1.0
+                ? new SKPaint { ColorF = new SKColorF(0f, 0f, 0f, (float)opacity) }
+                : null;
+
+            int? restoreCount = null;
+            if (layerPaint != null)
             {
-                ref readonly var tag = ref _rentedData[i];
-                if (tag.Image == null) continue;
+                var layerBounds = SKRect.Create(
+                    (float)Bounds.X,
+                    (float)Bounds.Y,
+                    (float)Bounds.Width,
+                    (float)Bounds.Height);
+                restoreCount = canvas.SaveLayer(layerBounds, layerPaint);
+            }
 
-                paint.Color = SKColors.White.WithAlpha((byte)(255 * tag.Opacity));
+            try
+            {
+                var paint = s_paintCache.Value!;
 
-                var w = tag.Width * tag.Scale;
-                var h = tag.Height * tag.Scale;
+                for (var i = 0; i < _count; i++)
+                {
+                    ref readonly var tag = ref _rentedData[i];
+                    if (tag.Image == null) continue;
 
-                var dest = SKRect.Create(
-                    tag.X - w / 2.0f,
-                    tag.Y - h / 2.0f,
-                    w,
-                    h);
+                    paint.Color = SKColors.White.WithAlpha((byte)(255 * tag.Opacity));
 
-                canvas.DrawImage(tag.Image, dest, new SKSamplingOptions(SKFilterMode.Linear), paint);
+                    var w = tag.Width * tag.Scale;
+                    var h = tag.Height * tag.Scale;
+
+                    var dest = SKRect.Create(
+                        tag.X - w / 2.0f,
+                        tag.Y - h / 2.0f,
+                        w,
+                        h);
+
+                    canvas.DrawImage(tag.Image, dest, new SKSamplingOptions(SKFilterMode.Linear), paint);
+                }
+            }
+            finally
+            {
+                if (restoreCount.HasValue)
+                {
+                    canvas.RestoreToCount(restoreCount.Value);
+                }
             }
         }
     }

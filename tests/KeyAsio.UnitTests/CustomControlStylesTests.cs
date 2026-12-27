@@ -294,6 +294,113 @@ public class CustomControlStylesTests
         Assert.False(SliderExtensions.GetEnableMouseWheel(slider));
     }
 
+    [AvaloniaFact]
+    public void SupporterSphere_RespectsCurrentOpacityDuringFadeTransitions()
+    {
+        var items = new ObservableCollection<SupporterItem>();
+        for (int i = 0; i < 20; i++)
+        {
+            var tier = i % 3 == 0 ? "Gold Supporter" : i % 3 == 1 ? "Silver Supporter" : "Supporter";
+            items.Add(new SupporterItem($"Supporter_{i}", tier));
+        }
+
+        var sphere = new SupporterSphere
+        {
+            Width = 300,
+            Height = 300,
+            ItemsSource = items
+        };
+        var window = CreateStyledWindow(sphere);
+
+        try
+        {
+            ShowAndLayout(window);
+            Dispatcher.UIThread.RunJobs(DispatcherPriority.Render);
+
+            var info = new SKImageInfo(300, 300, SKColorType.Rgba8888, SKAlphaType.Premul);
+
+            int RenderAndGetMaxAlpha(double opacity, out bool rendered)
+            {
+                using var surface = SKSurface.Create(info);
+                Assert.NotNull(surface);
+                surface.Canvas.Clear(SKColors.Transparent);
+
+                int saveCountBefore = surface.Canvas.SaveCount;
+                rendered = sphere.RenderToCanvas(surface.Canvas, opacity);
+                Assert.Equal(saveCountBefore, surface.Canvas.SaveCount);
+
+                using var bitmap = new SKBitmap(info);
+                Assert.True(surface.ReadPixels(info, bitmap.GetPixels(), bitmap.RowBytes, 0, 0));
+
+                var pixels = bitmap.GetPixelSpan();
+                int maxAlpha = 0;
+                for (int i = 3; i < pixels.Length; i += 4)
+                {
+                    if (pixels[i] > maxAlpha)
+                    {
+                        maxAlpha = pixels[i];
+                    }
+                }
+
+                return maxAlpha;
+            }
+
+            int maxAlphaFull = RenderAndGetMaxAlpha(1.0, out bool renderedFull);
+            Assert.True(renderedFull);
+            Assert.True(maxAlphaFull > 100, $"Expected opaque tag pixels > 100 alpha, got {maxAlphaFull}.");
+
+            int maxAlphaHalf = RenderAndGetMaxAlpha(0.5, out bool renderedHalf);
+            Assert.True(renderedHalf);
+            Assert.True(maxAlphaHalf > 0, "Expected non-zero alpha at 0.5 opacity.");
+            Assert.True(
+                Math.Abs(maxAlphaHalf - maxAlphaFull * 0.5) <= 3,
+                $"Expected ~half alpha ({maxAlphaFull * 0.5:F1}) at 0.5 opacity, got {maxAlphaHalf}.");
+
+            foreach (var hiddenOpacity in new[] { 0.0, -0.5, double.NaN })
+            {
+                int maxAlphaHidden = RenderAndGetMaxAlpha(hiddenOpacity, out _);
+                Assert.Equal(0, maxAlphaHidden);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Fact]
+    public void HueRotationDrawOperation_RespectsCurrentOpacity()
+    {
+        using var recorder = new SKPictureRecorder();
+        var recordCanvas = recorder.BeginRecording(SKRect.Create(0, 0, 20, 20));
+        using var fillPaint = new SKPaint { Color = SKColors.Red, Style = SKPaintStyle.Fill };
+        recordCanvas.DrawRect(SKRect.Create(0, 0, 20, 20), fillPaint);
+        using var picture = recorder.EndRecording();
+
+        var op = new HueRotationDrawOperation(new Rect(0, 0, 20, 20), picture, 0f);
+        var info = new SKImageInfo(20, 20, SKColorType.Rgba8888, SKAlphaType.Premul);
+
+        byte RenderAndGetCenterAlpha(double opacity)
+        {
+            using var surface = SKSurface.Create(info);
+            Assert.NotNull(surface);
+            surface.Canvas.Clear(SKColors.Transparent);
+
+            int saveCountBefore = surface.Canvas.SaveCount;
+            op.RenderToCanvas(surface.Canvas, opacity);
+            Assert.Equal(saveCountBefore, surface.Canvas.SaveCount);
+
+            using var bitmap = new SKBitmap(info);
+            Assert.True(surface.ReadPixels(info, bitmap.GetPixels(), bitmap.RowBytes, 0, 0));
+            return bitmap.GetPixel(10, 10).Alpha;
+        }
+
+        Assert.Equal(255, RenderAndGetCenterAlpha(1.0));
+        byte halfAlpha = RenderAndGetCenterAlpha(0.5);
+        Assert.InRange(halfAlpha, (byte)125, (byte)130);
+        Assert.Equal(0, RenderAndGetCenterAlpha(0.0));
+    }
+
     [Fact]
     public void HueRotationDrawOperation_EqualsMatchesBoundsPictureAndAngle()
     {
