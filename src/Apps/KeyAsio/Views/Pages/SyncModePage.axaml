@@ -38,10 +38,15 @@
             <StackPanel Grid.Column="1" Spacing="5">
               <StackPanel>
                 <TextBlock Text="{I18N {x:Static lang:SRKeys.Sync_SelectedSkin}}" />
-                <TextBlock Classes="Description" Text="{I18N {x:Static lang:SRKeys.Sync_SkinDescription}}" />
+                <TextBlock
+                  Classes="Description"
+                  Text="{I18N {x:Static lang:SRKeys.Sync_SkinDescription}}"
+                  TextWrapping="Wrap" />
               </StackPanel>
               <ComboBox
                 HorizontalAlignment="Stretch"
+                AutomationProperties.HelpText="{I18N {x:Static lang:SRKeys.Sync_SkinDescription}}"
+                AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Sync_SelectedSkin}}"
                 ItemsSource="{Binding Shared.Skins}"
                 SelectedItem="{Binding Shared.SelectedSkin}"
                 ToolTip.Tip="{Binding Shared.SelectedSkin.CopyRight}">
@@ -56,6 +61,7 @@
                 <TextBlock VerticalAlignment="Center" Text="{I18N {x:Static lang:SRKeys.Sync_AutoLoadSkins}}" />
                 <ToggleSwitch
                   Grid.Column="1"
+                  AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Sync_AutoLoadSkins}}"
                   Classes="SettingItem"
                   IsChecked="{Binding AppSettings.Paths.AllowAutoLoadSkins}" />
               </Grid>
@@ -148,6 +154,7 @@
                            Text="{Binding AppSettings.Sync.Playback.BalanceFactor, StringFormat='{}{0:0.00}'}" />
               </controls:SettingItem>
               <Slider
+                AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Sync_StereoWidth}}"
                 Maximum="1"
                 Minimum="0"
                 TickFrequency="0.01"

@@ -28,6 +28,7 @@
       IsVisible="{Binding AppSettings.Sync.EnableSync}">
       <DockPanel>
         <ToggleSwitch
+          AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Dashboard_Sync_All_Tooltip}}"
           DockPanel.Dock="Right"
           IsChecked="{Binding AppSettings.Sync.EnableMixSync, Mode=TwoWay}"
           IsEnabled="{Binding AppSettings.Sync.EnableSync}">
@@ -383,6 +384,7 @@
                 MinHeight="0"
                 Margin="15,0,0,0"
                 VerticalAlignment="Center"
+                AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Dashboard_Keys}}"
                 ItemsSource="{Binding KeyBinding.Modes}"
                 SelectedItem="{Binding KeyBinding.SelectedMode}" />
 

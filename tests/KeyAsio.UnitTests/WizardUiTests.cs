@@ -1,7 +1,13 @@
+using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using KeyAsio.Application.Abstractions;
 using KeyAsio.Application.Localization;
 using KeyAsio.Application.Models;
@@ -21,6 +27,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Milki.Extensions.MouseKeyHook;
 using Moq;
 using Octokit;
+using SukiUI;
 using SukiUI.Dialogs;
 using SukiUI.Toasts;
 
@@ -97,6 +104,77 @@ public class WizardUiTests
             Mock.Of<IStorageDialogService>());
 
         return (wizardVm, audioVm, launcherService);
+    }
+
+    private static void WithThemedWindow(Control view, Action<Window> test)
+    {
+        var styles = Avalonia.Application.Current!.Styles;
+        var theme = new SukiTheme();
+        var window = new Window { Width = 620, Height = 360 };
+        styles.Add(theme);
+        try
+        {
+            window.Styles.Add(new StyleInclude(new Uri("avares://KeyASIO/"))
+                { Source = new Uri("avares://KeyASIO/Styles/Controls.axaml") });
+            window.Content = view;
+            window.Show();
+            test(window);
+        }
+        finally
+        {
+            window.Close();
+            styles.Remove(theme);
+        }
+    }
+
+    private static void PressKey(Window window, PhysicalKey key)
+    {
+        window.KeyPressQwerty(key, RawInputModifiers.None);
+        window.KeyReleaseQwerty(key, RawInputModifiers.None);
+    }
+
+    [AvaloniaFact]
+    public void WizardAudioConfigView_CanSelectSoftwareWithKeyboard()
+    {
+        var (_, audio, _) = CreateWizardViewModel();
+        WithThemedWindow(new WizardAudioConfigView { DataContext = audio }, window =>
+        {
+            PressKey(window, PhysicalKey.Tab);
+            var button = Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => b.IsFocused);
+            Assert.False(string.IsNullOrWhiteSpace(ControlAutomationPeer.CreatePeerForElement(button).GetName()));
+            PressKey(window, PhysicalKey.Enter);
+            Assert.Equal(WizardMode.Software, audio.SelectedMode);
+        });
+    }
+
+    [AvaloniaFact]
+    public void WizardAudioConfigView_ClickingHardwareCardSelectsHardware()
+    {
+        var (_, audio, _) = CreateWizardViewModel();
+        WithThemedWindow(new WizardAudioConfigView { DataContext = audio }, window =>
+        {
+            var button = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.CommandParameter is WizardMode.Hardware);
+            var center = button.TranslatePoint(new Rect(button.Bounds.Size).Center, window)!.Value;
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            Assert.Equal(WizardMode.Hardware, audio.SelectedMode);
+        });
+    }
+
+    [AvaloniaFact]
+    public void PresetSelectionDialog_KeyboardSkipsActivePresetAndAppliesOtherChoice()
+    {
+        var (wizard, _, _) = CreateWizardViewModel();
+        var presets = wizard.PresetSelectionViewModel;
+        Assert.NotNull(presets);
+        presets.CurrentPresetMode = PresetMode.Fast;
+        WithThemedWindow(new PresetSelectionDialog { DataContext = presets }, window =>
+        {
+            PressKey(window, PhysicalKey.Tab);
+            PressKey(window, PhysicalKey.Space);
+            Assert.Equal(PresetMode.Extreme, presets.CurrentPresetMode);
+        });
     }
 
     [AvaloniaFact]

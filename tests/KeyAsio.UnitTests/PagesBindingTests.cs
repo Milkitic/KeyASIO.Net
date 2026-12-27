@@ -1,9 +1,12 @@
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using KeyAsio.Application.Localization;
 using KeyAsio.Application.Models;
 using KeyAsio.Configuration;
@@ -13,6 +16,7 @@ using KeyAsio.Services;
 using KeyAsio.Sync;
 using KeyAsio.Sync.Models;
 using KeyAsio.ViewModels;
+using KeyAsio.Views.Controls;
 using KeyAsio.Views.Pages;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -96,6 +100,120 @@ public class PagesBindingTests
             null!,
             Mock.Of<ILauncherService>(),
             Mock.Of<IStorageDialogService>());
+    }
+
+    [AvaloniaFact]
+    public void AudioEnginePage_ActionBarReservesSpaceOnlyWhileVisible()
+    {
+        using var vm = CreateViewModel();
+        var page = new AudioEnginePage { DataContext = vm };
+        var window = CreateStyledWindow(page);
+        window.Width = 480;
+        window.Height = 400;
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var scroll = page.GetLogicalDescendants().OfType<ScrollViewer>().Single();
+            var bar = page.GetLogicalDescendants().OfType<GlassCard>()
+                .Single(card => card.Parent == scroll.Parent);
+            var fullHeight = scroll.Bounds.Height;
+            Assert.False(bar.IsVisible);
+
+            vm.AudioSettings.HasUnsavedAudioChanges = true;
+            window.UpdateLayout();
+            Assert.True(bar.IsVisible);
+            Assert.True(bar.Bounds.Height > 0);
+            Assert.True(scroll.Bounds.Bottom <= bar.Bounds.Top);
+
+            vm.AudioSettings.HasUnsavedAudioChanges = false;
+            window.UpdateLayout();
+            Assert.Equal(fullHeight, scroll.Bounds.Height);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void AudioEnginePage_LongDeviceNameLeavesRoomForLabelAndHasFullTooltip()
+    {
+        using var vm = CreateViewModel();
+        var device = new DeviceDescription
+        {
+            DeviceId = "test",
+            FriendlyName = new string('W', 150),
+            WavePlayerType = vm.AudioSettings.SelectedDriverType
+        };
+        vm.AudioSettings.AvailableAudioDevices.Add(device);
+        vm.AudioSettings.SelectedAudioDevice = device;
+        var page = new AudioEnginePage { DataContext = vm };
+        var window = CreateStyledWindow(page);
+        window.Width = 480;
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var picker = page.GetLogicalDescendants().OfType<ComboBox>()
+                .Single(b => ReferenceEquals(b.SelectedItem, device));
+            var item = Assert.IsType<SettingItem>(picker.Parent);
+            var label = item.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == item.Header);
+            Assert.True(label.Bounds.Width > 0);
+            Assert.True(picker.Bounds.Width < item.Bounds.Width);
+            Assert.Equal(device.FriendlyName, ToolTip.GetTip(picker));
+            Assert.Equal(item.Header, ControlAutomationPeer.CreatePeerForElement(picker).GetName());
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SettingsPage_FolderInputUsesVisibleLabel()
+    {
+        using var vm = CreateViewModel();
+        var page = new SettingsPage { DataContext = vm };
+        var window = CreateStyledWindow(page);
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var input = page.GetLogicalDescendants().OfType<TextBox>().Single();
+            var label = page.FindControl<TextBlock>("OsuFolderLabel");
+            Assert.NotNull(label);
+            Assert.False(string.IsNullOrWhiteSpace(label.Text));
+            Assert.Equal(label.Text, ControlAutomationPeer.CreatePeerForElement(input).GetName());
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SettingItem_LabelsEditorsWithItsHeaderAndDescription()
+    {
+        var editors = new Control[] { new ComboBox(), new CheckBox(), new NumericUpDown() };
+        var item = new SettingItem { Header = "Output", Description = "Choose an output" };
+        var window = CreateStyledWindow(item);
+        try
+        {
+            window.Show();
+            foreach (var editor in editors)
+            {
+                item.Content = editor;
+                window.UpdateLayout();
+                var peer = ControlAutomationPeer.CreatePeerForElement(editor);
+                Assert.Equal(item.Header, peer.GetName());
+                Assert.Equal(item.Description, peer.GetHelpText());
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

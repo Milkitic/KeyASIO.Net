@@ -16,11 +16,8 @@
   mc:Ignorable="d">
 
   <UserControl.Styles>
-    <Style Selector="suki|GlassCard.PresetCard">
+    <Style Selector="Button.PresetCard">
       <Setter Property="RenderTransform" Value="scale(1)" />
-      <Setter Property="IsInteractive" Value="True" />
-      <Setter Property="BorderThickness" Value="2" />
-      <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Transitions">
         <Transitions>
           <TransformOperationsTransition
@@ -30,14 +27,16 @@
         </Transitions>
       </Setter>
     </Style>
-    <Style Selector="suki|GlassCard.PresetCard:pointerover">
+    <Style Selector="Button.PresetCard:pointerover">
       <Setter Property="RenderTransform" Value="scale(1.05)" />
     </Style>
-    <Style Selector="suki|GlassCard.PresetCard.Active">
-      <Setter Property="IsOpaque" Value="True" />
-      <Setter Property="IsInteractive" Value="False" />
+    <Style Selector="Button.PresetCard.Active">
+      <Setter Property="IsEnabled" Value="False" />
       <Setter Property="Cursor" Value="Arrow" />
-      <Setter Property="BorderBrush" Value="{DynamicResource SukiAccentColor}" />
+      <Style Selector="^ > suki|GlassCard">
+        <Setter Property="IsOpaque" Value="True" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SukiAccentColor}" />
+      </Style>
       <Style Selector="^:pointerover">
         <Setter Property="RenderTransform" Value="scale(1)" />
       </Style>
@@ -63,20 +62,14 @@
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate DataType="services:PresetModel">
-          <suki:GlassCard
+          <Button
             Width="220"
             Margin="15"
-            Padding="15"
-            Classes="Surface PresetCard"
+            AutomationProperties.HelpText="{Binding Description, Converter={x:Static converters:I18NConverter.Instance}}"
+            AutomationProperties.Name="{Binding Title, Converter={x:Static converters:I18NConverter.Instance}}"
+            Classes="ChoiceCard PresetCard"
             Command="{Binding $parent[UserControl].((vm:PresetSelectionDialogViewModel)DataContext).SelectPresetCommand}"
             CommandParameter="{Binding}">
-            <Classes.Accent>
-              <MultiBinding Converter="{x:Static ObjectConverters.AreAllEqual}">
-                <Binding Path="Mode" />
-                <Binding Path="$parent[UserControl].((vm:PresetSelectionDialogViewModel)DataContext).CurrentPresetMode"
-                         TargetNullValue="{x:Null}" />
-              </MultiBinding>
-            </Classes.Accent>
             <Classes.Active>
               <MultiBinding Converter="{x:Static ObjectConverters.AreAllEqual}">
                 <Binding Path="Mode" />
@@ -84,39 +77,48 @@
                          TargetNullValue="{x:Null}" />
               </MultiBinding>
             </Classes.Active>
-            <StackPanel Spacing="15">
-              <!--  Icon and Title  -->
-              <StackPanel
-                HorizontalAlignment="Center"
-                Orientation="Vertical"
-                Spacing="10">
-                <Border
-                  Width="64"
-                  Height="64"
-                  Background="{Binding ColorOrKey, Converter={x:Static converters:StringColorToBrushConverter.Instance}, ConverterParameter=0.9}"
-                  CornerRadius="50">
-                  <materialIcons:MaterialIcon
-                    Width="32"
-                    Height="32"
-                    Foreground="White"
-                    Kind="{Binding Icon}" />
-                </Border>
+            <suki:GlassCard Padding="15" Classes="Surface">
+              <Classes.Accent>
+                <MultiBinding Converter="{x:Static ObjectConverters.AreAllEqual}">
+                  <Binding Path="Mode" />
+                  <Binding Path="$parent[UserControl].((vm:PresetSelectionDialogViewModel)DataContext).CurrentPresetMode"
+                           TargetNullValue="{x:Null}" />
+                </MultiBinding>
+              </Classes.Accent>
+              <StackPanel Spacing="15">
+                <!--  Icon and Title  -->
+                <StackPanel
+                  HorizontalAlignment="Center"
+                  Orientation="Vertical"
+                  Spacing="10">
+                  <Border
+                    Width="64"
+                    Height="64"
+                    Background="{Binding ColorOrKey, Converter={x:Static converters:StringColorToBrushConverter.Instance}, ConverterParameter=0.9}"
+                    CornerRadius="50">
+                    <materialIcons:MaterialIcon
+                      Width="32"
+                      Height="32"
+                      Foreground="White"
+                      Kind="{Binding Icon}" />
+                  </Border>
+                  <TextBlock
+                    FontSize="18"
+                    FontWeight="Bold"
+                    Text="{Binding Title, Converter={x:Static converters:I18NConverter.Instance}}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!--  Description  -->
                 <TextBlock
-                  FontSize="18"
-                  FontWeight="Bold"
-                  Text="{Binding Title, Converter={x:Static converters:I18NConverter.Instance}}"
+                  Opacity="0.7"
+                  Text="{Binding Description, Converter={x:Static converters:I18NConverter.Instance}}"
                   TextAlignment="Center"
                   TextWrapping="Wrap" />
               </StackPanel>
-
-              <!--  Description  -->
-              <TextBlock
-                Opacity="0.7"
-                Text="{Binding Description, Converter={x:Static converters:I18NConverter.Instance}}"
-                TextAlignment="Center"
-                TextWrapping="Wrap" />
-            </StackPanel>
-          </suki:GlassCard>
+            </suki:GlassCard>
+          </Button>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>

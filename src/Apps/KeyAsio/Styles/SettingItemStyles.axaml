@@ -33,7 +33,7 @@
             Grid.Column="1"
             VerticalAlignment="Center"
             Spacing="0">
-            <TextBlock Text="{TemplateBinding Header}" />
+            <TextBlock Text="{TemplateBinding Header}" TextWrapping="Wrap" />
             <TextBlock
               FontSize="{StaticResource FontSizeSmall}"
               IsVisible="{TemplateBinding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -70,7 +70,7 @@
               Grid.Column="1"
               VerticalAlignment="Center"
               Spacing="0">
-              <TextBlock Text="{TemplateBinding Header}" />
+              <TextBlock Text="{TemplateBinding Header}" TextWrapping="Wrap" />
               <TextBlock
                 FontSize="{StaticResource FontSizeSmall}"
                 IsVisible="{TemplateBinding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -82,6 +82,8 @@
             <ToggleSwitch
               x:Name="PART_ToggleSwitch"
               Grid.Column="2"
+              AutomationProperties.HelpText="{TemplateBinding Description}"
+              AutomationProperties.Name="{TemplateBinding Header}"
               Classes="SettingItem"
               IsChecked="{TemplateBinding IsChecked, Mode=TwoWay}"
               Command="{TemplateBinding Command}"

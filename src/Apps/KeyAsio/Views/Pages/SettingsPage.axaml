@@ -25,19 +25,24 @@
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Wizard_Title}}">
           <StackPanel Spacing="{StaticResource SpacingSmall}">
-            <TextBlock Opacity="0.7" Text="{I18N {x:Static lang:SRKeys.Wizard_SubTitle}}" />
-            <StackPanel Orientation="Horizontal">
+            <TextBlock
+              Opacity="{StaticResource OpacityTertiary}"
+              Text="{I18N {x:Static lang:SRKeys.Wizard_SubTitle}}"
+              TextWrapping="Wrap" />
+            <FlexPanel
+              ColumnSpacing="{StaticResource SpacingSmall}"
+              RowSpacing="{StaticResource SpacingSmall}"
+              Wrap="Wrap">
               <Button
                 HorizontalAlignment="Left"
                 Classes="Flat"
                 Command="{Binding OpenWizardCommand}"
                 Content="{I18N {x:Static lang:SRKeys.Wizard_Start}}" />
               <Button
-                Margin="10,0,0,0"
                 HorizontalAlignment="Left"
                 Command="{Binding OpenPresetSelectionCommand}"
                 Content="{I18N {x:Static lang:SRKeys.Preset_SelectionTitle}}" />
-            </StackPanel>
+            </FlexPanel>
           </StackPanel>
         </suki:GroupBox>
       </suki:GlassCard>
@@ -75,12 +80,6 @@
               </ComboBox>
             </controls:SettingItem>
 
-            <!--            <controls:SettingItem Header="{I18N {x:Static lang:SRKeys.Wizard_Title}}" Icon="AutoFix">
-              <Button
-                Classes="Flat"
-                Command="{Binding OpenWizardCommand}"
-                Content="{I18N {x:Static lang:SRKeys.Wizard_Start}}" />
-            </controls:SettingItem>-->
             <controls:SettingItem
               Classes="Switch"
               Header="{I18N {x:Static lang:SRKeys.Settings_AllowMultipleInstances}}"
@@ -99,10 +98,12 @@
       <suki:GlassCard>
         <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Settings_Environment}}">
           <StackPanel Spacing="{StaticResource SpacingMedium}">
-            <TextBlock Text="{I18N {x:Static lang:SRKeys.Settings_OsuFolderPath}}" />
+            <TextBlock x:Name="OsuFolderLabel" Text="{I18N {x:Static lang:SRKeys.Settings_OsuFolderPath}}" />
             <Grid ColumnDefinitions="*, Auto">
-              <TextBox Margin="0,0,10,0"
-                       Text="{Binding AppSettings.Paths.OsuFolderPath, UpdateSourceTrigger=LostFocus}" />
+              <TextBox
+                Margin="0,0,10,0"
+                AutomationProperties.LabeledBy="{Binding #OsuFolderLabel}"
+                Text="{Binding AppSettings.Paths.OsuFolderPath, UpdateSourceTrigger=LostFocus}" />
               <Button
                 Grid.Column="1"
                 Width="35"
@@ -110,7 +111,8 @@
                 Padding="0"
                 AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Settings_SelectOsuFolder_Title}}"
                 Classes="Flat"
-                Command="{Binding BrowseOsuFolderCommand}">
+                Command="{Binding BrowseOsuFolderCommand}"
+                ToolTip.Tip="{I18N {x:Static lang:SRKeys.Settings_SelectOsuFolder_Title}}">
                 <materialIcons:MaterialIcon Kind="FolderOpen" />
               </Button>
             </Grid>

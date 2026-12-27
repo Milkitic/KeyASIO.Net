@@ -25,13 +25,13 @@
         Grid.Row="1"
         ColumnDefinitions="*,*"
         ColumnSpacing="20">
-        <Grid Grid.Column="0">
-          <suki:GlassCard
-            Command="{Binding SelectModeCommand}"
-            IsInteractive="True">
-            <suki:GlassCard.CommandParameter>
-              <vm:WizardMode>Software</vm:WizardMode>
-            </suki:GlassCard.CommandParameter>
+        <Button
+          AutomationProperties.HelpText="{I18N {x:Static lang:SRKeys.Wizard_Audio_SoftwareMode_Desc}}"
+          AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Wizard_Audio_SoftwareMode_Title}}"
+          Classes="ChoiceCard"
+          Command="{Binding SelectModeCommand}"
+          CommandParameter="{x:Static vm:WizardMode.Software}">
+          <suki:GlassCard>
             <StackPanel Spacing="15">
               <StackPanel
                 HorizontalAlignment="Center"
@@ -59,13 +59,16 @@
               </StackPanel>
             </StackPanel>
           </suki:GlassCard>
-        </Grid>
+        </Button>
 
-        <Grid Grid.Column="1">
-          <suki:GlassCard Command="{Binding SelectModeCommand}" IsInteractive="True">
-            <suki:GlassCard.CommandParameter>
-              <vm:WizardMode>Hardware</vm:WizardMode>
-            </suki:GlassCard.CommandParameter>
+        <Button
+          Grid.Column="1"
+          AutomationProperties.HelpText="{I18N {x:Static lang:SRKeys.Wizard_Audio_HardwareMode_Desc}}"
+          AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Wizard_Audio_HardwareMode_Title}}"
+          Classes="ChoiceCard"
+          Command="{Binding SelectModeCommand}"
+          CommandParameter="{x:Static vm:WizardMode.Hardware}">
+          <suki:GlassCard>
             <StackPanel VerticalAlignment="Center" Spacing="15">
               <StackPanel
                 HorizontalAlignment="Center"
@@ -91,7 +94,7 @@
                 TextWrapping="Wrap" />
             </StackPanel>
           </suki:GlassCard>
-        </Grid>
+        </Button>
       </Grid>
     </Grid>
 
@@ -161,11 +164,14 @@
                 <TextBlock
                   FontSize="12"
                   Opacity="0.6"
-                  Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_OutputType_Desc}}" />
+                  Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_OutputType_Desc}}"
+                  TextWrapping="Wrap" />
               </StackPanel>
 
               <ComboBox
                 Grid.Column="2"
+                AutomationProperties.HelpText="{I18N {x:Static lang:SRKeys.Wizard_Audio_OutputType_Desc}}"
+                AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Wizard_Audio_OutputType}}"
                 ItemsSource="{Binding AvailableDriverTypes}"
                 SelectedItem="{Binding SelectedDriverType}" />
             </Grid>
@@ -197,20 +203,27 @@
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 Spacing="2">
-                <TextBlock FontWeight="DemiBold" Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_KeyAsioOutputDevice}}" />
+                <TextBlock
+                  FontWeight="DemiBold"
+                  Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_KeyAsioOutputDevice}}"
+                  TextWrapping="Wrap" />
                 <TextBlock
                   FontSize="12"
                   Opacity="0.6"
-                  Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_KeyAsioOutputDevice_Desc}}" />
+                  Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_KeyAsioOutputDevice_Desc}}"
+                  TextWrapping="Wrap" />
               </StackPanel>
 
               <ComboBox
                 Grid.Column="2"
+                AutomationProperties.HelpText="{I18N {x:Static lang:SRKeys.Wizard_Audio_KeyAsioOutputDevice_Desc}}"
+                AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Wizard_Audio_KeyAsioOutputDevice}}"
                 ItemsSource="{Binding AvailableAudioDevices}"
-                SelectedItem="{Binding SelectedAudioDevice}">
+                SelectedItem="{Binding SelectedAudioDevice}"
+                ToolTip.Tip="{Binding SelectedAudioDevice.FriendlyName}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="audio:DeviceDescription">
-                    <TextBlock Text="{Binding FriendlyName}" />
+                    <TextBlock Text="{Binding FriendlyName}" TextTrimming="CharacterEllipsis" />
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
@@ -511,7 +524,7 @@
               Opacity="0.2" />
 
             <!--  Device Selection  -->
-            <Grid Margin="20" ColumnDefinitions="Auto,*,Auto">
+            <Grid Margin="20" ColumnDefinitions="Auto,*,220">
               <Panel>
                 <Border
                   Width="48"
@@ -531,21 +544,27 @@
                 Margin="15,0"
                 VerticalAlignment="Center"
                 Spacing="4">
-                <TextBlock FontWeight="DemiBold" Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_PhysicalOutputDevice}}" />
+                <TextBlock
+                  FontWeight="DemiBold"
+                  Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_PhysicalOutputDevice}}"
+                  TextWrapping="Wrap" />
                 <TextBlock
                   FontSize="12"
                   Opacity="0.6"
-                  Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_PhysicalOutputDevice_Desc}}" />
+                  Text="{I18N {x:Static lang:SRKeys.Wizard_Audio_PhysicalOutputDevice_Desc}}"
+                  TextWrapping="Wrap" />
               </StackPanel>
 
               <ComboBox
                 Grid.Column="2"
-                MinWidth="200"
+                AutomationProperties.HelpText="{I18N {x:Static lang:SRKeys.Wizard_Audio_PhysicalOutputDevice_Desc}}"
+                AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Wizard_Audio_PhysicalOutputDevice}}"
                 ItemsSource="{Binding AvailableAudioDevices}"
-                SelectedItem="{Binding SelectedAudioDevice}">
+                SelectedItem="{Binding SelectedAudioDevice}"
+                ToolTip.Tip="{Binding SelectedAudioDevice.FriendlyName}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="audio:DeviceDescription">
-                    <TextBlock Text="{Binding FriendlyName}" />
+                    <TextBlock Text="{Binding FriendlyName}" TextTrimming="CharacterEllipsis" />
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>

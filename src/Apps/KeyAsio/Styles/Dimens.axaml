@@ -9,7 +9,7 @@
   <!--  Margins & Paddings  -->
   <Thickness x:Key="PagePadding">20</Thickness>
   <Thickness x:Key="CardPadding">15</Thickness>
-  <Thickness x:Key="FloatingBarMargin">20</Thickness>
+  <Thickness x:Key="ActionBarMargin">20,0,20,20</Thickness>
   <Thickness x:Key="SettingIconMargin">0,0,15,0</Thickness>
 
   <!--  Sizes  -->

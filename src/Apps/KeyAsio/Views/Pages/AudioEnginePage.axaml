@@ -18,7 +18,7 @@
     <vm:MainWindowViewModel />
   </Design.DataContext>
 
-  <Grid>
+  <Grid RowDefinitions="*,Auto">
     <ScrollViewer>
       <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource SpacingLarge}">
         <suki:InfoBar
@@ -42,12 +42,14 @@
               <controls:SettingItem Header="{I18N {x:Static lang:SRKeys.Audio_OutputDevice}}" Icon="Speaker">
                 <ComboBox
                   MinWidth="{StaticResource SettingControlWidthLarge}"
+                  MaxWidth="280"
                   Classes="SettingItem"
                   ItemsSource="{Binding AudioSettings.AvailableAudioDevices}"
-                  SelectedItem="{Binding AudioSettings.SelectedAudioDevice}">
+                  SelectedItem="{Binding AudioSettings.SelectedAudioDevice}"
+                  ToolTip.Tip="{Binding AudioSettings.SelectedAudioDevice.FriendlyName}">
                   <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="audio:DeviceDescription">
-                      <TextBlock Text="{Binding FriendlyName}" />
+                      <TextBlock Text="{Binding FriendlyName}" TextTrimming="CharacterEllipsis" />
                     </DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
@@ -106,6 +108,7 @@
                   <TextBlock Classes="Value" Text="{Binding AudioSettings.TargetBufferSize, StringFormat='{}{0} ms'}" />
                 </controls:SettingItem>
                 <Slider
+                  AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Audio_TargetLatency}}"
                   Classes="SettingItem"
                   Maximum="200"
                   Minimum="0"
@@ -121,6 +124,8 @@
                              Text="{Binding AudioSettings.ForceAsioBufferSize, StringFormat='{}{0} samples'}" />
                 </controls:SettingItem>
                 <Slider
+                  AutomationProperties.HelpText="{I18N {x:Static lang:SRKeys.Audio_ForceBufferSizeDescription}}"
+                  AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Audio_ForceBufferSize}}"
                   Classes="SettingItem"
                   Maximum="2048"
                   Minimum="0"
@@ -129,38 +134,32 @@
             </StackPanel>
           </suki:GroupBox>
         </suki:GlassCard>
-
-        <!--  Spacer for Floating Bar  -->
-        <Border Height="80" />
       </StackPanel>
     </ScrollViewer>
 
-    <!--  Floating Action Bar  -->
     <suki:GlassCard
-      Margin="{StaticResource FloatingBarMargin}"
+      Grid.Row="1"
+      Margin="{StaticResource ActionBarMargin}"
       Padding="{StaticResource CardPadding}"
-      VerticalAlignment="Bottom"
       IsOpaque="True"
       IsVisible="{Binding AudioSettings.HasUnsavedAudioChanges}">
-      <Grid ColumnDefinitions="*,Auto">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{StaticResource SpacingSmall}">
+        <materialIcons:MaterialIcon
+          Width="{StaticResource IconSizeSmall}"
+          Height="{StaticResource IconSizeSmall}"
+          Kind="InformationOutline"
+          Opacity="{StaticResource OpacityDisabled}" />
+        <TextBlock
+          Grid.Column="1"
+          VerticalAlignment="Center"
+          Opacity="{StaticResource OpacityTertiary}"
+          Text="{I18N {x:Static lang:SRKeys.Message_RestartRequired}}"
+          TextWrapping="Wrap" />
         <StackPanel
+          Grid.Column="2"
           VerticalAlignment="Center"
           Orientation="Horizontal"
           Spacing="{StaticResource SpacingSmall}">
-          <materialIcons:MaterialIcon
-            Width="{StaticResource IconSizeSmall}"
-            Height="{StaticResource IconSizeSmall}"
-            Kind="InformationOutline"
-            Opacity="{StaticResource OpacityDisabled}" />
-          <TextBlock
-            VerticalAlignment="Center"
-            Opacity="{StaticResource OpacityTertiary}"
-            Text="{I18N {x:Static lang:SRKeys.Message_RestartRequired}}" />
-        </StackPanel>
-        <StackPanel
-          Grid.Column="1"
-          Orientation="Horizontal"
-          Spacing="10">
           <Button Command="{Binding AudioSettings.DiscardAudioSettingsCommand}"
                   Content="{I18N {x:Static lang:SRKeys.Common_Discard}}" />
           <Button

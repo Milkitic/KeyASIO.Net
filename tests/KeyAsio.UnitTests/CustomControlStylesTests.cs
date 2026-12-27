@@ -84,6 +84,13 @@ public class CustomControlStylesTests
             var toggle = item.GetVisualDescendants().OfType<ToggleSwitch>()
                 .FirstOrDefault(t => t.TemplatedParent == item && t.Name == "PART_ToggleSwitch");
             Assert.NotNull(toggle);
+            var peer = ControlAutomationPeer.CreatePeerForElement(toggle);
+            Assert.Equal(item.Header, peer.GetName());
+            Assert.Equal(item.Description, peer.GetHelpText());
+            item.Header = "音频选项";
+            item.Description = "说明";
+            Assert.Equal(item.Header, peer.GetName());
+            Assert.Equal(item.Description, peer.GetHelpText());
             Assert.DoesNotContain(item.GetVisualDescendants().OfType<ContentPresenter>(),
                 p => p.TemplatedParent == item && p.Name == "PART_ContentPresenter");
 

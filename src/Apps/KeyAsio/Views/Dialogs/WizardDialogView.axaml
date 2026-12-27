@@ -99,7 +99,7 @@
       </Grid>
 
       <!--  Step 1: Preset Selection  -->
-      <Grid>
+      <ScrollViewer>
         <StackPanel Spacing="20">
           <TextBlock
             HorizontalAlignment="Center"
@@ -107,7 +107,7 @@
             Text="{I18N {x:Static lang:SRKeys.Preset_SelectionTitle}}" />
           <dialogs:PresetSelectionDialog DataContext="{Binding PresetSelectionViewModel}" />
         </StackPanel>
-      </Grid>
+      </ScrollViewer>
 
       <!--  Step 2: Game Integration (osu!)  -->
       <Grid>
@@ -154,6 +154,7 @@
                 <Button
                   Grid.Column="2"
                   VerticalAlignment="Center"
+                  AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Wizard_Game_BrowsePath}}"
                   Classes="Flat"
                   Command="{Binding BrowseOsuExecutableCommand}">
                   <StackPanel Orientation="Horizontal" Spacing="8">
@@ -179,9 +180,14 @@
                   <TextBlock
                     FontSize="12"
                     Opacity="0.6"
-                    Text="{I18N {x:Static lang:SRKeys.Wizard_Game_AutoLoadSkins_Desc}}" />
+                    Text="{I18N {x:Static lang:SRKeys.Wizard_Game_AutoLoadSkins_Desc}}"
+                    TextWrapping="Wrap" />
                 </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AppSettings.Paths.AllowAutoLoadSkins}" />
+                <ToggleSwitch
+                  Grid.Column="1"
+                  AutomationProperties.HelpText="{I18N {x:Static lang:SRKeys.Wizard_Game_AutoLoadSkins_Desc}}"
+                  AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Sync_AutoLoadSkins}}"
+                  IsChecked="{Binding AppSettings.Paths.AllowAutoLoadSkins}" />
               </Grid>
             </StackPanel>
           </suki:GlassCard>
@@ -189,9 +195,9 @@
       </Grid>
 
       <!--  Step 3: Audio Configuration  -->
-      <Grid>
+      <ScrollViewer>
         <controls:WizardAudioConfigView DataContext="{Binding WizardAudioConfigViewModel}" />
-      </Grid>
+      </ScrollViewer>
 
       <!--  Step 4: Privacy  -->
       <Grid>
