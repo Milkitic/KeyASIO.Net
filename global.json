@@ -4,6 +4,6 @@
     "rollForward": "latestFeature"
   },
   "msbuild-sdks": {
-    "PublishWithSatoriGC": "11.0.2-satori.50427786344.1"
+    "PublishWithSatoriGC": "11.0.2-satori.52135471084.1"
   }
 }
