@@ -242,6 +242,13 @@ public class SyncSessionContext
 
     internal void ApplyPlayback(int time, OsuMemoryStatus status, int combo, bool newBeatmap, bool clockPending)
     {
+        // HitErrors.Values is a delta, normally empty again by the next keyboard callback.
+        if (status != OsuMemoryStatus.Playing || ClientType != GameClientType.Stable || HitErrors.Index == 0 ||
+            newBeatmap || clockPending)
+            LastStableHit = default;
+        else if (HitErrors.Values is { Length: > 0 })
+            LastStableHit = (time, time - HitErrors.Values[^1]);
+
         // Publish the new combo to the status handler, but route its event to the new state.
         int oldCombo = _combo;
         _combo = combo;
@@ -275,6 +282,7 @@ public class SyncSessionContext
     public int Score { get; set; }
     public SyncStatistics Statistics { get; set; } = SyncStatistics.Empty;
     public SyncHitErrors HitErrors { get; set; } = SyncHitErrors.Empty;
+    internal (int Time, int EstimatedOffset) LastStableHit { get; private set; }
     public IBeatmapResourceCatalog? BeatmapResourceCatalog { get; set; }
 
     public OsuMemoryStatus OsuStatus

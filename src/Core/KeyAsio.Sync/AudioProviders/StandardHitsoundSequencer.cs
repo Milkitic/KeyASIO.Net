@@ -20,7 +20,10 @@ public class StandardHitsoundSequencer : IHitsoundSequencer
     private readonly GameplayAudioService _gameplayAudioService;
     private readonly GameplaySessionManager _gameplaySessionManager;
 
+    private readonly Lock _hitGate = new();
     private Queue<SampleEvent> _hitQueue = new();
+    private readonly List<SampleEvent> _lastGroup = new(4);
+    private int _lastPressTime;
     private Queue<PlaybackEvent> _playbackQueue = new();
 
     public StandardHitsoundSequencer(ILogger<StandardHitsoundSequencer> logger,
@@ -40,11 +43,31 @@ public class StandardHitsoundSequencer : IHitsoundSequencer
 
     public int KeyThresholdMilliseconds { get; set; } = 100;
 
+    private bool IsManualStable => _syncSessionContext.ClientType == GameClientType.Stable &&
+        !_syncSessionContext.IsReplay && (_syncSessionContext.PlayMods & (Mods.Autoplay | Mods.Relax)) == 0;
+
+    private int LateThreshold()
+    {
+        if (!IsManualStable || _gameplaySessionManager.OsuFile?.Difficulty is not { } difficulty)
+            return KeyThresholdMilliseconds;
+
+        // stable accepts |error| < round(200 - 10 * OD). PlayTime already runs at the modded rate.
+        double od = difficulty.OverallDifficulty;
+        var mods = _syncSessionContext.PlayMods;
+        if ((mods & Mods.HardRock) != 0) od *= 1.4;
+        if ((mods & Mods.Easy) != 0) od *= 0.5;
+        return Math.Max(KeyThresholdMilliseconds, (int)Math.Round(200 - 10 * Math.Clamp(od, 0, 10)) - 1);
+    }
+
     public void SeekTo(int playTime)
     {
-        _hitQueue = new Queue<SampleEvent>(
-            _gameplaySessionManager.KeyList.Where(k => k.Offset >= playTime - KeyThresholdMilliseconds)
-        );
+        var threshold = LateThreshold();
+        var hits = new Queue<SampleEvent>(_gameplaySessionManager.KeyList.Where(k => k.Offset >= playTime - threshold));
+        lock (_hitGate)
+        {
+            _lastGroup.Clear();
+            _hitQueue = hits;
+        }
         _playbackQueue = new Queue<PlaybackEvent>(_gameplaySessionManager.PlaybackList
             .Where(k => k.Offset >= playTime));
     }
@@ -53,29 +76,17 @@ public class StandardHitsoundSequencer : IHitsoundSequencer
     {
         if (!IsEngineReady()) return;
 
-        var first = processHitQueueAsAuto
-            ? (_playbackQueue.TryPeek(out var pNode) ? pNode : null)
-            : (_hitQueue.TryPeek(out var hNode) ? hNode : null);
-
-        if (first == null)
-        {
-            return;
-        }
-
-        var playTime = _syncSessionContext.PlayTime;
-        if (playTime < first.Offset)
-        {
-            return;
-        }
-
-        // 如果需要，将 HitQueue 当作自动播放处理（例如回放模式或 Auto 模式）
         if (processHitQueueAsAuto)
         {
-            ProcessTimeBasedQueue(buffer, _playbackQueue, playTime);
+            ProcessTimeBasedQueue(buffer, _playbackQueue, _syncSessionContext.PlayTime);
         }
         else
         {
-            ProcessTimeBasedQueue(buffer, _hitQueue, playTime);
+            lock (_hitGate)
+            {
+                _lastGroup.Clear();
+                ProcessTimeBasedQueue(buffer, _hitQueue, _syncSessionContext.PlayTime);
+            }
         }
     }
 
@@ -83,71 +94,78 @@ public class StandardHitsoundSequencer : IHitsoundSequencer
     {
         if (!IsEngineReady()) return;
 
-        var playTime = _syncSessionContext.PlayTime;
-
-        // 用于处理同组音符（堆叠/Chord）
-        bool hasHit = false;
-        Guid? currentGroupGuid = null;
-
-        // 循环处理队列，直到：
-        // 1. 队列空了
-        // 2. 判定太早（Early Reject）
-        // 3. 判定命中（Hit）并处理完该组所有音符
-        while (_hitQueue.TryPeek(out var node))
+        lock (_hitGate)
         {
-            // 计算时间差
-            // diff > 0: 此时刻在音符之后 (Late)
-            // diff < 0: 此时刻在音符之前 (Early)
-            var diff = playTime - node.Offset;
-
-            // --- 情况 1: 已经命中过，正在处理同组音符 (Chord) ---
-            if (hasHit)
+            var playTime = _syncSessionContext.PlayTime;
+            var late = LateThreshold();
+            if (CanRetryLastGroup(playTime, late))
             {
-                // 如果 GUID 变了，说明这一组（Chord）处理完了，停止
-                if (node.Guid != currentGroupGuid)
-                {
-                    return;
-                }
-
-                // 同组音符，直接播放，不需要再判定时间
-                DequeueAndPlay(buffer, _hitQueue);
-                continue;
-            }
-
-            // --- 情况 2: 音符已彻底过期 (Missed) ---
-            // 例如：当前 1500ms，音符 1000ms，阈值 100ms。
-            // 1500 > 1000 + 100 -> 过期。
-            if (diff > KeyThresholdMilliseconds)
-            {
-                //_logger.LogDebug("Pruning expired node at {Offset} (Current: {PlayTime})", node.Offset, playTime);
-                _hitQueue.Dequeue(); // 移除过期音符
-                continue; // 【关键修复】：不返回，继续用当次点击去检查下一个音符！
-            }
-
-            // --- 情况 3: 点击太早 (Too Early) ---
-            // 例如：当前 800ms，音符 1000ms，阈值 100ms。
-            // 800 < 1000 - 100 -> 太早。
-            if (diff < -KeyThresholdMilliseconds)
-            {
-                // 还没到判定窗口，且因为队列是有序的，后面的肯定也更早。
-                // 停止处理，等待时间流逝。
+                foreach (var sample in _lastGroup) AddSample(buffer, sample);
+                _logger.LogDebug("Retried object at {Offset} ms on press at {Time} ms", _lastGroup[0].Offset, playTime);
+                _lastGroup.Clear();
                 return;
             }
 
-            // --- 情况 4: 命中判定窗口 (Hit) ---
-            // 代码能走到这，说明：Offset - Threshold <= playTime <= Offset + Threshold
+            _lastGroup.Clear();
+            while (_hitQueue.TryPeek(out var node))
+            {
+                var diff = playTime - node.Offset;
+                if (diff < -KeyThresholdMilliseconds)
+                {
+                    _logger.LogDebug("Early press at {Time} ms, next object at {Offset} ms", playTime, node.Offset);
+                    return;
+                }
 
-            //_logger.LogDebug("Hit node at {Offset} (Current: {PlayTime})", node.Offset, playTime);
+                // All layers of an object share a GUID, including its normal and addition samples.
+                do
+                {
+                    _lastGroup.Add(_hitQueue.Dequeue());
+                } while (_hitQueue.TryPeek(out var next) && next.Guid == node.Guid);
 
-            // 记录状态，标记为已命中
-            hasHit = true;
-            currentGroupGuid = node.Guid;
+                // Extending the late window must not take a press from an already due note.
+                if (diff > late || (diff > KeyThresholdMilliseconds &&
+                                    _hitQueue.TryPeek(out var following) && following.Offset <= playTime))
+                {
+                    _lastGroup.Clear();
+                    continue;
+                }
 
-            // 播放并移除
-            DequeueAndPlay(buffer, _hitQueue);
+                _lastPressTime = playTime;
+                foreach (var sample in _lastGroup) AddSample(buffer, sample);
+                return;
+            }
 
-            // 循环继续，去检查是否还有同 GUID 的重叠音符
+            _logger.LogDebug("Press at {Time} ms with no remaining objects", playTime);
         }
+    }
+
+    private bool CanRetryLastGroup(int playTime, int late)
+    {
+        if (_lastGroup.Count == 0 || !IsManualStable) return false;
+
+        // A press outside the circle can play a sound without advancing stable's hit list.
+        // Allow one correction on a later press, never wait for a memory poll on the input thread.
+        const int pollTolerance = 10;
+        var hit = _syncSessionContext.LastStableHit;
+        if (hit == default || playTime - _lastPressTime <= 2 * pollTolerance) return false;
+        var offset = _lastGroup[0].Offset;
+        var diff = playTime - offset;
+        if (diff < 0 || diff > late || (_hitQueue.TryPeek(out var next) && playTime >= next.Offset))
+            return false;
+
+        // Either the previous press is still unconfirmed or the poll for this very press
+        // arrived before RawInput. In the latter case check the object using the hit error.
+        return (hit.Time < _lastPressTime - pollTolerance && hit.EstimatedOffset < offset - pollTolerance) ||
+               (Math.Abs(hit.Time - playTime) <= pollTolerance &&
+                Math.Abs(hit.EstimatedOffset - offset) <= pollTolerance);
+    }
+
+    private void AddSample(List<PlaybackInfo> buffer, SampleEvent node)
+    {
+        if (_gameplayAudioService.TryGetAudioByNode(node, out var audio))
+            buffer.Add(new PlaybackInfo(audio, node));
+        else
+            _logger.LogDebug("Uncached hit sample {Filename} at {Offset} ms", node.Filename, node.Offset);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -257,15 +275,6 @@ public class StandardHitsoundSequencer : IHitsoundSequencer
 
             // 无论是否播放（播放了 or 超时了 or 找不到资源），只要时间到了就移除
             queue.Dequeue();
-        }
-    }
-
-    private void DequeueAndPlay<T>(List<PlaybackInfo> buffer, Queue<T> queue) where T : PlaybackEvent
-    {
-        var node = queue.Dequeue();
-        if (_gameplayAudioService.TryGetAudioByNode(node, out var cachedSound))
-        {
-            buffer.Add(new PlaybackInfo(cachedSound, node));
         }
     }
 }
