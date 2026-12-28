@@ -432,3 +432,6 @@ FodyWeavers.xsd
 
 Secrets.Development.cs
 *.key
+
+# Native OBS plugin build output
+plugins/obs-keyasio/build/
