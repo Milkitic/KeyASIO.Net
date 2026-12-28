@@ -1004,4 +1004,61 @@
   <data name="Wizard_Audio_NoVirtualDriverWarning" xml:space="preserve">
     <value>仮想サウンドカードが検出されませんでした。完全な体験のためにインストールを推奨します。</value>
   </data>
+  <data name="Settings_ObsPlugin_Title" xml:space="preserve">
+    <value>OBS Studio</value>
+  </data>
+  <data name="Settings_ObsBroadcast" xml:space="preserve">
+    <value>OBS 音声ブロードキャスト</value>
+  </data>
+  <data name="Settings_ObsBroadcast_Description" xml:space="preserve">
+    <value>共有メモリ経由でマスター・効果音・音楽ストリームを OBS プラグインへリアルタイム出力します（ASIO / WASAPI 排他対応）。</value>
+  </data>
+  <data name="Settings_ObsPlugin_InstallHeader" xml:space="preserve">
+    <value>KeyASIO 音声キャプチャプラグイン</value>
+  </data>
+  <data name="Settings_ObsPlugin_Install" xml:space="preserve">
+    <value>インストール</value>
+  </data>
+  <data name="Settings_ObsPlugin_Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Settings_ObsPlugin_Uninstall" xml:space="preserve">
+    <value>アンインストール</value>
+  </data>
+  <data name="Settings_ObsPlugin_OpenFolder" xml:space="preserve">
+    <value>プラグインフォルダを開く</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_NotBundled" xml:space="preserve">
+    <value>このビルドには OBS プラグインが含まれていません。</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_NotInstalled" xml:space="preserve">
+    <value>未インストール。インストールすると OBS Studio で KeyASIO 音声を直接キャプチャできます。</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_Installed" xml:space="preserve">
+    <value>インストール済み（最新バージョン）。</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_UpdateAvailable" xml:space="preserve">
+    <value>新しいバージョンのプラグインがあります。更新できます。</value>
+  </data>
+  <data name="Settings_ObsPlugin_InstallSuccess" xml:space="preserve">
+    <value>プラグインをインストールしました。OBS Studio を再起動し、ソースに「KeyASIO 音声キャプチャ」を追加してください。</value>
+  </data>
+  <data name="Settings_ObsPlugin_UninstallSuccess" xml:space="preserve">
+    <value>プラグインをアンインストールしました。変更を反映するには OBS Studio を再起動してください。</value>
+  </data>
+  <data name="Settings_ObsPlugin_InstallFailed_Title" xml:space="preserve">
+    <value>OBS プラグインのインストールに失敗</value>
+  </data>
+  <data name="Settings_ObsPlugin_UninstallFailed_Title" xml:space="preserve">
+    <value>OBS プラグインのアンインストールに失敗</value>
+  </data>
+  <data name="Settings_ObsPlugin_Error_FileLocked" xml:space="preserve">
+    <value>プラグインファイルが使用中です。OBS Studio を閉じてから再試行してください。</value>
+  </data>
+  <data name="Settings_ObsPlugin_Error_PermissionDenied" xml:space="preserve">
+    <value>ProgramData への書き込み権限がありません。KeyASIO を管理者として実行してください。</value>
+  </data>
+  <data name="Settings_ObsPlugin_Error_Unknown" xml:space="preserve">
+    <value>予期しないエラーが発生しました。</value>
+  </data>
 </root>

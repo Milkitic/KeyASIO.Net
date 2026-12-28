@@ -106,6 +106,21 @@
 
   <Import Project="WinX64.targets" />
 
+  <PropertyGroup>
+    <_ObsPluginDir>$(MSBuildProjectDirectory)\..\..\..\plugins\obs-keyasio</_ObsPluginDir>
+    <_ObsPluginDll>$(_ObsPluginDir)\build\obs-keyasio.dll</_ObsPluginDll>
+  </PropertyGroup>
+
+  <Target Name="BuildObsPlugin" BeforeTargets="AssignTargetPaths" Condition="'$(OS)' == 'Windows_NT' and '$(DesignTimeBuild)' != 'true'">
+    <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(_ObsPluginDir)\build.ps1&quot; -SkipIfNoCompiler" />
+    <ItemGroup Condition="Exists('$(_ObsPluginDll)')">
+      <EmbeddedResource Include="$(_ObsPluginDll)" LogicalName="ObsPlugin.obs-keyasio.dll" />
+      <EmbeddedResource Include="$(_ObsPluginDir)\data\locale\en-US.ini" LogicalName="ObsPlugin.locale.en-US.ini" Condition="Exists('$(_ObsPluginDir)\data\locale\en-US.ini')" />
+      <EmbeddedResource Include="$(_ObsPluginDir)\data\locale\zh-CN.ini" LogicalName="ObsPlugin.locale.zh-CN.ini" Condition="Exists('$(_ObsPluginDir)\data\locale\zh-CN.ini')" />
+      <EmbeddedResource Include="$(_ObsPluginDir)\data\locale\ja-JP.ini" LogicalName="ObsPlugin.locale.ja-JP.ini" Condition="Exists('$(_ObsPluginDir)\data\locale\ja-JP.ini')" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="SignOutput" AfterTargets="PostBuildEvent" Condition="'$(PublishSingleFile)' != 'true' and Exists('$(KeyAsioSigningKey)')">
     <Message Text="Signing the output assembly to $(MSBuildProjectDirectory)..." Importance="High" />
     <Exec Command="pwsh -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\Signer.ps1&quot; sign &quot;$(TargetPath)&quot; &quot;$(KeyAsioSigningKey)&quot;" />

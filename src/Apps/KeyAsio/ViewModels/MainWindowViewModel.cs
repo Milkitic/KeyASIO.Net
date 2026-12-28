@@ -68,6 +68,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         LanguageManager = new LanguageManager(null!);
         _presetManager = new PresetManager(AppSettings);
         _presetSelectionDialog = null!;
+        ObsPlugin = new ObsPluginViewModel(new ObsPluginInstaller());
 
         UpdateService = null!;
         _logger = null!;
@@ -99,7 +100,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         PresetManager presetManager,
         PresetSelectionDialogViewModel presetSelectionDialog,
         ILauncherService? launcherService = null,
-        IStorageDialogService? storageDialogService = null)
+        IStorageDialogService? storageDialogService = null,
+        ObsPluginViewModel? obsPluginViewModel = null)
     {
         _launcherService = launcherService ?? AvaloniaLauncherService.Default;
         _storageDialogService = storageDialogService ?? AvaloniaStorageDialogService.Default;
@@ -122,6 +124,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         LanguageManager = languageManager;
         _presetManager = presetManager;
         _presetSelectionDialog = presetSelectionDialog;
+        ObsPlugin = obsPluginViewModel ?? new ObsPluginViewModel(new ObsPluginInstaller(), toastManager, languageManager);
         IsVerified = VerifyUtils.IsOfficialBuildUnsafe();
 #if DEBUG
         IsDevelopment = true;
@@ -147,6 +150,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     public SyncSessionContext SyncSession { get; }
     public SyncDisplayViewModel SyncDisplay { get; }
     public KeyBindingViewModel KeyBinding { get; }
+    public ObsPluginViewModel ObsPlugin { get; }
     public AboutPageViewModel About { get; }
     public bool IsDevelopment { get; }
 
@@ -327,6 +331,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         _disposed = true;
 
         LanguageManager.PropertyChanged -= _languageManagerPropertyChangedHandler;
+        ObsPlugin.Dispose();
         SyncDisplay.Dispose();
 
         GC.SuppressFinalize(this);

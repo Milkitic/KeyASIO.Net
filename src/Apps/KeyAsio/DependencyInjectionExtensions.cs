@@ -25,11 +25,13 @@ public static class DependencyInjectionExtensions
         services.AddSingleton<LanguageManager>();
         services.AddSingleton<SettingsManager>();
         services.AddSingleton<PresetManager>();
+        services.AddSingleton<ObsPluginInstaller>();
         services.AddSingleton<IAudioDeviceOperationCoordinator, AudioDeviceOperationCoordinator>();
         services.AddTransient<IWizardTestSoundService, WizardTestSoundService>();
 
         services.AddTransient<MainWindow>();
         services.AddTransient<MainWindowViewModel>();
+        services.AddTransient<ObsPluginViewModel>();
         services.AddTransient<WizardViewModel>();
         services.AddTransient<WizardAudioConfigViewModel>();
         services.AddSingleton<AudioSettingsViewModel>();

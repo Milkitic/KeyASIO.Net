@@ -1015,4 +1015,61 @@ Note: You will need to combine the two outputs into your headphones yourself (e.
   <data name="Wizard_Audio_NoVirtualDriverWarning" xml:space="preserve">
     <value>No virtual sound card detected. Installing one is recommended for the full experience.</value>
   </data>
+  <data name="Settings_ObsPlugin_Title" xml:space="preserve">
+    <value>OBS Studio</value>
+  </data>
+  <data name="Settings_ObsBroadcast" xml:space="preserve">
+    <value>OBS Audio Broadcast</value>
+  </data>
+  <data name="Settings_ObsBroadcast_Description" xml:space="preserve">
+    <value>Share real-time Master, Effects, and Music streams with the OBS plugin via shared memory (works with ASIO and WASAPI Exclusive).</value>
+  </data>
+  <data name="Settings_ObsPlugin_InstallHeader" xml:space="preserve">
+    <value>KeyASIO Audio Capture Plugin</value>
+  </data>
+  <data name="Settings_ObsPlugin_Install" xml:space="preserve">
+    <value>Install</value>
+  </data>
+  <data name="Settings_ObsPlugin_Update" xml:space="preserve">
+    <value>Update</value>
+  </data>
+  <data name="Settings_ObsPlugin_Uninstall" xml:space="preserve">
+    <value>Uninstall</value>
+  </data>
+  <data name="Settings_ObsPlugin_OpenFolder" xml:space="preserve">
+    <value>Open Plugin Folder</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_NotBundled" xml:space="preserve">
+    <value>OBS plugin binary is not bundled in this build.</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_NotInstalled" xml:space="preserve">
+    <value>Not installed. Install to capture KeyASIO audio directly in OBS Studio.</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_Installed" xml:space="preserve">
+    <value>Installed and up to date.</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_UpdateAvailable" xml:space="preserve">
+    <value>A newer version of the plugin is bundled and ready to update.</value>
+  </data>
+  <data name="Settings_ObsPlugin_InstallSuccess" xml:space="preserve">
+    <value>Plugin installed. Restart OBS Studio and add "KeyASIO Audio Capture" as a source.</value>
+  </data>
+  <data name="Settings_ObsPlugin_UninstallSuccess" xml:space="preserve">
+    <value>Plugin uninstalled. Restart OBS Studio to apply changes.</value>
+  </data>
+  <data name="Settings_ObsPlugin_InstallFailed_Title" xml:space="preserve">
+    <value>OBS Plugin Installation Failed</value>
+  </data>
+  <data name="Settings_ObsPlugin_UninstallFailed_Title" xml:space="preserve">
+    <value>OBS Plugin Uninstall Failed</value>
+  </data>
+  <data name="Settings_ObsPlugin_Error_FileLocked" xml:space="preserve">
+    <value>Plugin file is currently in use. Please close OBS Studio and try again.</value>
+  </data>
+  <data name="Settings_ObsPlugin_Error_PermissionDenied" xml:space="preserve">
+    <value>Permission denied when writing to ProgramData. Try running KeyASIO as administrator.</value>
+  </data>
+  <data name="Settings_ObsPlugin_Error_Unknown" xml:space="preserve">
+    <value>An unexpected error occurred.</value>
+  </data>
 </root>

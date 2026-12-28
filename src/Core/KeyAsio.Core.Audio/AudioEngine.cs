@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using KeyAsio.Core.Audio.Broadcast;
 using KeyAsio.Core.Audio.SampleProviders;
 using KeyAsio.Core.Audio.SampleProviders.Limiters;
 using Microsoft.Extensions.Logging;
@@ -21,6 +22,9 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
     private readonly EnhancedVolumeSampleProvider _effectVolumeSampleProvider = new(null) { ExcludeFromPool = true };
     private readonly EnhancedVolumeSampleProvider _musicVolumeSampleProvider = new(null) { ExcludeFromPool = true };
     private readonly EnhancedVolumeSampleProvider _mainVolumeSampleProvider = new(null) { ExcludeFromPool = true };
+    private readonly ObsAudioTapSink _obsAudioTapSink = new();
+    private readonly AudioTapSampleProvider _effectTap;
+    private readonly AudioTapSampleProvider _musicTap;
     private DynamicLimiterProvider? _limiterProvider;
     private LimiterType _limiterType = LimiterType.Peak;
 
@@ -32,6 +36,8 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
     {
         _audioDeviceManager = audioDeviceManager;
         _logger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<AudioEngine>.Instance;
+        _effectTap = new AudioTapSampleProvider(_effectVolumeSampleProvider, _obsAudioTapSink, ObsAudioChannel.Effects);
+        _musicTap = new AudioTapSampleProvider(_musicVolumeSampleProvider, _obsAudioTapSink, ObsAudioChannel.Music);
     }
 
     public IWavePlayer? CurrentDevice { get; private set; }
@@ -83,6 +89,12 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         set => _musicVolumeSampleProvider.Volume = value;
     }
 
+    public bool EnableObsBroadcast
+    {
+        get => _obsAudioTapSink.IsEnabled;
+        set => _obsAudioTapSink.IsEnabled = value;
+    }
+
     public void StartDevice(DeviceDescription? deviceDescription, WaveFormat? waveFormat = null)
     {
         try
@@ -130,6 +142,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
             asio.Device.LatenciesChanged += OnAsioLatenciesChanged;
         }
 
+        _obsAudioTapSink.SetDeviceActive(true);
         DeviceStarted?.Invoke(CurrentDeviceDescription);
     }
 
@@ -161,8 +174,8 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
                 WantsKeep = true
             };
             _musicVolumeSampleProvider.Source = MusicMixer;
-            RootMixer.AddMixerInput(_effectVolumeSampleProvider);
-            RootMixer.AddMixerInput(_musicVolumeSampleProvider);
+            RootMixer.AddMixerInput(_effectTap);
+            RootMixer.AddMixerInput(_musicTap);
 
             _mainVolumeSampleProvider.Source = RootMixer;
             _limiterProvider = new DynamicLimiterProvider(_mainVolumeSampleProvider, _limiterType);
@@ -178,7 +191,8 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
             }
         }
 
-        RootSampleProvider = _limiterProvider;
+        RootSampleProvider = new AudioTapSampleProvider(_limiterProvider, _obsAudioTapSink, ObsAudioChannel.Master);
+        _obsAudioTapSink.ConfigureFormat(EngineWaveFormat.SampleRate, EngineWaveFormat.Channels);
     }
 
     private WaveFormat GetEngineFormat(IWavePlayer player, DeviceDescription settings, WaveFormat requested)
@@ -349,6 +363,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
         CurrentDevice = null;
         CurrentDeviceDescription = null;
 
+        _obsAudioTapSink.SetDeviceActive(false);
         DisposeDevice(currentDevice);
 
         _limiterProvider = null;
@@ -406,6 +421,8 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
                     asio.Reinitialize();
                     PrepareRealtimeBuffers(asio);
                     if (restart) asio.Play();
+                    _obsAudioTapSink.ConfigureFormat(EngineWaveFormat.SampleRate, EngineWaveFormat.Channels);
+                    _obsAudioTapSink.SetDeviceActive(true);
                     _logger.LogInformation("ASIO driver reset completed successfully.");
                 }
 
@@ -452,6 +469,7 @@ public class AudioEngine : IPlaybackEngine, INotifyPropertyChanged
                 context = _ownedContext;
                 _ownedContext = null;
                 StopDeviceCore();
+                _obsAudioTapSink.Dispose();
             }
         }
         finally

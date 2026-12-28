@@ -205,6 +205,46 @@
           </StackPanel>
         </suki:GroupBox>
       </suki:GlassCard>
+
+      <suki:GlassCard>
+        <suki:GroupBox Header="{I18N {x:Static lang:SRKeys.Settings_ObsPlugin_Title}}">
+          <StackPanel Margin="0,0,8,0" Spacing="{StaticResource SpacingSmall}">
+            <controls:SettingItem
+              Classes="Switch"
+              Description="{I18N {x:Static lang:SRKeys.Settings_ObsBroadcast_Description}}"
+              Header="{I18N {x:Static lang:SRKeys.Settings_ObsBroadcast}}"
+              Icon="Broadcast"
+              IsChecked="{Binding AppSettings.Audio.EnableObsBroadcast}" />
+
+            <controls:SettingItem
+              Description="{Binding ObsPlugin.StatusText}"
+              Header="{I18N {x:Static lang:SRKeys.Settings_ObsPlugin_InstallHeader}}"
+              Icon="PuzzleOutline">
+              <StackPanel Orientation="Horizontal" Spacing="{StaticResource SpacingSmall}">
+                <Button
+                  Classes="Flat"
+                  Command="{Binding ObsPlugin.InstallOrUpdateCommand}"
+                  Content="{Binding ObsPlugin.ActionText}"
+                  IsVisible="{Binding ObsPlugin.CanInstallOrUpdate}" />
+                <Button
+                  Command="{Binding ObsPlugin.UninstallCommand}"
+                  Content="{I18N {x:Static lang:SRKeys.Settings_ObsPlugin_Uninstall}}"
+                  IsVisible="{Binding ObsPlugin.IsInstalled}" />
+                <Button
+                  Width="35"
+                  Height="35"
+                  Padding="0"
+                  AutomationProperties.Name="{I18N {x:Static lang:SRKeys.Settings_ObsPlugin_OpenFolder}}"
+                  Command="{Binding ObsPlugin.OpenPluginFolderCommand}"
+                  IsVisible="{Binding ObsPlugin.IsInstalled}"
+                  ToolTip.Tip="{I18N {x:Static lang:SRKeys.Settings_ObsPlugin_OpenFolder}}">
+                  <materialIcons:MaterialIcon Kind="FolderOpen" />
+                </Button>
+              </StackPanel>
+            </controls:SettingItem>
+          </StackPanel>
+        </suki:GroupBox>
+      </suki:GlassCard>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

@@ -40,6 +40,7 @@ public class SettingsManager : IDisposable
 
         ApplyTheme();
         ApplyAvx512Setting();
+        _playbackEngine.EnableObsBroadcast = _appSettings.Audio.EnableObsBroadcast;
         SubscribeToSettingsChanges();
     }
 
@@ -122,6 +123,11 @@ public class SettingsManager : IDisposable
             {
                 _playbackEngine.EffectVolume = _appSettings.Audio.EffectVolume / 100f;
                 DebounceSave();
+            }
+            else if (e.PropertyName == nameof(AppSettingsAudio.EnableObsBroadcast))
+            {
+                _playbackEngine.EnableObsBroadcast = _appSettings.Audio.EnableObsBroadcast;
+                SaveSettingsSafe();
             }
         }
         else if (sender is AppSettingsSyncPlayback)

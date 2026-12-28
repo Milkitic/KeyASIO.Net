@@ -189,6 +189,7 @@ public sealed class AudioDeviceOperationCoordinator : IAudioDeviceOperationCoord
         _engine.MainVolume = _settings.Audio.MasterVolume / 100f;
         _engine.MusicVolume = _settings.Audio.MusicVolume / 100f;
         _engine.EffectVolume = _settings.Audio.EffectVolume / 100f;
+        _engine.EnableObsBroadcast = _settings.Audio.EnableObsBroadcast;
         _engine.StartDevice(device, new WaveFormat(sampleRate, 2));
     }
 

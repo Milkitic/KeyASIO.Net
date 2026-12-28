@@ -99,6 +99,9 @@ public partial class AppSettingsAudio : INotifyPropertyChanged
 
     [Description("Extend the maximum volume limit to 150%.")]
     public bool EnableExtendedVolume { get; set; }
+
+    [Description("Broadcast mixed and separated audio streams to the OBS Studio plugin via shared memory.")]
+    public bool EnableObsBroadcast { get; set; }
 }
 
 public partial class AppSettingsLogging : INotifyPropertyChanged

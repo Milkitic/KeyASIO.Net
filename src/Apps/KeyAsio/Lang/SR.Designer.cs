@@ -169,6 +169,60 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
+        ///   查找类似 Successfully applied new device: {0} 的本地化字符串。
+        /// </summary>
+        internal static string Audio_DeviceApplied {
+            get {
+                return ResourceManager.GetString("Audio_DeviceApplied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Device Error 的本地化字符串。
+        /// </summary>
+        internal static string Audio_DeviceError_Title {
+            get {
+                return ResourceManager.GetString("Audio_DeviceError_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Successfully reloaded device: {0} 的本地化字符串。
+        /// </summary>
+        internal static string Audio_DeviceReloaded {
+            get {
+                return ResourceManager.GetString("Audio_DeviceReloaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Device Reloaded 的本地化字符串。
+        /// </summary>
+        internal static string Audio_DeviceReloaded_Title {
+            get {
+                return ResourceManager.GetString("Audio_DeviceReloaded_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Device Reload Failed 的本地化字符串。
+        /// </summary>
+        internal static string Audio_DeviceReloadFailed_Title {
+            get {
+                return ResourceManager.GetString("Audio_DeviceReloadFailed_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Failed to Disable Audio 的本地化字符串。
+        /// </summary>
+        internal static string Audio_DisableFailed_Title {
+            get {
+                return ResourceManager.GetString("Audio_DisableFailed_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Driver Panel 的本地化字符串。
         /// </summary>
         internal static string Audio_DriverPanel {
@@ -192,6 +246,15 @@ namespace KeyAsio.Lang {
         internal static string Audio_EngineStatus {
             get {
                 return ResourceManager.GetString("Audio_EngineStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Estimated latency 的本地化字符串。
+        /// </summary>
+        internal static string Audio_EstimatedLatency {
+            get {
+                return ResourceManager.GetString("Audio_EstimatedLatency", resourceCulture);
             }
         }
         
@@ -286,7 +349,7 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 For lower latency in shared mode, use the minimum buffer or set the target to 0 ms and match the Windows sample rate. 的本地化字符串。
+        ///   查找类似 Use the minimum buffer or set the target to 0 ms to request low latency. When active, shared mode uses the Windows mix rate automatically. 的本地化字符串。
         /// </summary>
         internal static string Audio_InfoBar_Message_WasapiNonExclusive {
             get {
@@ -330,60 +393,6 @@ namespace KeyAsio.Lang {
             }
         }
         
-        /// <summary>
-        ///   Use minimum buffer
-        /// </summary>
-        internal static string Audio_MinimumLatency {
-            get {
-                return ResourceManager.GetString("Audio_MinimumLatency", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Use the smallest buffer reported by the device. Turn this off if audio crackles.
-        /// </summary>
-        internal static string Audio_MinimumLatencyDescription {
-            get {
-                return ResourceManager.GetString("Audio_MinimumLatencyDescription", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   WASAPI raw mode
-        /// </summary>
-        internal static string Audio_WasapiRaw {
-            get {
-                return ResourceManager.GetString("Audio_WasapiRaw", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Bypass optional Windows audio enhancements. This may reduce processing delay on supported devices.
-        /// </summary>
-        internal static string Audio_WasapiRawDescription {
-            get {
-                return ResourceManager.GetString("Audio_WasapiRawDescription", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Estimated latency
-        /// </summary>
-        internal static string Audio_EstimatedLatency {
-            get {
-                return ResourceManager.GetString("Audio_EstimatedLatency", resourceCulture);
-            }
-        }
-
-        /// <summary>
-        ///   Standard shared mode
-        /// </summary>
-        internal static string Audio_WasapiFallback {
-            get {
-                return ResourceManager.GetString("Audio_WasapiFallback", resourceCulture);
-            }
-        }
-
         /// <summary>
         ///   查找类似 Latency 的本地化字符串。
         /// </summary>
@@ -457,6 +466,24 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
+        ///   查找类似 Use minimum buffer 的本地化字符串。
+        /// </summary>
+        internal static string Audio_MinimumLatency {
+            get {
+                return ResourceManager.GetString("Audio_MinimumLatency", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Use the smallest buffer reported by the device. Turn this off if audio crackles. 的本地化字符串。
+        /// </summary>
+        internal static string Audio_MinimumLatencyDescription {
+            get {
+                return ResourceManager.GetString("Audio_MinimumLatencyDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 No device selected.  的本地化字符串。
         /// </summary>
         internal static string Audio_NoDeviceSelected {
@@ -471,6 +498,15 @@ namespace KeyAsio.Lang {
         internal static string Audio_OutputDevice {
             get {
                 return ResourceManager.GetString("Audio_OutputDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Audio output disabled. 的本地化字符串。
+        /// </summary>
+        internal static string Audio_OutputDisabled {
+            get {
+                return ResourceManager.GetString("Audio_OutputDisabled", resourceCulture);
             }
         }
         
@@ -502,11 +538,65 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
+        ///   查找类似 Audio Settings Applied 的本地化字符串。
+        /// </summary>
+        internal static string Audio_SettingsApplied_Title {
+            get {
+                return ResourceManager.GetString("Audio_SettingsApplied_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Target Latency 的本地化字符串。
         /// </summary>
         internal static string Audio_TargetLatency {
             get {
                 return ResourceManager.GetString("Audio_TargetLatency", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Unknown audio device error. 的本地化字符串。
+        /// </summary>
+        internal static string Audio_UnknownDeviceError {
+            get {
+                return ResourceManager.GetString("Audio_UnknownDeviceError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Standard shared mode 的本地化字符串。
+        /// </summary>
+        internal static string Audio_WasapiFallback {
+            get {
+                return ResourceManager.GetString("Audio_WasapiFallback", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Raw mode 的本地化字符串。
+        /// </summary>
+        internal static string Audio_WasapiRaw {
+            get {
+                return ResourceManager.GetString("Audio_WasapiRaw", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Bypass optional Windows audio enhancements. This may reduce processing delay on supported devices. 的本地化字符串。
+        /// </summary>
+        internal static string Audio_WasapiRawDescription {
+            get {
+                return ResourceManager.GetString("Audio_WasapiRawDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 KeyASIO Focus 的本地化字符串。
+        /// </summary>
+        internal static string BalanceMode_CenterFocus {
+            get {
+                return ResourceManager.GetString("BalanceMode_CenterFocus", resourceCulture);
             }
         }
         
@@ -538,15 +628,6 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 KeyASIO Focus 的本地化字符串。
-        /// </summary>
-        internal static string BalanceMode_CenterFocus {
-            get {
-                return ResourceManager.GetString("BalanceMode_CenterFocus", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   查找类似 Cancel 的本地化字符串。
         /// </summary>
         internal static string Common_Cancel {
@@ -570,6 +651,15 @@ namespace KeyAsio.Lang {
         internal static string Common_Done {
             get {
                 return ResourceManager.GetString("Common_Done", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Don&apos;t Save 的本地化字符串。
+        /// </summary>
+        internal static string Common_DontSave {
+            get {
+                return ResourceManager.GetString("Common_DontSave", resourceCulture);
             }
         }
         
@@ -624,6 +714,15 @@ namespace KeyAsio.Lang {
         internal static string Common_On {
             get {
                 return ResourceManager.GetString("Common_On", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Save 的本地化字符串。
+        /// </summary>
+        internal static string Common_Save {
+            get {
+                return ResourceManager.GetString("Common_Save", resourceCulture);
             }
         }
         
@@ -781,6 +880,15 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
+        ///   查找类似 Device Fault 的本地化字符串。
+        /// </summary>
+        internal static string MainWindow_DeviceFault_Title {
+            get {
+                return ResourceManager.GetString("MainWindow_DeviceFault_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Device Initialization Failed 的本地化字符串。
         /// </summary>
         internal static string MainWindow_DeviceInitFailed_Title {
@@ -841,6 +949,25 @@ namespace KeyAsio.Lang {
         internal static string MainWindow_RulesUpdated_Title {
             get {
                 return ResourceManager.GetString("MainWindow_RulesUpdated_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 You have unsaved changes in Audio Engine settings.
+        ///Do you want to save them before leaving? 的本地化字符串。
+        /// </summary>
+        internal static string MainWindow_UnsavedChanges_Content {
+            get {
+                return ResourceManager.GetString("MainWindow_UnsavedChanges_Content", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Unsaved Changes 的本地化字符串。
+        /// </summary>
+        internal static string MainWindow_UnsavedChanges_Title {
+            get {
+                return ResourceManager.GetString("MainWindow_UnsavedChanges_Title", resourceCulture);
             }
         }
         
@@ -1174,6 +1301,177 @@ namespace KeyAsio.Lang {
         internal static string Settings_NoUpdatesAvailable {
             get {
                 return ResourceManager.GetString("Settings_NoUpdatesAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 OBS Audio Broadcast 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsBroadcast {
+            get {
+                return ResourceManager.GetString("Settings_ObsBroadcast", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Share real-time Master, Effects, and Music streams with the OBS plugin via shared memory (works with ASIO and WASAPI Exclusive). 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsBroadcast_Description {
+            get {
+                return ResourceManager.GetString("Settings_ObsBroadcast_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Plugin file is currently in use. Please close OBS Studio and try again. 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Error_FileLocked {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Error_FileLocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Permission denied when writing to ProgramData. Try running KeyASIO as administrator. 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Error_PermissionDenied {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Error_PermissionDenied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 An unexpected error occurred. 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Error_Unknown {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Error_Unknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Install 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Install {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Install", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 OBS Plugin Installation Failed 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_InstallFailed_Title {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_InstallFailed_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 KeyASIO Audio Capture Plugin 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_InstallHeader {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_InstallHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Plugin installed. Restart OBS Studio and add &quot;KeyASIO Audio Capture&quot; as a source. 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_InstallSuccess {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_InstallSuccess", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Open Plugin Folder 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_OpenFolder {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_OpenFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Installed and up to date. 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Status_Installed {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Status_Installed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 OBS plugin binary is not bundled in this build. 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Status_NotBundled {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Status_NotBundled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Not installed. Install to capture KeyASIO audio directly in OBS Studio. 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Status_NotInstalled {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Status_NotInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 A newer version of the plugin is bundled and ready to update. 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Status_UpdateAvailable {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Status_UpdateAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 OBS Studio 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Title {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Uninstall 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Uninstall {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Uninstall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 OBS Plugin Uninstall Failed 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_UninstallFailed_Title {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_UninstallFailed_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Plugin uninstalled. Restart OBS Studio to apply changes. 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_UninstallSuccess {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_UninstallSuccess", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Update 的本地化字符串。
+        /// </summary>
+        internal static string Settings_ObsPlugin_Update {
+            get {
+                return ResourceManager.GetString("Settings_ObsPlugin_Update", resourceCulture);
             }
         }
         
@@ -1565,6 +1863,96 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
+        ///   查找类似 Downloading... 的本地化字符串。
+        /// </summary>
+        internal static string Update_Downloading {
+            get {
+                return ResourceManager.GetString("Update_Downloading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Extracting... 的本地化字符串。
+        /// </summary>
+        internal static string Update_Extracting {
+            get {
+                return ResourceManager.GetString("Update_Extracting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Update Failed: {0} 的本地化字符串。
+        /// </summary>
+        internal static string Update_Failed {
+            get {
+                return ResourceManager.GetString("Update_Failed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Initializing... 的本地化字符串。
+        /// </summary>
+        internal static string Update_Initializing {
+            get {
+                return ResourceManager.GetString("Update_Initializing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Manual Update 的本地化字符串。
+        /// </summary>
+        internal static string Update_ManualUpdate {
+            get {
+                return ResourceManager.GetString("Update_ManualUpdate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 No suitable download found. 的本地化字符串。
+        /// </summary>
+        internal static string Update_NoSuitableDownload {
+            get {
+                return ResourceManager.GetString("Update_NoSuitableDownload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Restarting... 的本地化字符串。
+        /// </summary>
+        internal static string Update_Restarting {
+            get {
+                return ResourceManager.GetString("Update_Restarting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Skip this version 的本地化字符串。
+        /// </summary>
+        internal static string Update_SkipVersion {
+            get {
+                return ResourceManager.GetString("Update_SkipVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Update Details 的本地化字符串。
+        /// </summary>
+        internal static string Update_UpdateDetails {
+            get {
+                return ResourceManager.GetString("Update_UpdateDetails", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Updating... 的本地化字符串。
+        /// </summary>
+        internal static string Update_UpdatingTitle {
+            get {
+                return ResourceManager.GetString("Update_UpdatingTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Alpha 的本地化字符串。
         /// </summary>
         internal static string UpdateChannel_Alpha {
@@ -1637,6 +2025,539 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
+        ///   查找类似 The selected device cannot serve osu! and KeyASIO simultaneously. Please switch osu! to another playback device. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_AltDevice_Desc {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_AltDevice_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Found a working device 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_AltDevice_Found {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_AltDevice_Found", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Try other devices one by one in osu! audio settings (e.g., monitor, USB speakers) until music plays normally. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_AltDevice_Hint {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_AltDevice_Hint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Tried all, still no sound 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_AltDevice_NoneWorked {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_AltDevice_NoneWorked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Test snare continues playing so you can listen while trying 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_AltDevice_TestSnareHint {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_AltDevice_TestSnareHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Manual Mode: Change osu! Output Device 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_AltDevice_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_AltDevice_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Can hear music 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_CanHearMusic {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_CanHearMusic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Can you still hear osu! music? 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_CanHearOsuMusic {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_CanHearOsuMusic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Cannot hear music 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_CannotHearMusic {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_CannotHearMusic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Configuration Succeeded 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_ConfigSuccess {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_ConfigSuccess", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Create &amp; Test 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_CreateAndTest {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_CreateAndTest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Device Configuration Complete 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_DeviceConfigured {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_DeviceConfigured", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 The selected device is not supported. Please go back and choose another device. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_DeviceUnsupported {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_DeviceUnsupported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Download 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_Download {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_Download", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Download VB-Audio Cable 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_DownloadVbCable_Tooltip {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_DownloadVbCable_Tooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Exclusive device is ready 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_ExclusiveDeviceReady {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_ExclusiveDeviceReady", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Set the output device in osu! settings to [VB-Audio Cable] 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_GameSettingsGuide_Desc {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_GameSettingsGuide_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Game Setup Guide 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_GameSettingsGuide_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_GameSettingsGuide_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Keep music playing on the song select screen or main menu, then choose the device to use exclusively below. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_Hardware_PlayMusicHint_Desc {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_Hardware_PlayMusicHint_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Please start playing music in osu! first 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_Hardware_PlayMusicHint_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_Hardware_PlayMusicHint_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Manual Mode: Select Device 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_Hardware_SelectDevice_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_Hardware_SelectDevice_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 I have a dedicated sound card or mixer to route osu! and KeyASIO separately. Requires minor manual setup. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_HardwareMode_Desc {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_HardwareMode_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Manual Mode 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_HardwareMode_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_HardwareMode_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Initialization failed: {0} 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_InitFailed {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_InitFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Initializing audio engine... 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_InitializingEngine {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_InitializingEngine", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 KeyASIO Output Device 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_KeyAsioOutputDevice {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_KeyAsioOutputDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 KeyASIO will play exclusively on this device 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_KeyAsioOutputDevice_Desc {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_KeyAsioOutputDevice_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 No other playback device works for osu!. Manual routing is not possible with the current hardware setup. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_NoAlternativeDevice {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_NoAlternativeDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 No ASIO driver detected. Please switch to WASAPI Exclusive. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_NoAsioDriverWarning {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_NoAsioDriverWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 No virtual sound card detected. Installing one is recommended for the full experience. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_NoVirtualDriverWarning {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_NoVirtualDriverWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 No available WASAPI playback device detected. Try ASIO or switch to software mix mode. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_NoWasapiDeviceWarning {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_NoWasapiDeviceWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Failed to Open Link 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_OpenLinkFailed_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_OpenLinkFailed_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Output Type 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_OutputType {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_OutputType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 ASIO or WASAPI Exclusive 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_OutputType_Desc {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_OutputType_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Physical Output Device 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_PhysicalOutputDevice {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_PhysicalOutputDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 The headphones or speakers where you finally hear audio 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_PhysicalOutputDevice_Desc {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_PhysicalOutputDevice_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Refresh 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_Refresh {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_Refresh", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Reselect Device 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_ReselectDevice {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_ReselectDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Please select an audio device 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_SelectDeviceRequired {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_SelectDeviceRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Audio Configuration: Select Mode 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_SelectMode_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_SelectMode_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Please select the same device in osu! audio settings: 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_SelectSameDevicePrompt {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_SelectSameDevicePrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Only one playback device was detected, and it does not support simultaneous ASIO/WASAPI sharing. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_SingleDeviceNoShare {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_SingleDeviceNoShare", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Software Mix Configuration 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_SoftwareConfig_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_SoftwareConfig_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Software Mix Mode Recommended 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_SoftwareMixRequired_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_SoftwareMixRequired_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 KeyASIO plays both music and hitsounds. Ideal for standard headphones or speakers. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_SoftwareMode_Desc {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_SoftwareMode_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Software Mix Mode 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_SoftwareMode_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_SoftwareMode_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Switch to Software Mix Mode 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_SwitchToSoftwareMix {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_SwitchToSoftwareMix", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 A test snare will play once per second after creation to verify exclusive output. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_TestSnareNotice {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_TestSnareNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 KeyASIO has exclusive access to the selected device 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_TestSnarePlaying_Desc {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_TestSnarePlaying_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Test Snare Playing 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_TestSnarePlaying_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_TestSnarePlaying_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Failed to play test sound: {0} 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_TestSoundFailed {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_TestSoundFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Unknown error 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_UnknownError {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_UnknownError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Use software mix 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_UseSoftwareMix {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_UseSoftwareMix", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Keep osu! on the device where you hear music, and test a beatmap with Auto to confirm hitsounds and music work on both devices.
+        ///
+        ///Note: You will need to combine the two outputs into your headphones yourself (e.g., with an external mixer). 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_ValidationInstruction_AltDevice {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_ValidationInstruction_AltDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Play music and press keys on the osu! song select screen to verify both music and hitsounds work properly. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_ValidationInstruction_Default {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_ValidationInstruction_Default", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Keep osu! on the current device, set its universal offset to around -40ms, and test a beatmap with Auto to confirm both hitsounds and music work properly. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_ValidationInstruction_SameDevice {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_ValidationInstruction_SameDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Select the virtual sound card in osu!, go to the song select screen, make sure music plays automatically, then press keys to verify hitsounds work. 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_ValidationInstruction_Software {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_ValidationInstruction_Software", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Manual Mode: Verify Device 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_VerifyDevice_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_VerifyDevice_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Virtual Driver Status 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Audio_VirtualDriverStatus {
+            get {
+                return ResourceManager.GetString("Wizard_Audio_VirtualDriverStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Back to Config 的本地化字符串。
         /// </summary>
         internal static string Wizard_BackToConfig {
@@ -1691,6 +2612,87 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
+        ///   查找类似 Automatically read and apply skin sounds from the game 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Game_AutoLoadSkins_Desc {
+            get {
+                return ResourceManager.GetString("Wizard_Game_AutoLoadSkins_Desc", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Browse 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Game_BrowsePath {
+            get {
+                return ResourceManager.GetString("Wizard_Game_BrowsePath", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 osu! executable 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Game_ExecutableFilterName {
+            get {
+                return ResourceManager.GetString("Wizard_Game_ExecutableFilterName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Game Integration Status 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Game_IntegrationStatus {
+            get {
+                return ResourceManager.GetString("Wizard_Game_IntegrationStatus", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Path detected: {0} 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Game_PathDetected {
+            get {
+                return ResourceManager.GetString("Wizard_Game_PathDetected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Path selected: {0} 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Game_PathSelected {
+            get {
+                return ResourceManager.GetString("Wizard_Game_PathSelected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Scanning for osu! process... 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Game_Scanning {
+            get {
+                return ResourceManager.GetString("Wizard_Game_Scanning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Select osu!.exe 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Game_SelectExecutable_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Game_SelectExecutable_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Connect osu! 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_Game_Title {
+            get {
+                return ResourceManager.GetString("Wizard_Game_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Hardware Mix (Multi-Output) 的本地化字符串。
         /// </summary>
         internal static string Wizard_Mode_Hardware {
@@ -1741,6 +2743,15 @@ namespace KeyAsio.Lang {
         internal static string Wizard_Next {
             get {
                 return ResourceManager.GetString("Wizard_Next", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Preset applied 的本地化字符串。
+        /// </summary>
+        internal static string Wizard_PresetApplied {
+            get {
+                return ResourceManager.GetString("Wizard_PresetApplied", resourceCulture);
             }
         }
         
@@ -1808,7 +2819,7 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 a 的本地化字符串。
+        ///   查找类似 Configure KeyASIO in just a few steps. 的本地化字符串。
         /// </summary>
         internal static string Wizard_SubTitle {
             get {
@@ -1917,98 +2928,5 @@ namespace KeyAsio.Lang {
                 return ResourceManager.GetString("Wizard_Welcome_Title", resourceCulture);
             }
         }
-        internal static string Update_Downloading => ResourceManager.GetString("Update_Downloading", resourceCulture);
-        internal static string Update_Extracting => ResourceManager.GetString("Update_Extracting", resourceCulture);
-        internal static string Update_Failed => ResourceManager.GetString("Update_Failed", resourceCulture);
-        internal static string Update_Initializing => ResourceManager.GetString("Update_Initializing", resourceCulture);
-        internal static string Update_ManualUpdate => ResourceManager.GetString("Update_ManualUpdate", resourceCulture);
-        internal static string Update_NoSuitableDownload => ResourceManager.GetString("Update_NoSuitableDownload", resourceCulture);
-        internal static string Update_Restarting => ResourceManager.GetString("Update_Restarting", resourceCulture);
-        internal static string Update_SkipVersion => ResourceManager.GetString("Update_SkipVersion", resourceCulture);
-        internal static string Update_UpdateDetails => ResourceManager.GetString("Update_UpdateDetails", resourceCulture);
-        internal static string Update_UpdatingTitle => ResourceManager.GetString("Update_UpdatingTitle", resourceCulture);
-        internal static string Common_Save => ResourceManager.GetString("Common_Save", resourceCulture);
-        internal static string Common_DontSave => ResourceManager.GetString("Common_DontSave", resourceCulture);
-        internal static string MainWindow_DeviceFault_Title => ResourceManager.GetString("MainWindow_DeviceFault_Title", resourceCulture);
-        internal static string MainWindow_UnsavedChanges_Title => ResourceManager.GetString("MainWindow_UnsavedChanges_Title", resourceCulture);
-        internal static string MainWindow_UnsavedChanges_Content => ResourceManager.GetString("MainWindow_UnsavedChanges_Content", resourceCulture);
-        internal static string Audio_SettingsApplied_Title => ResourceManager.GetString("Audio_SettingsApplied_Title", resourceCulture);
-        internal static string Audio_OutputDisabled => ResourceManager.GetString("Audio_OutputDisabled", resourceCulture);
-        internal static string Audio_DeviceApplied => ResourceManager.GetString("Audio_DeviceApplied", resourceCulture);
-        internal static string Audio_DeviceReloaded_Title => ResourceManager.GetString("Audio_DeviceReloaded_Title", resourceCulture);
-        internal static string Audio_DeviceReloaded => ResourceManager.GetString("Audio_DeviceReloaded", resourceCulture);
-        internal static string Audio_DeviceReloadFailed_Title => ResourceManager.GetString("Audio_DeviceReloadFailed_Title", resourceCulture);
-        internal static string Audio_DisableFailed_Title => ResourceManager.GetString("Audio_DisableFailed_Title", resourceCulture);
-        internal static string Audio_DeviceError_Title => ResourceManager.GetString("Audio_DeviceError_Title", resourceCulture);
-        internal static string Audio_UnknownDeviceError => ResourceManager.GetString("Audio_UnknownDeviceError", resourceCulture);
-        internal static string Wizard_PresetApplied => ResourceManager.GetString("Wizard_PresetApplied", resourceCulture);
-        internal static string Wizard_Game_Title => ResourceManager.GetString("Wizard_Game_Title", resourceCulture);
-        internal static string Wizard_Game_IntegrationStatus => ResourceManager.GetString("Wizard_Game_IntegrationStatus", resourceCulture);
-        internal static string Wizard_Game_BrowsePath => ResourceManager.GetString("Wizard_Game_BrowsePath", resourceCulture);
-        internal static string Wizard_Game_AutoLoadSkins_Desc => ResourceManager.GetString("Wizard_Game_AutoLoadSkins_Desc", resourceCulture);
-        internal static string Wizard_Game_Scanning => ResourceManager.GetString("Wizard_Game_Scanning", resourceCulture);
-        internal static string Wizard_Game_PathDetected => ResourceManager.GetString("Wizard_Game_PathDetected", resourceCulture);
-        internal static string Wizard_Game_PathSelected => ResourceManager.GetString("Wizard_Game_PathSelected", resourceCulture);
-        internal static string Wizard_Game_SelectExecutable_Title => ResourceManager.GetString("Wizard_Game_SelectExecutable_Title", resourceCulture);
-        internal static string Wizard_Game_ExecutableFilterName => ResourceManager.GetString("Wizard_Game_ExecutableFilterName", resourceCulture);
-        internal static string Wizard_Audio_SelectMode_Title => ResourceManager.GetString("Wizard_Audio_SelectMode_Title", resourceCulture);
-        internal static string Wizard_Audio_SoftwareMode_Title => ResourceManager.GetString("Wizard_Audio_SoftwareMode_Title", resourceCulture);
-        internal static string Wizard_Audio_SoftwareMode_Desc => ResourceManager.GetString("Wizard_Audio_SoftwareMode_Desc", resourceCulture);
-        internal static string Wizard_Audio_HardwareMode_Title => ResourceManager.GetString("Wizard_Audio_HardwareMode_Title", resourceCulture);
-        internal static string Wizard_Audio_HardwareMode_Desc => ResourceManager.GetString("Wizard_Audio_HardwareMode_Desc", resourceCulture);
-        internal static string Wizard_Audio_Hardware_SelectDevice_Title => ResourceManager.GetString("Wizard_Audio_Hardware_SelectDevice_Title", resourceCulture);
-        internal static string Wizard_Audio_Hardware_PlayMusicHint_Title => ResourceManager.GetString("Wizard_Audio_Hardware_PlayMusicHint_Title", resourceCulture);
-        internal static string Wizard_Audio_Hardware_PlayMusicHint_Desc => ResourceManager.GetString("Wizard_Audio_Hardware_PlayMusicHint_Desc", resourceCulture);
-        internal static string Wizard_Audio_OutputType => ResourceManager.GetString("Wizard_Audio_OutputType", resourceCulture);
-        internal static string Wizard_Audio_OutputType_Desc => ResourceManager.GetString("Wizard_Audio_OutputType_Desc", resourceCulture);
-        internal static string Wizard_Audio_KeyAsioOutputDevice => ResourceManager.GetString("Wizard_Audio_KeyAsioOutputDevice", resourceCulture);
-        internal static string Wizard_Audio_KeyAsioOutputDevice_Desc => ResourceManager.GetString("Wizard_Audio_KeyAsioOutputDevice_Desc", resourceCulture);
-        internal static string Wizard_Audio_TestSnareNotice => ResourceManager.GetString("Wizard_Audio_TestSnareNotice", resourceCulture);
-        internal static string Wizard_Audio_VerifyDevice_Title => ResourceManager.GetString("Wizard_Audio_VerifyDevice_Title", resourceCulture);
-        internal static string Wizard_Audio_TestSnarePlaying_Title => ResourceManager.GetString("Wizard_Audio_TestSnarePlaying_Title", resourceCulture);
-        internal static string Wizard_Audio_TestSnarePlaying_Desc => ResourceManager.GetString("Wizard_Audio_TestSnarePlaying_Desc", resourceCulture);
-        internal static string Wizard_Audio_SelectSameDevicePrompt => ResourceManager.GetString("Wizard_Audio_SelectSameDevicePrompt", resourceCulture);
-        internal static string Wizard_Audio_CanHearOsuMusic => ResourceManager.GetString("Wizard_Audio_CanHearOsuMusic", resourceCulture);
-        internal static string Wizard_Audio_CannotHearMusic => ResourceManager.GetString("Wizard_Audio_CannotHearMusic", resourceCulture);
-        internal static string Wizard_Audio_CanHearMusic => ResourceManager.GetString("Wizard_Audio_CanHearMusic", resourceCulture);
-        internal static string Wizard_Audio_AltDevice_Title => ResourceManager.GetString("Wizard_Audio_AltDevice_Title", resourceCulture);
-        internal static string Wizard_Audio_AltDevice_Desc => ResourceManager.GetString("Wizard_Audio_AltDevice_Desc", resourceCulture);
-        internal static string Wizard_Audio_AltDevice_Hint => ResourceManager.GetString("Wizard_Audio_AltDevice_Hint", resourceCulture);
-        internal static string Wizard_Audio_AltDevice_TestSnareHint => ResourceManager.GetString("Wizard_Audio_AltDevice_TestSnareHint", resourceCulture);
-        internal static string Wizard_Audio_AltDevice_Found => ResourceManager.GetString("Wizard_Audio_AltDevice_Found", resourceCulture);
-        internal static string Wizard_Audio_AltDevice_NoneWorked => ResourceManager.GetString("Wizard_Audio_AltDevice_NoneWorked", resourceCulture);
-        internal static string Wizard_Audio_UseSoftwareMix => ResourceManager.GetString("Wizard_Audio_UseSoftwareMix", resourceCulture);
-        internal static string Wizard_Audio_SoftwareMixRequired_Title => ResourceManager.GetString("Wizard_Audio_SoftwareMixRequired_Title", resourceCulture);
-        internal static string Wizard_Audio_ReselectDevice => ResourceManager.GetString("Wizard_Audio_ReselectDevice", resourceCulture);
-        internal static string Wizard_Audio_SwitchToSoftwareMix => ResourceManager.GetString("Wizard_Audio_SwitchToSoftwareMix", resourceCulture);
-        internal static string Wizard_Audio_SoftwareConfig_Title => ResourceManager.GetString("Wizard_Audio_SoftwareConfig_Title", resourceCulture);
-        internal static string Wizard_Audio_VirtualDriverStatus => ResourceManager.GetString("Wizard_Audio_VirtualDriverStatus", resourceCulture);
-        internal static string Wizard_Audio_Download => ResourceManager.GetString("Wizard_Audio_Download", resourceCulture);
-        internal static string Wizard_Audio_DownloadVbCable_Tooltip => ResourceManager.GetString("Wizard_Audio_DownloadVbCable_Tooltip", resourceCulture);
-        internal static string Wizard_Audio_Refresh => ResourceManager.GetString("Wizard_Audio_Refresh", resourceCulture);
-        internal static string Wizard_Audio_PhysicalOutputDevice => ResourceManager.GetString("Wizard_Audio_PhysicalOutputDevice", resourceCulture);
-        internal static string Wizard_Audio_PhysicalOutputDevice_Desc => ResourceManager.GetString("Wizard_Audio_PhysicalOutputDevice_Desc", resourceCulture);
-        internal static string Wizard_Audio_GameSettingsGuide_Title => ResourceManager.GetString("Wizard_Audio_GameSettingsGuide_Title", resourceCulture);
-        internal static string Wizard_Audio_GameSettingsGuide_Desc => ResourceManager.GetString("Wizard_Audio_GameSettingsGuide_Desc", resourceCulture);
-        internal static string Wizard_Audio_DeviceUnsupported => ResourceManager.GetString("Wizard_Audio_DeviceUnsupported", resourceCulture);
-        internal static string Wizard_Audio_CreateAndTest => ResourceManager.GetString("Wizard_Audio_CreateAndTest", resourceCulture);
-        internal static string Wizard_Audio_ValidationInstruction_Default => ResourceManager.GetString("Wizard_Audio_ValidationInstruction_Default", resourceCulture);
-        internal static string Wizard_Audio_InitializingEngine => ResourceManager.GetString("Wizard_Audio_InitializingEngine", resourceCulture);
-        internal static string Wizard_Audio_SelectDeviceRequired => ResourceManager.GetString("Wizard_Audio_SelectDeviceRequired", resourceCulture);
-        internal static string Wizard_Audio_ExclusiveDeviceReady => ResourceManager.GetString("Wizard_Audio_ExclusiveDeviceReady", resourceCulture);
-        internal static string Wizard_Audio_TestSoundFailed => ResourceManager.GetString("Wizard_Audio_TestSoundFailed", resourceCulture);
-        internal static string Wizard_Audio_ConfigSuccess => ResourceManager.GetString("Wizard_Audio_ConfigSuccess", resourceCulture);
-        internal static string Wizard_Audio_ValidationInstruction_Software => ResourceManager.GetString("Wizard_Audio_ValidationInstruction_Software", resourceCulture);
-        internal static string Wizard_Audio_InitFailed => ResourceManager.GetString("Wizard_Audio_InitFailed", resourceCulture);
-        internal static string Wizard_Audio_UnknownError => ResourceManager.GetString("Wizard_Audio_UnknownError", resourceCulture);
-        internal static string Wizard_Audio_DeviceConfigured => ResourceManager.GetString("Wizard_Audio_DeviceConfigured", resourceCulture);
-        internal static string Wizard_Audio_ValidationInstruction_SameDevice => ResourceManager.GetString("Wizard_Audio_ValidationInstruction_SameDevice", resourceCulture);
-        internal static string Wizard_Audio_SingleDeviceNoShare => ResourceManager.GetString("Wizard_Audio_SingleDeviceNoShare", resourceCulture);
-        internal static string Wizard_Audio_ValidationInstruction_AltDevice => ResourceManager.GetString("Wizard_Audio_ValidationInstruction_AltDevice", resourceCulture);
-        internal static string Wizard_Audio_NoAlternativeDevice => ResourceManager.GetString("Wizard_Audio_NoAlternativeDevice", resourceCulture);
-        internal static string Wizard_Audio_OpenLinkFailed_Title => ResourceManager.GetString("Wizard_Audio_OpenLinkFailed_Title", resourceCulture);
-        internal static string Wizard_Audio_NoAsioDriverWarning => ResourceManager.GetString("Wizard_Audio_NoAsioDriverWarning", resourceCulture);
-        internal static string Wizard_Audio_NoWasapiDeviceWarning => ResourceManager.GetString("Wizard_Audio_NoWasapiDeviceWarning", resourceCulture);
-        internal static string Wizard_Audio_NoVirtualDriverWarning => ResourceManager.GetString("Wizard_Audio_NoVirtualDriverWarning", resourceCulture);
     }
 }

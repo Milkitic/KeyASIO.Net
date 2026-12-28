@@ -1022,4 +1022,61 @@
   <data name="Wizard_Audio_NoVirtualDriverWarning" xml:space="preserve">
     <value>未检测到虚拟声卡，建议安装以获得完整体验</value>
   </data>
+  <data name="Settings_ObsPlugin_Title" xml:space="preserve">
+    <value>OBS Studio</value>
+  </data>
+  <data name="Settings_ObsBroadcast" xml:space="preserve">
+    <value>OBS 音频广播</value>
+  </data>
+  <data name="Settings_ObsBroadcast_Description" xml:space="preserve">
+    <value>通过共享内存向 OBS 插件实时输出主混音、音效和音乐轨道（兼容 ASIO 与 WASAPI 独占模式）。</value>
+  </data>
+  <data name="Settings_ObsPlugin_InstallHeader" xml:space="preserve">
+    <value>KeyASIO 音频捕获插件</value>
+  </data>
+  <data name="Settings_ObsPlugin_Install" xml:space="preserve">
+    <value>安装</value>
+  </data>
+  <data name="Settings_ObsPlugin_Update" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Settings_ObsPlugin_Uninstall" xml:space="preserve">
+    <value>卸载</value>
+  </data>
+  <data name="Settings_ObsPlugin_OpenFolder" xml:space="preserve">
+    <value>打开插件目录</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_NotBundled" xml:space="preserve">
+    <value>当前构建未内置 OBS 插件文件。</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_NotInstalled" xml:space="preserve">
+    <value>未安装。安装后可在 OBS Studio 中直接采集 KeyASIO 音频。</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_Installed" xml:space="preserve">
+    <value>已安装且为最新版本。</value>
+  </data>
+  <data name="Settings_ObsPlugin_Status_UpdateAvailable" xml:space="preserve">
+    <value>检测到内置的新版本插件，可以更新。</value>
+  </data>
+  <data name="Settings_ObsPlugin_InstallSuccess" xml:space="preserve">
+    <value>插件已安装，请重启 OBS Studio 后在来源中添加“KeyASIO 音频捕获”。</value>
+  </data>
+  <data name="Settings_ObsPlugin_UninstallSuccess" xml:space="preserve">
+    <value>插件已卸载，请重启 OBS Studio 使更改生效。</value>
+  </data>
+  <data name="Settings_ObsPlugin_InstallFailed_Title" xml:space="preserve">
+    <value>OBS 插件安装失败</value>
+  </data>
+  <data name="Settings_ObsPlugin_UninstallFailed_Title" xml:space="preserve">
+    <value>OBS 插件卸载失败</value>
+  </data>
+  <data name="Settings_ObsPlugin_Error_FileLocked" xml:space="preserve">
+    <value>插件文件正在使用中，请先关闭 OBS Studio 后重试。</value>
+  </data>
+  <data name="Settings_ObsPlugin_Error_PermissionDenied" xml:space="preserve">
+    <value>写入 ProgramData 权限不足，请尝试以管理员身份运行 KeyASIO。</value>
+  </data>
+  <data name="Settings_ObsPlugin_Error_Unknown" xml:space="preserve">
+    <value>发生未知错误。</value>
+  </data>
 </root>

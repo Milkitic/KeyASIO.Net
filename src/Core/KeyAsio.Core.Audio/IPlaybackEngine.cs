@@ -24,6 +24,7 @@ public interface IPlaybackEngine : IMusicPlaybackSink, IDisposable
     float MainVolume { get; set; }
     float EffectVolume { get; set; }
     float MusicVolume { get; set; }
+    bool EnableObsBroadcast { get; set; }
 
     void StartDevice(DeviceDescription? deviceDescription, WaveFormat? waveFormat = null);
     void StopDevice();
