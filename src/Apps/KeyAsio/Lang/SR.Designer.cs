@@ -1287,11 +1287,11 @@ namespace KeyAsio.Lang {
         }
         
         /// <summary>
-        ///   查找类似 Licensed under MPL-2.0 的本地化字符串。
+        ///   查找类似 Licensed under GPL-3.0 的本地化字符串。
         /// </summary>
-        internal static string Settings_LicensedUnderMpl {
+        internal static string Settings_LicensedUnderGpl {
             get {
-                return ResourceManager.GetString("Settings_LicensedUnderMpl", resourceCulture);
+                return ResourceManager.GetString("Settings_LicensedUnderGpl", resourceCulture);
             }
         }
         

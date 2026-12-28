@@ -478,8 +478,8 @@ You can change option later.</value>
   <data name="Settings_LegacyModeKeyOnly" xml:space="preserve">
     <value>Legacy Mode (Key Only)</value>
   </data>
-  <data name="Settings_LicensedUnderMpl" xml:space="preserve">
-    <value>Licensed under MPL-2.0</value>
+  <data name="Settings_LicensedUnderGpl" xml:space="preserve">
+    <value>Licensed under GPL-3.0</value>
   </data>
   <data name="Settings_NoUpdatesAvailable" xml:space="preserve">
     <value>No updates available.</value>

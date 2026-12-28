@@ -479,8 +479,8 @@
   <data name="Settings_LegacyModeKeyOnly" xml:space="preserve">
     <value>レガシーモード（キーのみ）</value>
   </data>
-  <data name="Settings_LicensedUnderMpl" xml:space="preserve">
-    <value>MPL-2.0 でライセンス</value>
+  <data name="Settings_LicensedUnderGpl" xml:space="preserve">
+    <value>GPL-3.0 でライセンス</value>
   </data>
   <data name="Settings_NoUpdatesAvailable" xml:space="preserve">
     <value>利用可能な更新はありません。</value>

@@ -87,7 +87,7 @@
                   Orientation="Horizontal"
                   Spacing="5">
                   <TextBlock FontSize="12" Text="{I18N {x:Static lang:SRKeys.Settings_CopyrightLine}}" />
-                  <TextBlock FontSize="12" Text="{I18N {x:Static lang:SRKeys.Settings_LicensedUnderMpl}}" />
+                  <TextBlock FontSize="12" Text="{I18N {x:Static lang:SRKeys.Settings_LicensedUnderGpl}}" />
                 </StackPanel>
               </StackPanel>
             </StackPanel>

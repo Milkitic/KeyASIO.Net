@@ -35,15 +35,23 @@ ArchitecturesInstallIn64BitMode=x64compatible
 SetupArchitecture=x64
 #endif
 WizardStyle=modern
+InfoBeforeFile=..\..\LICENSE
 Compression=lzma2/normal
 SolidCompression=yes
 CloseApplications=yes
+
+[Messages]
+; GPLv3 Section 9 does not require acceptance merely to install or run the software.
+WizardInfoBefore=License Information
+InfoBeforeLabel=KeyASIO is free software licensed under the GNU General Public License v3.0.
+InfoBeforeClickLabel=You do not need to accept this license merely to install or run KeyASIO. Click Next to continue.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "{#AppSource}"; DestDir: "{app}"; DestName: "KeyASIO.exe"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\{#ProductName}"; Filename: "{app}\KeyASIO.exe"; WorkingDir: "{app}"
